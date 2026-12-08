@@ -1567,7 +1567,8 @@
       const lawsTotal = DB.docs.filter((d) => d.source_section !== "/rules").length;
       const rulesTotal = DB.docs.filter((d) => d.source_section === "/rules").length;
       document.getElementById("footerStats").innerHTML =
-        `წყარო: მხოლოდ <strong>ge-gta.com/laws</strong> (${lawsTotal} დოკუმენტი) და <strong>ge-gta.com/rules</strong> (${rulesTotal} დოკუმენტი) — სულ ${DB.docs.length} ოფიციალური დოკუმენტი${updatedLabel ? ` · ბაზის განახლება: <strong>${escapeHtml(updatedLabel)}</strong>` : ""}. არაფერი გამოგონილი.`;
+        `წყარო: მხოლოდ <strong>ge-gta.com/laws</strong> (${lawsTotal} დოკუმენტი) და <strong>ge-gta.com/rules</strong> (${rulesTotal} დოკუმენტი) — სულ ${DB.docs.length} ოფიციალური დოკუმენტი${updatedLabel ? ` · ბაზის განახლება: <strong>${escapeHtml(updatedLabel)}</strong>` : ""}. არაფერი გამოგონილი.` +
+        `<div style="margin-top:8px;">⚡ პროექტი შექმნილია <a href="https://jamerrp.vercel.app/" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#8ea1ff;">JamerRP Discord</a>-ის წევრების მიერ</div>`;
 
       // =========================================================
       // 1. Speech Formatter & Dual-Mode Giorgi TTS Player

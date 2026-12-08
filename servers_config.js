@@ -31,4 +31,17 @@
   ];
 
   global.RP_SERVERS = RP_SERVERS;
+
+  // Community / Creators Discord promo banner displayed on the main hub (index.html)
+  // Easily editable by collaborators: change url, title, description, or set logo: "assets/jamerrp_logo.png"
+  global.RP_COMMUNITY_PROMO = {
+    enabled: true,
+    badge: "⚡ პროექტის შემქმნელები · DISCORD",
+    name: "JamerRP Discord",
+    description:
+      "ეს პროექტი შექმნილია JamerRP-ის დისქორდის წევრების მიერ — შემოგვიერთდით ჩვენს ქომიუნითიში განახლებების, დახმარებისა და RP თამაშისთვის!",
+    ctaText: "შემოგვიერთდი JamerRP-ზე →",
+    url: "https://jamerrp.vercel.app/",
+    logo: ""
+  };
 })(window);

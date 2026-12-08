@@ -4,6 +4,14 @@
 
 ---
 
+## [2026-12-08] JamerRP Discord-ის სარეკლამო ბანერი მთავარ გვერდზე
+- **შეცვლილი ფაილები:**
+  - `servers_config.js` — დაემატა `window.RP_COMMUNITY_PROMO` კონფიგურაცია (`JamerRP Discord` → `https://jamerrp.vercel.app/`).
+  - `index.html` — მთავარ სერვერების ჰაბზე NG ლოგოს ბარათის ქვეშ დაემატა Discord-ის სტილის ბანერი („ეს პროექტი შექმნილია JamerRP-ის დისქორდის წევრების მიერ — შემოგვიერთდი JamerRP-ზე →“).
+  - `ng.html` — ფუტერში დაემატა შემქმნელების კრედიტ-ლინკი `JamerRP Discord`-ზე (`https://jamerrp.vercel.app/`).
+
+---
+
 ## [2026-12-08] Vercel (`vercel.com`) სრული მხარდაჭერა (`/api/tts` + `/api/health`)
 - **დამატებული ფაილები:**
   - `api/tts.js` — Vercel Serverless Function (`POST/GET /api/tts`), ზუსტი 2026 წლის **v2 `Sec-MS-GEC`** გიორგის ხმით (`ka-GE-GiorgiNeural`).
