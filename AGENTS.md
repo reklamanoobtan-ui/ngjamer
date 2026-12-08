@@ -25,7 +25,8 @@
 | `advice_data.js` | `window.NG_ADVICE_PLAYBOOKS` — **13** practical RP situation playbooks ("რა ვქნა?") covering crime, police/detention, and citizen scenarios. |
 | `search_engine.js` | `window.createNGSearchEngine(DB)` — intent-aware Georgian semantic search (`latinToGeorgian`, `looseKa` typo tolerance, `stemKa`, `CONCEPT_SYNONYMS`, 21 `INTENTS`, advice playbook detection, OOC prison time calculator, `simplifyLegalSnippet`). |
 | `server.py` | Local & cloud (Render) Python `ThreadingHTTPServer` serving static files + `GET /api/health` + `GET/POST /api/tts` via `edge-tts` (`ka-GE-GiorgiNeural`, `ka-GE-EkaNeural`) with 120-item LRU cache. |
-| `netlify/functions/tts.mjs` | Netlify serverless function (`POST/GET /api/tts`) using `edge-tts-universal` so Giorgi voice works on `*.netlify.app` in Chrome, Safari, iOS, and Android. |
+| `api/tts.js` & `api/health.js` & `vercel.json` | **Vercel** serverless functions (`/api/tts` & `/api/health`) using native 2026 v2 `Sec-MS-GEC` (`ws` + `node:crypto`), recommended free host with 100 deploys/day and zero sleep. |
+| `netlify/functions/tts.mjs` | Netlify serverless function (`POST/GET /api/tts`) using native 2026 v2 `Sec-MS-GEC` (`ws` + `node:crypto`). |
 | `netlify/functions/health.mjs` | Netlify serverless function (`GET /api/health`). |
 | `netlify.toml` & `package.json` | Netlify build & function bundling configuration (Node 20 + `esbuild` + `edge-tts-universal` + `ws`). |
 | `render.yaml` & `requirements.txt` | Alternative Python hosting config for Render.com. |

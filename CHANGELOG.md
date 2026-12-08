@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-08] Vercel (`vercel.com`) სრული მხარდაჭერა (`/api/tts` + `/api/health`)
+- **დამატებული ფაილები:**
+  - `api/tts.js` — Vercel Serverless Function (`POST/GET /api/tts`), ზუსტი 2026 წლის **v2 `Sec-MS-GEC`** გიორგის ხმით (`ka-GE-GiorgiNeural`).
+  - `api/health.js` — Vercel Serverless Function (`GET /api/health`).
+  - `vercel.json` — `maxDuration: 30` კონფიგურაცია `/api/tts`-ისთვის.
+- **შეცვლილი ფაილები:**
+  - `validate_repo.py` და `AGENTS.md` — დაემატა Vercel-ის ფაილების ვალიდაცია და დოკუმენტაცია.
+
+---
+
 ## [2026-12-08] მთავარი გვერდი — სერვერების ჰაბი NG ლოგოთი (Multi-Server Hub)
 - **დამატებული ფაილები:**
   - `assets/ng_logo.png` — NG Georgia-ს ოფიციალური ლოგო (ჰაბის ცენტრალური ბარათი, topbar და favicon).
