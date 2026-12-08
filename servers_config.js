@@ -21,7 +21,7 @@
     {
       id: "ng-georgia",
       name: "NG Georgia",
-      tagline: "GTA 5 RP · ოფიციალური კანონმდებლობა, წესები და აუდიო ბოტი „გიორგი“",
+      tagline: "GTA 5 RP · ოფიციალური კანონმდებლობა, წესები და აუდიო ბოტი",
       logo: "assets/ng_logo.png",
       href: "#ng",
       inPage: true,

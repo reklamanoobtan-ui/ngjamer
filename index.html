@@ -1731,14 +1731,14 @@
         </button>
         <img src="assets/ng_logo.png" alt="NG Georgia" style="height:40px;width:auto;border-radius:10px;border:1px solid var(--border);box-shadow:0 0 18px var(--accent-glow);object-fit:contain;background:#03080b;padding:2px 6px;" />
         <div>
-          <div class="brand-title">გიორგი — NG Georgia აუდიო ბოტი (v2)</div>
+          <div class="brand-title">ბოტი — NG Georgia (v2)</div>
           <div class="brand-sub" id="dbStatsLabel">იტვირთება ბაზა...</div>
         </div>
       </div>
       <div class="voice-status">
         <div class="pill">
           <span class="dot" id="ttsDot"></span>
-          <span id="ttsStatusText">ხმა: გიორგი (მოწმდება...)</span>
+          <span id="ttsStatusText">ბოტის ხმა: მოწმდება...</span>
         </div>
         <div class="pill">🟢 ხმა ამბობს გამარტივებულს · 📖 კონკრეტიკა ცალკე</div>
       </div>
@@ -1767,7 +1767,7 @@
           </div>
         </div>
         <div>
-          <h1>მკითხე ნებისმიერი წესი — გიორგი მარტივად აგიხსნის</h1>
+          <h1>მკითხე ნებისმიერი წესი — ბოტი მარტივად აგიხსნის</h1>
           <p class="lead">
             დაწერე ჩვეულებრივ სალაპარაკო ქართულად (ბოტი იაზრებს კითხვის აზრს). ხმა ყოველთვის ამბობს <strong>მარტივ შინაარსს</strong>, ხოლო ზუსტი ოფიციალური მუხლები ცალკე ღილაკით იხსნება.
           </p>
@@ -1802,7 +1802,7 @@
             type="text"
             placeholder="მაგ: მანქანა გავიტაცე რა ვქნა? · გამტაცებელი დავიჭირე და რა ვქნა? · პოლიციამ გამაჩერა · ციხეში 3 წელი რამდენია?"
           />
-          <button type="submit" class="ask-submit">🎙️ ჰკითხე გიორგის</button>
+          <button type="submit" class="ask-submit">🎙️ ჰკითხე ბოტს</button>
         </form>
 
         <div class="scope-row">
@@ -1835,7 +1835,7 @@
       <!-- Simplified Plain-Georgian Output -->
       <div class="simple-box" id="simpleBox">
         <div class="simple-box-head">
-          <span class="simple-tag">🟢 გამარტივებული ახსნა — მარტივი შინაარსი (გიორგი ამას კითხულობს)</span>
+          <span class="simple-tag">🟢 გამარტივებული ახსნა — მარტივი შინაარსი (ბოტი ამას კითხულობს)</span>
         </div>
         <div class="simple-summary-text" id="answerSimpleSummary"></div>
         <ul class="simple-bullets" id="answerSimpleBullets"></ul>
@@ -1858,7 +1858,7 @@
     <!-- Practical RP Situation Advisor ("რა ვქნა?") -->
     <section id="adviceSection" style="margin-bottom:26px;">
       <div class="section-head" style="margin-top:10px;">
-        <h2>🧭 RP სიტუაციების რჩევები — „რა ვქნა?“ (დააკლიკე და გიორგი გირჩევს)</h2>
+        <h2>🧭 RP სიტუაციების რჩევები — „რა ვქნა?“ (დააკლიკე და ბოტი გირჩევს)</h2>
         <span>ნაბიჯ-ნაბიჯ რჩევები ოფიციალური წესების მიხედვით + კონკრეტული მუხლები ცალკე ღილაკით</span>
       </div>
       <div class="tabs" id="adviceRoleTabs" style="margin-bottom:12px;">
@@ -1883,7 +1883,7 @@
 
     <!-- Clickable Org-Specific Quick Explain Audio Cards -->
     <div class="section-head">
-      <h2 id="quickCardsHeading">🎯 სწრაფი აუდიო ახსნები — დააკლიკე და გიორგი მარტივად აგიხსნის</h2>
+      <h2 id="quickCardsHeading">🎯 სწრაფი აუდიო ახსნები — დააკლიკე და ბოტი მარტივად აგიხსნის</h2>
       <span>ხმა ამბობს გამარტივებულს · კონკრეტიკა იხსნება ცალკე ღილაკით</span>
     </div>
     <section class="topics-grid" id="topicsGrid"></section>
@@ -2330,8 +2330,7 @@
 
         const voice = voiceSelect.value;
         const rate = "+0%";
-        const vName = voice === "ka-GE-GiorgiNeural" ? "გიორგი" : "ეკა";
-        setSpeakingUI(true, `🔊 იტვირთება ხმა (${vName})...`);
+        setSpeakingUI(true, "🔊 იტვირთება ბოტის ხმა...");
 
         let nextPromise = null;
         for (let i = 0; i < chunks.length; i++) {
@@ -2358,7 +2357,7 @@
             break;
           }
 
-          setSpeakingUI(true, `🔊 საუბრობს ${vName} (${i + 1}/${chunks.length})`);
+          setSpeakingUI(true, `🔊 საუბრობს ბოტი (${i + 1}/${chunks.length})`);
 
           await new Promise((resolve) => {
             const audio = new Audio(blobUrl);
@@ -2403,7 +2402,7 @@
         if (!voice) {
           fallbackNotice.classList.add("visible");
           fallbackNotice.textContent =
-            "file:// რეჟიმში ჩაშენებული ქართული ხმა 'გიორგი' არ ჩანს. სრული ხმოვანი ფუნქციისთვის გაუშვი start_assistant.bat.";
+            "file:// რეჟიმში ჩაშენებული ბოტის ქართული ხმა არ ჩანს. სრული ხმოვანი ფუნქციისთვის გაუშვი start_assistant.bat.";
           setSpeakingUI(false, "ქართული ხმა file:// რეჟიმში ვერ მოიძებნა");
           return;
         }
@@ -2450,7 +2449,7 @@
               if (info && info.ok) {
                 useLocalServerTTS = true;
                 ttsDot.classList.remove("warn");
-                ttsStatusText.textContent = "ხმა: გიორგი (ka-GE-GiorgiNeural · უფასო TTS)";
+                ttsStatusText.textContent = "ბოტის ხმა: მზადაა (უფასო ქართული TTS)";
                 return;
               }
             }
@@ -3081,7 +3080,7 @@
             .join("");
           card.innerHTML = `
             <div style="font-size:12px;font-weight:700;color:var(--ok);margin-bottom:8px;">
-              🟢 გამარტივებული შინაარსი (მარტივი წინადადებები — გიორგი ამას კითხულობს)
+              🟢 გამარტივებული შინაარსი (მარტივი წინადადებები — ბოტი ამას კითხულობს)
             </div>
             <div class="modal-simple-title">${escapeHtml(simp.summary)}</div>
             ${bulletsHtml ? `<ul class="modal-simple-list">${bulletsHtml}</ul>` : ""}
@@ -3254,7 +3253,7 @@
         if (lastSpokenText) {
           speakText(lastSpokenText);
         } else {
-          speakText("გამარჯობა! მე ვარ გიორგი, NG ჯორჯიას კანონებისა და წესების აუდიო ბოტი. აირჩიე სასურველი ორგანიზაციის მენიუ ან ჩაწერე კითხვა შუაში და მარტივად აგიხსნი.");
+          speakText("გამარჯობა! მე ვარ NG ჯორჯიას კანონებისა და წესების აუდიო ბოტი. აირჩიე სასურველი ორგანიზაციის მენიუ ან ჩაწერე კითხვა შუაში და მარტივად აგიხსნი.");
         }
       });
 
@@ -3502,7 +3501,7 @@
         ngAppRoot.classList.remove("app-hidden");
         floatingVoiceDock.classList.remove("app-hidden");
         renderLeftDiscordDock("ng");
-        document.title = "გიორგი — NG Georgia კანონებისა და წესების აუდიო ბოტი (v2)";
+        document.title = "ბოტი — NG Georgia კანონებისა და წესების აუდიო ასისტენტი (v2)";
         if (window.location.hash !== "#ng") {
           try { history.pushState(null, "", "#ng"); } catch (_) {}
         }
