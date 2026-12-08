@@ -117,14 +117,41 @@ def main() -> int:
         except py_compile.PyCompileError as exc:
             errors.append(f"{pyf} syntax error: {exc}")
 
+    # 5b. Shinauri Minecraft wiki cross-ref check
+    sh_data_p = BASE / "shinauri" / "shinauri_data.js"
+    if sh_data_p.exists():
+        sh_raw = sh_data_p.read_text(encoding="utf-8")
+        sh_db = json.loads(sh_raw[sh_raw.index("{") :].rstrip().rstrip(";"))
+        sh_titles = {d["title"] for d in sh_db.get("docs", [])}
+        sh_bad = []
+        for sfn in ("shinauri_menus.js", "shinauri_advice.js"):
+            stxt = (BASE / "shinauri" / sfn).read_text(encoding="utf-8")
+            for t in re.findall(r'title:\s*"([^"]+)",\s*note:', stxt):
+                if t not in sh_titles:
+                    sh_bad.append(f"{sfn}: {t}")
+            for blk in re.findall(r'(?:docHints|boostDocs):\s*\[([^\]]+)\]', stxt, re.S):
+                for t in re.findall(r'"([^"]+)"', blk):
+                    if t not in sh_titles:
+                        sh_bad.append(f"{sfn}: {t}")
+        print(f"[OK] shinauri_data.js: {len(sh_db.get('docs', []))} docs, {len(sh_db.get('chunks', []))} chunks")
+        if sh_bad:
+            errors.append(f"Shinauri broken title refs: {sh_bad}")
+
     # 6. Required handoff & deploy files
     for req in (
         "index.html",
         "ng.html",
+        "shinauri.html",
         "servers_config.js",
         "assets/site_logo.jpg",
         "assets/ng_logo.png",
+        "assets/shinauri_logo.png",
         "assets/intro.mp3",
+        "shinauri/shinauri_data.js",
+        "shinauri/shinauri_simplified.js",
+        "shinauri/shinauri_menus.js",
+        "shinauri/shinauri_advice.js",
+        "shinauri/shinauri_search.js",
         "AGENTS.md",
         "CHANGELOG.md",
         "rebuild_db.py",

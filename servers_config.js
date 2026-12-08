@@ -29,11 +29,26 @@
       accent: "#2ee6d6",
       accent2: "#14b8a6",
       accentGlow: "rgba(46, 230, 214, 0.34)",
-      badge: "🟢 აქტიური · 96 დოკუმენტი · 12 მენიუ",
+      badge: "🟢 GTA 5 RP · 96 დოკუმენტი · 12 მენიუ",
       discordName: "NG DC",
       discordUrl: "https://discord.gg/QEVPdPcdsr",
       websiteName: "NG საიტი",
       websiteUrl: "https://ge-gta.com/",
+      live: true
+    },
+    {
+      id: "shinauri",
+      name: "Shinauri",
+      tagline: "Minecraft MMORPG Survival (1.20.4) · კლასები, გაიდები, ბოსები, წესები და აუდიო ბოტი",
+      logo: "assets/shinauri_logo.png",
+      href: "shinauri.html",
+      inPage: false,
+      accent: "#38bdf8",
+      accent2: "#22c55e",
+      accentGlow: "rgba(56, 189, 248, 0.34)",
+      badge: "🟢 Minecraft · 15 გაიდი · IP: Shinauri.online",
+      discordName: "Shinauri DC",
+      discordUrl: "https://discord.gg/A7pVN395fE",
       live: true
     }
     // Example for adding another server in the future:

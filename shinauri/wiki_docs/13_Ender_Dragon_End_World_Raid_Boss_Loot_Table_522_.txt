@@ -1,0 +1,82 @@
+სათაური: 🐉 Ender Dragon — End World Raid Boss & Loot Table (522 სლოტი)
+კატეგორია: ბოსები და დანჯენები
+ქვეკატეგორია: მსოფლიო ბოსი
+წყარო: https://discord.com/channels/1545292142858080366/1552091786850205696
+============================================================
+
+END WORLD RAID BOSS — ENDER DRAGON გაიღვიძა!
+Survival სერვერზე გაიხსნა ყველაზე მასშტაბური 7-დღიანი World Raid Boss — Ender Dragon! მოამზადეთ კლანი, ეკიპირება და გაემართეთ End-ის დასაპყრობად!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+როგორ გადახვიდეთ End სამყაროში?
+End-ში გადასასვლელად პორტალი თავად უნდა ააწყოთ, ისევე როგორც Nether-ის პორტალს აწყობთ.
+End Portal Frame-ები თამაშში სხვადასხვა გზით მოიპოვება — აღმოაჩინეთ, შეაგროვეთ და გახსენით გზა End-ისკენ!
+გახსოვდეთ: End-ში /sethome, /tpa, /back და /claim გამორთულია, ხოლო ბრძოლაში გამოსვლა (Quit) სიკვდილით ისჯება!
+
+ბოსის სტატები
+• სიცოცხლე: 250,000 HP
+• დაცვა: RPG Armor 500 | RPG Toughness 550 (მაქსიმალური 90% შემცირება; საწოლებით ჩიზი დაბლოკილია)
+• Charge / ფრთის დარტყმა: 250 DMG (RPG Armor ამცირებს)
+• Dragon Breath: 100 True DMG / 0.5წმ (გადის RPG Armor-ში — ფრთხილად იყავით იასამნისფერ სუნთქვაში!)
+
+როგორ მოკლათ — 14 კრისტალის ტაქტიკა
+არენაზე განლაგებულია 14 ცალი End Crystal (10 გარე სვეტზე + 4 შიდა ცენტრალურ სვეტზე):
+• +500 HP/წმ აღდგენა: სანამ დრაკონი კრისტალზეა სხივით მიბმული, ის წამში +500 HP-ს იღდგენს!
+• როდის დაამტვრიოთ კრისტალი? დაამტვრიეთ ზუსტად იმ მომენტში, როცა თეთრი სხივით დრაკონზეა მიბმული — ამ დროს დრაკონი იღებს -2,500 HP True ბონუს ზიანს (რომელიც თქვენს 10,000 DMG მონაწილეობის მრიცხველშიც გეთვლებათ!).
+• 60 წამიანი რესპაუნი: დამტვრეული კრისტალი 60 წამში ხელახლა ჩნდება (სანამ დრაკონი ცოცხალია) — ამიტომ მშვილდოსნები მუდმივად უნდა აკონტროლებდნენ სვეტებს!
+
+რესპაუნი და ინფორმაცია
+• 4 End Crystal-ით ხელით გაცოცხლება გამორთულია.
+• დრაკონი ავტომატურად ცოცხლდება სიკვდილიდან ზუსტად 7 რეალურ დღეში.
+• სიკვდილის შემდეგ ქვევით Exit Portal არ ჩნდება, რომ არცერთი Loot არ დაიკარგოს (გამოსასვლელად გამოიყენეთ /spawn ან /home).
+• ცოცხალი სტატუსი, HP და ტაიმერი ნახეთ ბრძანებით: /enddragon
+
+ფულადი და EXP ჯილდოები
+• Last Hit (ბოლო დარტყმა): $45,000,000 | +9,000,000 AuraSkills EXP | +9,000,000 Vanilla EXP
+• მონაწილეობა (ყველას, ვისაც 10,000+ DMG აქვს): $5,000,000 | +1,000,000 AuraSkills EXP | +1,000,000 Vanilla EXP
+(Last Hit + 10,000+ DMG = ჯამში $50,000,000, +10M AuraSkills EXP და +10M Vanilla EXP!)
+Shinauri MMORPG • End World Raid Boss — Ender Dragon • Java 1.20.4
+
+ENDER DRAGON — სრული LOOT TABLE (522 სლოტი)
+(ყველა სლოტი ცალ-ცალკე მოქმედებს ზუსტი შანსით — Looting ბონუსის გარეშე!)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ექსკლუზიური დრაკონის აბჯარი, იარაღი და ფარები
+(Armor: Unbreaking III, Mending, Respiration III, Aqua Affinity, Swift Sneak III, Feather Falling IV, Depth Strider III, Soul Speed III | Sword: Unbreaking III, Mending, Sweeping Edge III, Looting III | Bow: Unbreaking III, Mending, Infinity | Shield: Unbreaking III, Mending)
+
+Netherite (Full Armor 4 ნაწილი + Sword + Bow + Shield — თითო ნივთზე ცალკე შანსი):
+• 1% — Dragonlord's Abyssal | Prot/Sharp/Power 50 | Max HP & Tgh 30 (Armor/Shield) | +50 (Stat +41) | Durability Tier XV
+• 5% — Voidscale Sovereign | Prot/Sharp/Power 30 | Max HP & Tgh 16 | +30 (Stat +21) | Tier X
+• 50% — Enderwyrm Vanguard | Prot/Sharp/Power 16 | Max HP & Tgh 10 | +16 (Stat +7) | Tier X
+• 100% — Drakescale Sentinel | Prot/Sharp/Power 10 | Max HP & Tgh 5 | +10 (Stat +1) | Tier X
+
+Diamond (Full Armor 4 ნაწილი + Sword + Bow — თითო ნივთზე ცალკე შანსი)
+• 1% — Astral Drake | Prot 50 / Sharp & Power 30 | Max HP & Tgh 30 (Armor) | +30 (Stat +21) | Tier XV
+• 5% — Obsidian Wyvern | Prot 30 / Sharp & Power 20 | Max HP & Tgh 16 | +20 (Stat +11) | Tier X
+• 50% — Endflame Knight | Prot/Sharp/Power 16 | Max HP & Tgh 10 | +16 (Stat +7) | Tier X
+• 100% — Dragonborn Initiate | Prot/Sharp/Power 10 | Max HP & Tgh 5 | +10 (Stat +1) | Tier X
+
+უიშვიათესი ნივთები და რუნები
+• 10× Dungeon Rune Chest [Mythic Tier 6] (5x თითო სლოტში) — 1%
+• 5× ✦ MYTHIC SELL-WAND ✦ (2000 uses, 3.0x) — 1%
+• 10× Dungeon Rune Chest [Legendary Tier 5] (10x თითო) — 5%
+• 5× Sell Hopper | 5× Chunk Hopper | 5× Filter Hopper — 5%
+• 10× Dungeon Rune Chest [Epic Tier 4] (10x თითო) — 10%
+• 20× ✦ Manticus Key ✦ — 10%
+• 10× Dungeon Rune Chest [Rare Tier 3] (64x თითო) — 50%
+• 10× King Skeleton & 10× King of Zombies გამოძახების გრაგნილი — 50%
+
+სქროლები და წიგნები
+• 50× RPG Enchant Book Lv. 10 (10× თითო: Sharpness, Protection, Toughness, Max HP, Power) — 100%
+• Weapon & Armor Scrolls: 10× T3 (100%) | 10× T4 (50%) | 10× T5 Mythic (10%)
+• Strength / Toughness / Dexterity (T3 & T4): 10× Strength (100%) | 10× Toughness (50%) | 10× Dexterity (10%)
+
+100 სავსე Shulker Box და რესურსები (100% გარანტირებული!)
+• 5× Shulker — ✦ ახალი სიცოცხლე ✦ (27x თითო)
+• 5× Shulker — ✦ მჭედლის საიდუმლო ✦ (27x თითო)
+• 80× Shulker — SmartSpawners (16× თითო: Blaze, Magma Cube, Zombie, Skeleton, Spider — 27x სპაუნერი თითო Shulker-ში!)
+• 10× Shulker — საგანძურის გასაღებები (64×27 = 1,728 გასაღები თითო Shulker-ში!)
+• 16× 16x Netherite Block (256 სულ) | 64× 64x Diamond Block (4,096 სულ) | 20× Netherite Upgrade Smithing Template
+
+შეამოწმეთ სტატუსი /enddragon-ით და წარმატებები ბრძოლაში!
+Shinauri MMORPG • Ender Dragon Complete Loot Table (522 Slots)

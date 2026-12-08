@@ -4,6 +4,18 @@
 
 ---
 
+## [2026-12-08] დაემატა მეორე სერვერი: Shinauri MMORPG Survival (Minecraft Java 1.20.4) ვიკი და აუდიო ბოტი
+- **დამატებული ფაილები:**
+  - `assets/shinauri_logo.png` — Shinauri-ის ოფიციალური 512×512 ლოგო.
+  - `shinauri/wiki_docs/*.txt` (15 ფაილი) & `shinauri/build_shinauri_db.py` & `shinauri/shinauri_data.js` — Shinauri Discord-ის (`https://discord.gg/A7pVN395fE`) ოფიციალური ვიკიდან ამოღებული 15 დოკუმენტი / 104 სექცია (`🧙・კლასები`, `📖・სერვერის-გაიდები`, `👹・ბოსები-და-დანჯენები`, `🌐・სერვერის-ინფო`, `📜・წესები` — მკაცრად მოთამაშეების კომენტარების გარეშე, `📢・განახლებები` გამოტოვებულია).
+  - `shinauri/shinauri_simplified.js`, `shinauri/shinauri_menus.js`, `shinauri/shinauri_advice.js`, `shinauri/shinauri_search.js` — გამარტივებული ახსნები, 6 კატეგორიის მენიუ, 8 პრაქტიკული „რა ვქნა?“ რჩევა, ჭკვიანი ქართულ-ინგლისური ძებნა და რუნების ტევადობის კალკულატორი (`დონე - 9`).
+  - `shinauri.html` — ცალკე Shinauri-ის დიზაინის (ალმასის ცისფერი + ზურმუხტის მწვანე + რუნული შავი) გვერდი, მარცხენა ფიქსირებული `Shinauri DC` + `IP კოპი` (`Shinauri.online`) პანელით და მარჯვენა ხმის პლეიერით.
+- **შეცვლილი ფაილები:**
+  - `servers_config.js` & `index.html` — მთავარ ჰაბზე NG Georgia-ს გვერდით დაემატა **Shinauri**-ის ბარათი.
+  - `validate_repo.py` & `AGENTS.md` — დაემატა Shinauri ფაილების ვალიდაცია და დოკუმენტაცია.
+
+---
+
 ## [2026-12-08] NG სერვერის მარცხენა პანელზე დაემატა `NG საიტი` (`https://ge-gta.com/`)
 - **შეცვლილი ფაილები:**
   - `servers_config.js` — `ng-georgia`-ს დაემატა `websiteName: "NG საიტი"` და `websiteUrl: "https://ge-gta.com/"`.
