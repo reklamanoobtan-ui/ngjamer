@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-08] Netlify `/api/tts` 502 Timeout Fix (Native Edge-TTS v2 `Sec-MS-GEC`)
+- **პრობლემა:** `edge-tts-universal` npm პაკეტი იყენებდა მოძველებულ v1 `Sec-MS-GEC` ტოკენს, რის გამოც Microsoft-ის სერვერი Netlify Function-ს 30 წამით აყოვნებდა (`HTTP 502`).
+- **გამოსწორება:**
+  - `netlify/functions/tts.mjs` — გადაიწერა სუფთა Node.js + `ws` კლიენტზე, ზუსტი 2026 წლის **v2 `Sec-MS-GEC` (`2-143.0.3650.75`, CS64 + SHA-256)** პროტოკოლით (ბიტ-ბიტ დამოწმებულია Python `edge-tts 7.4.2`-თან), `12s` სოკეტის ტაიმაუტითა და `403` clock-skew ავტომატური გამეორებით.
+  - `package.json` — ამოღებულია `edge-tts-universal`, დარჩა მხოლოდ `ws`.
+  - `netlify/functions/health.mjs` — განახლდა `engine: "edge-tts-v2-native"`.
+  - `index.html` — `fetchAudioBlobUrl()`-ს დაემატა `16s` კლიენტის ტაიმაუტი, რომ ხმა აღარასდროს გაიჭედოს „იტვირთება ხმა...“-ზე.
+
+---
+
 ## [2026-12-08] AI Handoff, Netlify Serverless TTS & GitHub Setup
 - **დამატებული ფაილები:**
   - `AGENTS.md` — სრული არქიტექტურული გზამკვლევი და წესები სხვა AI აგენტებისთვის.

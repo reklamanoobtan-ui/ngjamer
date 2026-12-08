@@ -7,7 +7,7 @@ export default async () => {
   return new Response(
     JSON.stringify({
       ok: true,
-      engine: "edge-tts-universal",
+      engine: "edge-tts-v2-native",
       platform: "netlify",
       default_voice: "ka-GE-GiorgiNeural",
       voices: ALLOWED_VOICES,

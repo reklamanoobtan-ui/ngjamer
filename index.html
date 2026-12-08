@@ -1514,15 +1514,30 @@
       }
 
       async function fetchAudioBlobUrl(text, voice, rate, signal) {
-        const res = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, voice, rate }),
-          signal
-        });
-        if (!res.ok) throw new Error("TTS HTTP " + res.status);
-        const blob = await res.blob();
-        return URL.createObjectURL(blob);
+        const timeoutCtrl = new AbortController();
+        const timer = setTimeout(() => timeoutCtrl.abort(), 16000);
+        const onParentAbort = () => timeoutCtrl.abort();
+        if (signal) {
+          if (signal.aborted) {
+            clearTimeout(timer);
+            throw new Error("Aborted");
+          }
+          signal.addEventListener("abort", onParentAbort, { once: true });
+        }
+        try {
+          const res = await fetch("/api/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, voice, rate }),
+            signal: timeoutCtrl.signal
+          });
+          if (!res.ok) throw new Error("TTS HTTP " + res.status);
+          const blob = await res.blob();
+          return URL.createObjectURL(blob);
+        } finally {
+          clearTimeout(timer);
+          if (signal) signal.removeEventListener("abort", onParentAbort);
+        }
       }
 
       async function playWithServerTTS(text) {
