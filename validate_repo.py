@@ -120,6 +120,9 @@ def main() -> int:
     # 6. Required handoff & deploy files
     for req in (
         "index.html",
+        "ng.html",
+        "servers_config.js",
+        "assets/ng_logo.png",
         "AGENTS.md",
         "CHANGELOG.md",
         "rebuild_db.py",
