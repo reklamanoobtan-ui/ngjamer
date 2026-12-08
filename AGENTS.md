@@ -15,10 +15,10 @@
 ## 2. Architecture & File Map
 | File / Folder | Purpose |
 | --- | --- |
-| `index.html` | **Multi-Server Hub landing page** — centered glowing server selector (currently NG Georgia logo `assets/ng_logo.png` → enters `ng.html`), driven by `servers_config.js` so new GTA 5 RP servers can be added effortlessly in the future. |
-| `servers_config.js` | `window.RP_SERVERS` — list of RP servers displayed on `index.html`. Add a new object here + logo in `assets/` + dedicated server HTML page to add a new server. |
-| `ng.html` | **NG Georgia Audio Bot (v2)** — 12-org menu bar, centered Giorgi audio bot, dual-mode TTS player (`/api/tts` + Web Speech fallback), sticky right-edge floating voice dock (volume, `0.75x–2x` speed, mute, play/pause, auto-speak, `სათ. ✕/✓` title toggle), `prepareSpeechText()` Georgian pronunciation formatter, 13 RP advice cards, simplified-first Answer Panel + collapsible official specifics drawer, 2-tab Document Modal, dynamic explorer, and `← სერვერები` link back to `index.html`. |
-| `assets/ng_logo.png` | Official NG Georgia logo used on the Server Hub landing page, `ng.html` topbar, and favicon. |
+| `index.html` | **Unified SPA: Multi-Server Hub + NG Georgia Audio Bot (v2)** — opens with the centered glowing server selector (`#serverHubOverlay`, NG Georgia logo `assets/ng_logo.png`), left-edge sticky Discord dock (`#floatingDiscordDock`, switching between `JamerRp DC` on Hub and `NG DC` inside NG), auto-playing welcome audio (`assets/intro.mp3`, synchronous playback on NG entry without page reload), and full NG Georgia Audio Bot (`#ngAppRoot` at `#ng` — 12-org menu bar, Giorgi dual-mode TTS player, sticky right-edge floating voice dock, `prepareSpeechText()`, 13 RP advice cards, simplified-first Answer Panel + collapsible official specifics drawer, 2-tab Document Modal, dynamic explorer, and `← სერვერები` toggle back to Hub). |
+| `servers_config.js` | `window.RP_SERVERS` (with per-server `discordName` / `discordUrl`) + `window.RP_COMMUNITY_PROMO` (`JamerRp DC`). Edit here to add new GTA 5 RP servers or update Discord invite links. |
+| `ng.html` | Clean redirect to `./#ng` preserving legacy bookmarks/links to `/ng.html`. |
+| `assets/ng_logo.png` & `assets/intro.mp3` | Official NG Georgia logo (Hub card, topbar, favicon) and ElevenLabs welcome voice (`assets/intro.mp3`) auto-played on entry. |
 | `laws_data.js` | Client bundle setting `window.NG_LAWS_DB = { docs: [...96], chunks: [...3621] }`. Do NOT hand-edit unless re-extracting from `ge-gta.com`. |
 | `simplified_data.js` | `window.NG_SIMPLIFIED_DOCS` (`1..96`) + `window.getNGSimplifiedDoc(doc)` — plain-Georgian simplified summaries & bullets for **every single one** of the 96 documents. |
 | `org_menus.js` | `window.NG_ORG_MENUS` — **12** per-organization menus (`all`, `crime`, `bikers`, `family`, `police`, `ssg`, `sis`, `guard`, `sps`, `ems`, `gov`, `news`), each ordered Priority 1 (🔴) → 2 (🟡) → 3 (🟢). |

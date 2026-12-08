@@ -12,9 +12,12 @@
       name: "NG Georgia",
       tagline: "GTA 5 RP · ოფიციალური კანონმდებლობა, წესები და აუდიო ბოტი „გიორგი“",
       logo: "assets/ng_logo.png",
-      href: "ng.html",
+      href: "#ng",
+      inPage: true,
       accent: "#2ee6d6",
       badge: "🟢 აქტიური · 96 დოკუმენტი · 12 მენიუ",
+      discordName: "NG DC",
+      discordUrl: "https://discord.gg/QEVPdPcdsr",
       live: true
     }
     // Example for adding another server in the future:
@@ -26,22 +29,20 @@
     //   href: "second_rp.html",
     //   accent: "#f59e0b",
     //   badge: "🟢 აქტიური",
+    //   discordName: "Second RP DC",
+    //   discordUrl: "https://discord.gg/...",
     //   live: true
     // }
   ];
 
   global.RP_SERVERS = RP_SERVERS;
 
-  // Community / Creators Discord promo banner displayed on the main hub (index.html)
-  // Easily editable by collaborators: change url, title, description, or set logo: "assets/jamerrp_logo.png"
+  // Community / Creators Discord floating button displayed on the left side of the Hub (index.html)
+  // Easily editable by collaborators: change name, url, or set logo: "assets/jamerrp_logo.png"
   global.RP_COMMUNITY_PROMO = {
     enabled: true,
-    badge: "⚡ პროექტის შემქმნელები · DISCORD",
-    name: "JamerRP Discord",
-    description:
-      "ეს პროექტი შექმნილია JamerRP-ის დისქორდის წევრების მიერ — შემოგვიერთდით ჩვენს ქომიუნითიში განახლებების, დახმარებისა და RP თამაშისთვის!",
-    ctaText: "შემოგვიერთდი JamerRP-ზე →",
-    url: "https://jamerrp.vercel.app/",
+    name: "JamerRp DC",
+    url: "https://discord.gg/YuRspZqZX3",
     logo: ""
   };
 })(window);
