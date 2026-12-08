@@ -66,6 +66,48 @@ function matchTaughtQa(ctxId, question) {
   return best;
 }
 
+const ANALYSIS_NOTE = "⚠️ ბოტის ანალიზი — ადმინისტრაციის მიერ არ არის დადასტურებული.";
+const ANALYSIS_NOTE_SPEECH = "ეს არის ბოტის ანალიზი და არ არის დადასტურებული ადმინისტრაციის მიერ.";
+
+function tokenOverlapScore(aTokens, bTokens) {
+  const q = new Set(aTokens);
+  const p = new Set(bTokens);
+  if (!q.size || !p.size) return 0;
+  let inter = 0;
+  for (const t of q) {
+    for (const u of p) {
+      const n = Math.min(5, t.length, u.length);
+      if (n >= 3 && t.slice(0, n) === u.slice(0, n)) {
+        inter++;
+        break;
+      }
+    }
+  }
+  const minSize = Math.min(q.size, p.size);
+  const union = q.size + p.size - inter;
+  return Math.max(inter / minSize, inter / union);
+}
+
+function findRelatedTaught(ctxId, question, limit = 3) {
+  const items = loadTaughtQa();
+  if (!items.length) return [];
+  const qToks = tokenizeQa(question);
+  if (qToks.length < 2) return [];
+  const scored = [];
+  for (const it of items) {
+    if (it.ctxId && it.ctxId !== "global" && it.ctxId !== ctxId) continue;
+    const variants = [it.question, ...(Array.isArray(it.aliases) ? it.aliases : [])].filter(Boolean);
+    let best = 0;
+    for (const v of variants) {
+      const score = tokenOverlapScore(qToks, tokenizeQa(v));
+      if (score > best) best = score;
+    }
+    if (best >= 0.34) scored.push({ it, score: best });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit).map((x) => x.it);
+}
+
 function getApiKeys() {
   const raw = [
     process.env.AI_API_KEYS || "",
@@ -148,7 +190,7 @@ function resolveProvider(entry) {
   };
 }
 
-function buildMessages(question, excerpts, adviceContext, chatHistory = []) {
+function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = []) {
   const sys = [
     "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ასისტენტი.",
     "მთავარი წესები:",
@@ -158,6 +200,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = []) {
     "4) პასუხში არ დაწერო 'შემოწმებული ფაქტები:', 'დოკუმენტი:', 'წყარო:' ან მსგავსი მეტა-ლეიბლები. მომხმარებელს მიეცი მხოლოდ პასუხი.",
     "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
     '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი გასაგები ტექსტი ხმამაღლა წასაკითხად"}',
+    "7) შეგიძლია ადმინისტრაციის მიერ ნასწავლი პასუხები მოარგო მსგავს კითხვებს და, საჭიროებისამებრ, ოფიციალურ ამონარიდებთან ერთად დაასკვნა ახალი პასუხი. აკრძალულია კონკრეტული ციფრების, ვადების ან წესების გამოგონება, რომლებიც არც ამონარიდებშია და არც ნასწავლ პასუხებში.",
   ].join("\n");
 
   const parts = [];
@@ -174,6 +217,15 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = []) {
       .map((e, i) => `[${i + 1}] ${e.docTitle || ""}${e.heading ? " — " + e.heading : ""}\n${String(e.text || "").slice(0, 900)}`)
       .join("\n\n");
     parts.push("NG Georgia-ის ოფიციალური ამონარიდები:\n" + exText);
+  }
+  if (Array.isArray(taughtRefs) && taughtRefs.length) {
+    const t = taughtRefs
+      .slice(0, 3)
+      .map((it, i) => `[T${i + 1}] კითხვა: ${it.question}\nპასუხი: ${String(it.summary || "").slice(0, 700)}`)
+      .join("\n\n");
+    parts.push(
+      "ადმინისტრაციის მიერ ნასწავლი მსგავსი პასუხები (გამოიყენე როგორც სანდო მინიშნება; თუ კითხვა ოდნავ განსხვავებულია, მოარგე და საჭიროებისამებრ შეაერთე ოფიციალურ ამონაწერთან; ნუ გამოიგონებ):\n" + t
+    );
   }
   if (Array.isArray(chatHistory) && chatHistory.length) {
     const hist = chatHistory
@@ -356,7 +408,9 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: false, taught: false });
   }
 
-  const cKey = `${ctxId}::${normalizeQuestion(question)}`;
+  const relatedTaught = findRelatedTaught(ctxId, question);
+
+  const cKey = `v2::${ctxId}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     return res.status(200).json({ ok: true, ...cached, cached: true });
@@ -368,7 +422,7 @@ export default async function handler(req, res) {
   }
 
   const now = Date.now();
-  const messages = buildMessages(question, excerpts, adviceContext, chatHistory);
+  const messages = buildMessages(question, excerpts, adviceContext, chatHistory, relatedTaught);
   let lastError = "All keys failed";
 
   for (let i = 0; i < keys.length; i++) {
@@ -421,12 +475,19 @@ export default async function handler(req, res) {
         lastError = `Key #${i + 1} rejected non-Georgian/reasoning reply`;
         continue;
       }
+      const baseSummary = String(parsed.summary || "").trim();
+      const baseSpeech = String(parsed.speech || baseSummary).trim();
       const result = {
         ...parsed,
+        summary: baseSummary ? `${baseSummary}\n\n${ANALYSIS_NOTE}` : baseSummary,
+        speech: baseSpeech ? `${baseSpeech} ${ANALYSIS_NOTE_SPEECH}` : baseSpeech,
         provider: prov.name,
         model: prov.model,
         keyIndex: i + 1,
         ts: now,
+        derived: true,
+        taughtRefs: relatedTaught.length,
+        note: ANALYSIS_NOTE,
       };
       cacheSet(cKey, result);
       return res.status(200).json({ ok: true, ...result, cached: false });

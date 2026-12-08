@@ -3228,7 +3228,7 @@
             if (intentBadgeWrap) {
               const badgeTag = ai.taught
                 ? "🎓 ნასწავლი პასუხი · NG ბაზა"
-                : (ai.cached ? "⚡ შენახული კეშიდან · NG ბაზა" : "🤖 AI პასუხი · NG ბაზა");
+                : "🧠 ბოტის ანალიზი · NG ბაზა";
               intentBadgeWrap.innerHTML = `<div class="intent-badge">${badgeTag}</div>`;
             }
             if (autoSpeak && lastSpokenText) speakText(lastSpokenText);
@@ -3302,7 +3302,7 @@
       }
 
       // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
-      const AI_CACHE_KEY = "ng_ai_qa_cache_v2";
+      const AI_CACHE_KEY = "ng_ai_qa_cache_v3";
       const AI_CACHE_LIMIT = 200;
 
       function normalizeAiQuestion(q) {

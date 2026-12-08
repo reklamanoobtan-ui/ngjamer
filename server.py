@@ -249,6 +249,54 @@ def _salvage_ai_text(cleaned: str) -> dict:
     return {"summary": lines[0], "bullets": lines[1:5], "speech": " ".join(lines[:6])}
 
 
+ANALYSIS_NOTE = "⚠️ ბოტის ანალიზი — ადმინისტრაციის მიერ არ არის დადასტურებული."
+ANALYSIS_NOTE_SPEECH = "ეს არის ბოტის ანალიზი და არ არის დადასტურებული ადმინისტრაციის მიერ."
+
+
+def _token_overlap_score(a_tokens: list[str], b_tokens: list[str]) -> float:
+    q = set(a_tokens)
+    p = set(b_tokens)
+    if not q or not p:
+        return 0.0
+    inter = 0
+    for t in q:
+        for u in p:
+            n = min(5, len(t), len(u))
+            if n >= 3 and t[:n] == u[:n]:
+                inter += 1
+                break
+    min_size = min(len(q), len(p))
+    union = len(q) + len(p) - inter
+    return max(inter / min_size, inter / union)
+
+
+def _find_related_taught(ctx_id: str, question: str, limit: int = 3) -> list[dict]:
+    items = admin_backend.load_taught_qa()
+    if not items:
+        return []
+    q_toks = [t for t in admin_backend.norm_question(question).split(" ") if len(t) >= 3]
+    if len(q_toks) < 2:
+        return []
+    scored = []
+    for it in items:
+        ic = it.get("ctxId") or "global"
+        if ic != "global" and ic != ctx_id:
+            continue
+        variants = [it.get("question") or ""] + list(it.get("aliases") or [])
+        best = 0.0
+        for v in variants:
+            if not v:
+                continue
+            p_toks = [t for t in admin_backend.norm_question(v).split(" ") if len(t) >= 3]
+            score = _token_overlap_score(q_toks, p_toks)
+            if score > best:
+                best = score
+        if best >= 0.34:
+            scored.append((best, it))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [it for _, it in scored[:limit]]
+
+
 def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taught_only: bool = False, raw_mode: bool = False, chat_history: list | None = None) -> dict:
     ctx_id = (advice_context or {}).get("id") or "global"
     if not raw_mode:
@@ -268,7 +316,8 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
         if taught_only:
             return {"ok": False, "taught": False}
 
-    ckey = f"{ctx_id}::{_norm_question(question)}"
+    related_taught = _find_related_taught(ctx_id, question)
+    ckey = f"v2::{ctx_id}::{_norm_question(question)}"
     has_chat_history = isinstance(chat_history, list) and len(chat_history) > 0
     if not raw_mode and not has_chat_history:
         with _ai_lock:
@@ -297,6 +346,7 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
             "4) პასუხში არ დაწერო 'შემოწმებული ფაქტები:', 'დოკუმენტი:', 'წყარო:' ან მსგავსი მეტა-ლეიბლები. მომხმარებელს მიეცი მხოლოდ პასუხი.",
             "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
             '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი გასაგები ტექსტი ხმამაღლა წასაკითხად"}',
+            "7) შეგიძლია ადმინისტრაციის მიერ ნასწავლი პასუხები მოარგო მსგავს კითხვებს და, საჭიროებისამებრ, ოფიციალურ ამონარიდებთან ერთად დაასკვნა ახალი პასუხი. აკრძალულია კონკრეტული ციფრების, ვადების ან წესების გამოგონება, რომლებიც არც ამონარიდებშია და არც ნასწავლ პასუხებში.",
         ])
         parts = []
         if advice_context and advice_context.get("title"):
@@ -311,6 +361,14 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                 for i, e in enumerate(excerpts[:6])
             )
             parts.append("NG Georgia-ის ოფიციალური ამონარიდები:\n" + ex_text)
+        if related_taught:
+            t_text = "\n\n".join(
+                f"[T{i+1}] კითხვა: {it.get('question', '')}\nპასუხი: {str(it.get('summary', ''))[:700]}"
+                for i, it in enumerate(related_taught[:3])
+            )
+            parts.append(
+                "ადმინისტრაციის მიერ ნასწავლი მსგავსი პასუხები (გამოიყენე როგორც სანდო მინიშნება; თუ კითხვა ოდნავ განსხვავებულია, მოარგე და საჭიროებისამებრ შეაერთე ოფიციალურ ამონაწერთან; ნუ გამოიგონებ):\n" + t_text
+            )
         if isinstance(chat_history, list) and chat_history:
             hist = "\n".join(
                 f"{'ბოტი' if (m.get('role') == 'assistant') else 'მომხმარებელი'}: {str(m.get('text',''))[:500]}"
@@ -377,7 +435,20 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                 last_err = f"Key #{idx+1} unparseable reply"
                 continue
 
-            res = {**parsed, "provider": prov, "model": model, "keyIndex": idx + 1, "ts": int(now * 1000)}
+            base_summary = (parsed.get("summary") or "").strip()
+            base_speech = (parsed.get("speech") or base_summary).strip()
+            res = {
+                **parsed,
+                "summary": f"{base_summary}\n\n{ANALYSIS_NOTE}" if base_summary else base_summary,
+                "speech": f"{base_speech} {ANALYSIS_NOTE_SPEECH}" if base_speech else base_speech,
+                "provider": prov,
+                "model": model,
+                "keyIndex": idx + 1,
+                "ts": int(now * 1000),
+                "derived": True,
+                "taughtRefs": len(related_taught),
+                "note": ANALYSIS_NOTE,
+            }
             with _ai_lock:
                 _ai_cache[ckey] = res
                 _ai_cache.move_to_end(ckey)
