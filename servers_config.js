@@ -32,6 +32,8 @@
       badge: "🟢 აქტიური · 96 დოკუმენტი · 12 მენიუ",
       discordName: "NG DC",
       discordUrl: "https://discord.gg/QEVPdPcdsr",
+      websiteName: "NG საიტი",
+      websiteUrl: "https://ge-gta.com/",
       live: true
     }
     // Example for adding another server in the future:
@@ -47,6 +49,8 @@
     //   badge: "🟢 აქტიური",
     //   discordName: "Second RP DC",
     //   discordUrl: "https://discord.gg/...",
+    //   websiteName: "საიტი",
+    //   websiteUrl: "https://...",
     //   live: true
     // }
   ];
