@@ -26,8 +26,9 @@
 | `netlify/functions/health.mjs` | Netlify serverless function (`GET /api/health`). |
 | `netlify.toml` & `package.json` | Netlify build & function bundling configuration (Node 20 + `esbuild` + `edge-tts-universal` + `ws`). |
 | `render.yaml` & `requirements.txt` | Alternative Python hosting config for Render.com. |
-| `manifest.json` | Canonical metadata for all 96 extracted documents (`title`, `category`, `subcategory`, `url`, local path). |
-| `validate_repo.py` | Fast integrity script verifying all doc title references, all 96 simplified IDs, and `server.py` syntax. |
+| `manifest.json` | Canonical metadata for all extracted documents (`title`, `category`, `subcategory`, `url`, `sha256`, `relative_path`). Auto-updated by `rebuild_db.py`. |
+| `rebuild_db.py` | **One-command DB rebuilder** (`python rebuild_db.py`). Scans all `01_*`..`09_*` `.txt` folders, preserves existing doc IDs, detects added/modified/removed docs via SHA-256, re-chunks articles, and regenerates `laws_data.js`, `manifest.json`, and `INDEX.txt`. |
+| `validate_repo.py` | Fast integrity script verifying `.txt` ↔ `manifest.json` ↔ `laws_data.js` sync, all doc title references, simplified summaries, and Python syntax. |
 | `CHANGELOG.md` | Chronological log of all changes made by humans and AI agents. |
 
 ---
@@ -47,12 +48,30 @@
 
 ---
 
-## 4. Mandatory Workflow for Every AI Before Pushing to GitHub
+## 4. How to Update Changed Rules or Add New Rules (`ge-gta.com`)
+The codebase is **100% dynamic** — `index.html` automatically computes document counts, category tabs, advice counts, and database update dates from `laws_data.js`. When NG Georgia changes a rule or adds a new law/event:
+1. **Update or add the `.txt` file** inside the matching numbered folder (`01_კონსტიტუცია/`, `02_კოდექსები/`, `03_კანონები/`, `04_ფრაქციები/...`, `05_პროექტის_წესები/...`, or a new `06_*` folder).
+   - Keep the `====` header (`სათაური:`, `წყარო განყოფილება:`, `კატეგორია:`, `ბმული:`) when possible (if omitted, `rebuild_db.py` infers metadata from the folder & filename).
+2. **Rebuild the client database in 1 command:**
+   ```bash
+   python rebuild_db.py --dry-run   # preview added / modified / removed docs
+   python rebuild_db.py             # regenerates laws_data.js, manifest.json, INDEX.txt
+   ```
+   Existing doc IDs (`1..96`) are automatically preserved; new docs receive sequential IDs (`97+`).
+3. **Update plain-Georgian summaries & menus (if numbers/rules changed):**
+   - Add or override simplified summaries in **`simplified_data.js`** inside `SIMPLIFIED_BY_TITLE` (keyed by exact document title — immune to ID changes!). Even without a manual entry, new docs automatically receive a clean auto-simplified summary.
+   - If relevant, add the new document title to the right priority tier in **`org_menus.js`**, or update affected playbooks/intents in **`advice_data.js`** / **`search_engine.js`**.
+4. **Validate, log & push** (see Section 5 below) → Netlify (`https://ngjamer.netlify.app`) auto-deploys in ~15 seconds!
+
+---
+
+## 5. Mandatory Workflow for Every AI Before Pushing to GitHub
 Whenever you make any change to this repository:
 1. **Sync first:** Run `git pull --rebase` to pull any changes from collaborators or other AIs.
-2. **Validate before commit:** Run `python validate_repo.py` — confirm **0** missing references, **96/96** simplified docs, and valid `server.py` syntax.
-3. **Update `CHANGELOG.md`:** Add a new dated section at the top of `CHANGELOG.md` listing:
+2. **Rebuild DB if any `.txt` changed:** Run `python rebuild_db.py`.
+3. **Validate before commit:** Run `python validate_repo.py` — confirm **0** errors (`.txt` ↔ `manifest.json` ↔ `laws_data.js` sync, zero broken refs, valid Python syntax).
+4. **Update `CHANGELOG.md`:** Add a new dated section at the top of `CHANGELOG.md` listing:
    - Date & short title
    - Exact files added/modified
    - Summary of what changed and why
-4. **Commit & push cleanly:** Use a clear commit message describing what changed so both `git log` and `CHANGELOG.md` stay completely transparent.
+5. **Commit & push cleanly:** Use a clear commit message describing what changed so both `git log` and `CHANGELOG.md` stay completely transparent.

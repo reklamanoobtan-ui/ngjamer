@@ -688,24 +688,42 @@
     }
   };
 
+  // Future-proof overrides keyed by exact document title (immune to numeric ID changes).
+  // When adding or updating rules in the future, you can put entries here by exact title:
+  //   "ახალი წესის სათაური": { summary: "...", bullets: ["...", "..."] }
+  const SIMPLIFIED_BY_TITLE = {};
+
+  function autoSimplifyNewDoc(doc) {
+    const raw = (doc.body || "").replace(/\r?\n+/g, " ");
+    const cleaned = raw
+      .replace(/^NG შტატი\s+/i, "")
+      .replace(/\(\([^)]{60,}\)\)/g, "")
+      .replace(/\([^)]*(?:შემდგომში|შესაბამისად|გათვალისწინებული)[^)]*\)/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const sentences = cleaned.split(/(?<=[.!?])\s+/).filter((s) => s.length > 18);
+    const summary = (sentences[0] || cleaned).slice(0, 240);
+    const bullets = sentences.slice(1, 4).map((s) => s.slice(0, 210));
+    const spoken = `${doc.title}. მარტივად რომ აგიხსნა: ${summary} ${bullets.join(" ")}`;
+    return { summary, bullets, spoken, isAuto: true };
+  }
+
   function getSimplifiedForDoc(doc) {
-    const entry = SIMPLIFIED_DOCS[doc.id];
+    const entry = SIMPLIFIED_BY_TITLE[doc.title] || SIMPLIFIED_DOCS[doc.id];
     if (entry) {
-      const spoken = `${doc.title}. მარტივად რომ აგიხსნა: ${entry.summary} ${entry.bullets.join(" ")}`;
+      const bullets = entry.bullets || [];
+      const spoken = `${doc.title}. მარტივად რომ აგიხსნა: ${entry.summary} ${bullets.join(" ")}`;
       return {
         summary: entry.summary,
-        bullets: entry.bullets,
-        spoken
+        bullets,
+        spoken,
+        isAuto: false
       };
     }
-    const clean = (doc.body || "").replace(/\s+/g, " ").trim().slice(0, 320);
-    return {
-      summary: clean,
-      bullets: [],
-      spoken: `${doc.title}. ${clean}`
-    };
+    return autoSimplifyNewDoc(doc);
   }
 
   global.NG_SIMPLIFIED_DOCS = SIMPLIFIED_DOCS;
+  global.NG_SIMPLIFIED_BY_TITLE = SIMPLIFIED_BY_TITLE;
   global.getNGSimplifiedDoc = getSimplifiedForDoc;
 })(window);

@@ -1291,26 +1291,19 @@
     </div>
     <section class="tiers-wrap" id="tiersWrap"></section>
 
-    <!-- Full 96-Document Explorer -->
+    <!-- Full Document Explorer (Dynamic for future rules/laws) -->
     <div class="section-head" style="margin-top:44px;">
-      <h2>📚 სრული ბაზა — ყველა 96 დოკუმენტი (გამარტივებული + ოფიციალური)</h2>
+      <h2 id="explorerHeading">📚 სრული ბაზა — ყველა დოკუმენტი (გამარტივებული + ოფიციალური)</h2>
       <span>თითოეულ კანონს, კოდექსსა და წესს აქვს საკუთარი გამარტივებული შინაარსი და ცალკე ოფიციალური ტექსტი</span>
     </div>
     <div class="explorer-controls">
-      <div class="tabs" id="catTabs">
-        <button class="tab-btn active" data-cat="ALL" type="button">ყველა (96)</button>
-        <button class="tab-btn" data-cat="კონსტიტუცია" type="button">კონსტიტუცია (1)</button>
-        <button class="tab-btn" data-cat="კოდექსები" type="button">კოდექსები (7)</button>
-        <button class="tab-btn" data-cat="კანონები" type="button">კანონები (18)</button>
-        <button class="tab-btn" data-cat="ფრაქციები" type="button">ფრაქციები (43)</button>
-        <button class="tab-btn" data-cat="პროექტის წესები" type="button">პროექტის წესები (27)</button>
-      </div>
+      <div class="tabs" id="catTabs"></div>
       <input id="docFilter" class="doc-filter" type="text" placeholder="🔍 გაფილტრე დოკუმენტები..." />
     </div>
     <section class="docs-grid" id="docsGrid"></section>
 
-    <footer>
-      წყარო: მხოლოდ <strong>ge-gta.com/laws</strong> (69 დოკუმენტი) და <strong>ge-gta.com/rules</strong> (27 დოკუმენტი) — სულ 96 ოფიციალური დოკუმენტი. არაფერი გამოგონილი.
+    <footer id="footerStats">
+      წყარო: მხოლოდ <strong>ge-gta.com/laws</strong> და <strong>ge-gta.com/rules</strong> — ოფიციალური ბაზა. არაფერი გამოგონილი.
     </footer>
   </div>
 
@@ -1364,8 +1357,17 @@
         docByTitle.set(d.title, d);
       }
 
+      const updatedLabel = (DB.meta && (DB.meta.updated_date || (DB.meta.updated_at || "").slice(0, 10))) || "";
       document.getElementById("dbStatsLabel").textContent =
-        `ოფიციალური ბაზა: ${DB.docs.length} დოკუმენტი · ${DB.chunks.length} მუხლი/პუნქტი · ${ORG_MENUS.length} ორგანიზაციის მენიუ`;
+        `ოფიციალური ბაზა: ${DB.docs.length} დოკუმენტი · ${DB.chunks.length} მუხლი/პუნქტი · ${ORG_MENUS.length} ორგანიზაციის მენიუ${updatedLabel ? " · განახლება: " + updatedLabel : ""}`;
+      document.getElementById("scopeAllBtn").textContent = `🌐 მთელ ბაზაში (${DB.docs.length} დოკუმენტი)`;
+      document.getElementById("explorerHeading").textContent =
+        `📚 სრული ბაზა — ყველა ${DB.docs.length} დოკუმენტი (გამარტივებული + ოფიციალური)`;
+
+      const lawsTotal = DB.docs.filter((d) => d.source_section !== "/rules").length;
+      const rulesTotal = DB.docs.filter((d) => d.source_section === "/rules").length;
+      document.getElementById("footerStats").innerHTML =
+        `წყარო: მხოლოდ <strong>ge-gta.com/laws</strong> (${lawsTotal} დოკუმენტი) და <strong>ge-gta.com/rules</strong> (${rulesTotal} დოკუმენტი) — სულ ${DB.docs.length} ოფიციალური დოკუმენტი${updatedLabel ? ` · ბაზის განახლება: <strong>${escapeHtml(updatedLabel)}</strong>` : ""}. არაფერი გამოგონილი.`;
 
       // =========================================================
       // 1. Speech Formatter & Dual-Mode Giorgi TTS Player
@@ -2171,6 +2173,8 @@
 
       const adviceRoleTabs = document.getElementById("adviceRoleTabs");
       if (adviceRoleTabs) {
+        const allBtn = adviceRoleTabs.querySelector('[data-role="all"]');
+        if (allBtn) allBtn.textContent = `🧭 ყველა სიტუაცია (${ADVICE_PLAYBOOKS.length})`;
         adviceRoleTabs.addEventListener("click", (e) => {
           const btn = e.target.closest(".tab-btn");
           if (!btn) return;
@@ -2182,11 +2186,35 @@
       }
 
       // =========================================================
-      // 5. Full 96-Document Explorer
+      // 5. Full Dynamic Document Explorer (Auto-adapts to new docs/categories)
       // =========================================================
       let activeCat = "ALL";
+      const catTabsEl = document.getElementById("catTabs");
       const docsGrid = document.getElementById("docsGrid");
       const docFilter = document.getElementById("docFilter");
+
+      function renderCatTabs() {
+        const counts = new Map();
+        for (const d of DB.docs) {
+          counts.set(d.category, (counts.get(d.category) || 0) + 1);
+        }
+        catTabsEl.innerHTML = "";
+        const allTab = document.createElement("button");
+        allTab.className = "tab-btn" + (activeCat === "ALL" ? " active" : "");
+        allTab.dataset.cat = "ALL";
+        allTab.type = "button";
+        allTab.textContent = `ყველა (${DB.docs.length})`;
+        catTabsEl.appendChild(allTab);
+
+        for (const [cat, cnt] of counts.entries()) {
+          const btn = document.createElement("button");
+          btn.className = "tab-btn" + (activeCat === cat ? " active" : "");
+          btn.dataset.cat = cat;
+          btn.type = "button";
+          btn.textContent = `${cat} (${cnt})`;
+          catTabsEl.appendChild(btn);
+        }
+      }
 
       function renderDocs() {
         const q = docFilter.value.trim().toLowerCase();
@@ -2227,10 +2255,10 @@
         }
       }
 
-      document.getElementById("catTabs").addEventListener("click", (e) => {
+      catTabsEl.addEventListener("click", (e) => {
         const btn = e.target.closest(".tab-btn");
         if (!btn) return;
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        catTabsEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         activeCat = btn.dataset.cat;
         renderDocs();
@@ -2447,6 +2475,7 @@
       renderOrgNav();
       renderActiveOrg();
       renderAdviceCards();
+      renderCatTabs();
       renderDocs();
       detectTTSEngine();
     })();

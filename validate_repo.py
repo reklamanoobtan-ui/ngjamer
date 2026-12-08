@@ -4,6 +4,7 @@ Run before every git commit / push:
     python validate_repo.py
 """
 
+import hashlib
 import json
 import py_compile
 import re
@@ -11,15 +12,49 @@ import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
+CAT_FOLDER_RE = re.compile(r"^\d{2}_(.+)$")
 
 
 def main() -> int:
     errors = []
+    warnings = []
 
     manifest_raw = json.loads((BASE / "manifest.json").read_text(encoding="utf-8"))
     docs = manifest_raw["documents"] if isinstance(manifest_raw, dict) and "documents" in manifest_raw else manifest_raw
     titles = {d["title"] for d in docs}
     print(f"[OK] manifest.json: {len(docs)} docs, {len(titles)} unique titles")
+
+    # 0. Sync check: .txt files on disk vs manifest.json vs laws_data.js
+    disk_txts = {}
+    for entry in sorted(BASE.iterdir()):
+        if entry.is_dir() and CAT_FOLDER_RE.match(entry.name):
+            for p in sorted(entry.rglob("*.txt")):
+                rel = p.relative_to(BASE).as_posix()
+                txt = p.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+                disk_txts[rel] = hashlib.sha256(txt.encode("utf-8")).hexdigest()
+
+    manifest_paths = {d["relative_path"].replace("\\", "/"): d.get("sha256") for d in docs}
+    added_on_disk = sorted(set(disk_txts) - set(manifest_paths))
+    removed_on_disk = sorted(set(manifest_paths) - set(disk_txts))
+    changed_on_disk = sorted(rp for rp in set(disk_txts) & set(manifest_paths) if disk_txts[rp] != manifest_paths[rp])
+    if added_on_disk or removed_on_disk or changed_on_disk:
+        errors.append(
+            f".txt files out of sync with manifest.json/laws_data.js! Run `python rebuild_db.py` "
+            f"(added={len(added_on_disk)}, modified={len(changed_on_disk)}, removed={len(removed_on_disk)})"
+        )
+    else:
+        print(f"[OK] .txt <-> manifest.json sync: all {len(disk_txts)} files match SHA-256")
+
+    raw_js = (BASE / "laws_data.js").read_text(encoding="utf-8")
+    prefix = "window.NG_LAWS_DB = "
+    idx = raw_js.index(prefix)
+    laws_obj = json.loads(raw_js[idx + len(prefix) :].rstrip().rstrip(";"))
+    if len(laws_obj.get("docs", [])) != len(docs):
+        errors.append(
+            f"laws_data.js doc count ({len(laws_obj.get('docs', []))}) != manifest.json ({len(docs)}). Run `python rebuild_db.py`."
+        )
+    else:
+        print(f"[OK] laws_data.js: {len(laws_obj['docs'])} docs, {len(laws_obj['chunks'])} chunks")
 
     # 1. org_menus.js
     org_js = (BASE / "org_menus.js").read_text(encoding="utf-8")
@@ -57,26 +92,49 @@ def main() -> int:
     if missing_adv:
         errors.append(f"advice_data.js missing boostDocs titles: {missing_adv}")
 
-    # 4. simplified_data.js
+    # 4. simplified_data.js (supports both numeric IDs and title overrides in SIMPLIFIED_BY_TITLE)
     simp_js = (BASE / "simplified_data.js").read_text(encoding="utf-8")
     simp_ids = set(int(x) for x in re.findall(r'^\s*(\d+):\s*\{', simp_js, re.M))
-    expected_ids = set(range(1, len(docs) + 1))
-    missing_ids = sorted(expected_ids - simp_ids)
-    print(f"[INFO] simplified_data.js: {len(simp_ids)}/{len(docs)} simplified docs")
-    if missing_ids:
-        errors.append(f"simplified_data.js missing doc IDs: {missing_ids}")
+    title_block_m = re.search(r"const SIMPLIFIED_BY_TITLE\s*=\s*\{(.*?)\};", simp_js, re.S)
+    simp_titles = set(re.findall(r'"([^"]+)"\s*:\s*\{', title_block_m.group(1))) if title_block_m else set()
+
+    uncovered = []
+    for d in docs:
+        did = int(d["global_order"])
+        if did not in simp_ids and d["title"] not in simp_titles:
+            uncovered.append(f"#{did} {d['title']}")
+    print(f"[INFO] simplified_data.js: {len(docs) - len(uncovered)}/{len(docs)} hand-crafted summaries (+ auto fallback)")
+    if uncovered:
+        warnings.append(
+            f"{len(uncovered)} doc(s) currently using auto-simplification (add custom summary to SIMPLIFIED_BY_TITLE in simplified_data.js): {uncovered[:10]}"
+        )
 
     # 5. Python syntax check
-    try:
-        py_compile.compile(str(BASE / "server.py"), doraise=True)
-        print("[OK] server.py syntax valid")
-    except py_compile.PyCompileError as exc:
-        errors.append(f"server.py syntax error: {exc}")
+    for pyf in ("server.py", "rebuild_db.py", "validate_repo.py"):
+        try:
+            py_compile.compile(str(BASE / pyf), doraise=True)
+            print(f"[OK] {pyf} syntax valid")
+        except py_compile.PyCompileError as exc:
+            errors.append(f"{pyf} syntax error: {exc}")
 
     # 6. Required handoff & deploy files
-    for req in ("index.html", "AGENTS.md", "CHANGELOG.md", "netlify.toml", "package.json", "netlify/functions/tts.mjs", "netlify/functions/health.mjs"):
+    for req in (
+        "index.html",
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "rebuild_db.py",
+        "netlify.toml",
+        "package.json",
+        "netlify/functions/tts.mjs",
+        "netlify/functions/health.mjs",
+    ):
         if not (BASE / req).exists():
             errors.append(f"Missing required file: {req}")
+
+    if warnings:
+        print("\n[WARN] Reminders:")
+        for w in warnings:
+            print("  -", w)
 
     if errors:
         print("\n[FAIL] Validation errors:")
