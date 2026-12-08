@@ -4,6 +4,12 @@
 
 ---
 
+## [2026-12-08] #ng გვერდის გამარტივება + 4 ახალი „რა ვქნა?“ სცენარი ხელშეუხებლობაზე
+- `index.html`: Noto Sans Georgian, თხელი topbar, საძიებო hero, 3 ჩანართი (`რა ვქნა?`, `ორგანიზაციები`, `ყველა დოკუმენტი`), tier-ების accordion, დოკუმენტების 12-იანი პაგინაცია.
+- `advice_data.js`: დაემატა `advice_immune_shooter`, `advice_immune_provoker`, `advice_detain_state_employee`, `advice_who_is_immune` — მხოლოდ NG კანონებზე დაყრდნობით (ხელშეუხებლობის კანონი მუხ. 1, 2, 7-10; საპროცესო კოდექსი 16.2; პროკურატურის კანონი 14-16, 26; დოკუმენტების კანონი 56).
+
+---
+
 ## [2026-12-08] Shinauri-ის მომავალი განახლებების სრული პაიპლაინი (`rebuild_shinauri_db.py`, `manifest.json`, დინამიური UI)
 - **დამატებული / განახლებული ფაილები:**
   - `shinauri/rebuild_shinauri_db.py` (ჩაანაცვლა `build_shinauri_db.py`) — ერთ-ბრძანებიანი სტენდალოუნ გადამწყობი (`--dry-run` + სრული აწყობა), რომელიც პირდაპირ `shinauri/wiki_docs/*.txt`-იდან კითხულობს, SHA-256-ით აკონტროლებს ცვლილებებს, ინახავს ID-ებს (`1..15`, ახლებს `16+`) და აგენერირებს `shinauri/manifest.json` + `shinauri/shinauri_data.js`-ს.

@@ -5,29 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Georgian Roleplay — აუდიო ბოტების ჰაბი · აირჩიე სერვერი</title>
   <link id="siteFavicon" rel="icon" type="image/jpeg" href="assets/site_logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #070d11;
-      --bg-2: #0b151b;
-      --card: #0f1c24;
-      --card-2: #0a141a;
-      --card-hover: #142530;
-      --border: rgba(46, 230, 214, 0.16);
-      --border-strong: rgba(46, 230, 214, 0.42);
+      --bg-2: #0b141a;
+      --card: #0e1921;
+      --card-2: #0a1218;
+      --card-hover: #13222d;
+      --border: rgba(148, 197, 206, 0.14);
+      --border-strong: rgba(46, 230, 214, 0.36);
       --accent: #2ee6d6;
       --accent-2: #18b8aa;
-      --accent-glow: rgba(46, 230, 214, 0.24);
+      --accent-glow: rgba(46, 230, 214, 0.22);
       --text: #eef6f8;
-      --muted: #98b1ba;
+      --muted: #93acb6;
       --warn: #fbbf24;
       --danger: #f87171;
       --ok: #34d399;
-      --ok-bg: rgba(52, 211, 153, 0.1);
-      --ok-border: rgba(52, 211, 153, 0.35);
-      --detail-bg: rgba(251, 191, 36, 0.08);
-      --detail-border: rgba(251, 191, 36, 0.35);
+      --ok-bg: rgba(52, 211, 153, 0.08);
+      --ok-border: rgba(52, 211, 153, 0.28);
+      --detail-bg: rgba(251, 191, 36, 0.07);
+      --detail-border: rgba(251, 191, 36, 0.28);
       --radius: 16px;
-      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.38);
       /* Main Hub Site Logo Palette (Georgian Roleplay: Obsidian + Crimson + Champagne Gold) */
       --hub-bg: #080a0e;
       --hub-bg-2: #0d1016;
@@ -46,13 +49,27 @@
       margin: 0;
       padding: 0;
       background:
-        radial-gradient(circle at 50% -10%, rgba(46, 230, 214, 0.14), transparent 52%),
-        radial-gradient(circle at 85% 20%, rgba(24, 184, 170, 0.08), transparent 40%),
+        radial-gradient(circle at 50% -12%, rgba(46, 230, 214, 0.11), transparent 48%),
         var(--bg);
       color: var(--text);
-      font-family: "Sylfaen", "Noto Sans Georgian", "Segoe UI", system-ui, -apple-system, sans-serif;
-      line-height: 1.55;
+      font-family: "Noto Sans Georgian", "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
 
     body[data-theme="hub"] {
@@ -67,30 +84,30 @@
     a:hover { text-decoration: underline; }
 
     .container {
-      max-width: 1220px;
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 18px 18px 80px;
+      padding: 20px 24px 88px;
     }
 
-    @media (min-width: 821px) and (max-width: 1440px) {
+    @media (min-width: 821px) and (max-width: 1280px) {
       .container {
-        padding: 18px 104px 80px;
+        padding: 20px 112px 88px;
       }
     }
 
-    /* Top Header */
+    /* Slim Top Header */
     .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 18px;
-      background: rgba(15, 28, 36, 0.85);
+      padding: 10px 16px;
+      background: rgba(14, 25, 33, 0.72);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      backdrop-filter: blur(10px);
-      margin-bottom: 16px;
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 28px;
     }
 
     .brand {
@@ -99,27 +116,14 @@
       gap: 12px;
     }
 
-    .brand-badge {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      background: linear-gradient(135deg, #2ee6d6, #0ea5e9);
-      color: #041216;
-      font-weight: 800;
-      font-size: 16px;
-      box-shadow: 0 0 20px var(--accent-glow);
-    }
-
-    .brand-title { font-size: 16px; font-weight: 700; }
+    .brand-title { font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
     .brand-sub { font-size: 12px; color: var(--muted); }
 
     .voice-status {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       font-size: 12.5px;
     }
 
@@ -129,34 +133,93 @@
       gap: 7px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(46, 230, 214, 0.09);
+      background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 12.5px;
+      color: var(--muted);
+      font-size: 12px;
     }
 
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--ok);
       box-shadow: 0 0 8px var(--ok);
     }
     .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
 
-    /* Organization Navigation Bar (12 Dedicated Menus) */
-    .org-nav-wrap {
-      background: rgba(12, 24, 31, 0.9);
+    /* Clean Segmented Mode Tabs (Progressive Disclosure: 1 section at a time!) */
+    .workspace-tabs-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 28px 0 24px;
+    }
+
+    .workspace-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px;
+      background: rgba(14, 25, 33, 0.85);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 12px 14px;
-      margin-bottom: 22px;
+    }
+
+    .ws-tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 13.8px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .ws-tab-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .ws-tab-btn.active {
+      background: rgba(46, 230, 214, 0.14);
+      border-color: rgba(46, 230, 214, 0.42);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .ws-tab-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+    .ws-tab-btn.active .ws-tab-count {
+      background: rgba(46, 230, 214, 0.22);
+      color: var(--accent);
+    }
+
+    .ws-panel { display: none; }
+    .ws-panel.active { display: block; }
+
+    /* Organization Navigation Bar (Inside Tab 2: Organizations) */
+    .org-nav-wrap {
+      background: rgba(14, 25, 33, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
     }
 
     .org-nav-label {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--muted);
-      margin-bottom: 9px;
+      margin-bottom: 10px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -173,8 +236,8 @@
     .org-btn {
       background: var(--card-2);
       color: #cfe4eb;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 8px 12px;
       font-size: 13px;
       font-family: inherit;
@@ -182,41 +245,39 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.16s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .org-btn:hover {
       border-color: var(--border-strong);
       background: var(--card-hover);
       color: #fff;
-      transform: translateY(-1px);
     }
     .org-btn.active {
-      background: linear-gradient(135deg, rgba(46, 230, 214, 0.24), rgba(14, 165, 233, 0.18));
+      background: rgba(46, 230, 214, 0.16);
       border-color: var(--accent);
       color: #ffffff;
       font-weight: 700;
-      box-shadow: 0 0 18px rgba(46, 230, 214, 0.18);
     }
 
-    /* Center Hero + Audio Bot */
+    /* Search-First Airy Hero */
     .hero {
       text-align: center;
-      max-width: 880px;
-      margin: 0 auto 28px;
+      max-width: 760px;
+      margin: 12px auto 24px;
     }
 
     .bot-stage {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
+      gap: 14px;
+      margin-bottom: 22px;
     }
 
     .bot-orb-wrap {
       position: relative;
-      width: 102px;
-      height: 102px;
+      width: 78px;
+      height: 78px;
       display: grid;
       place-items: center;
     }
@@ -225,26 +286,26 @@
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      border: 2px solid rgba(46, 230, 214, 0.35);
+      border: 1.5px solid rgba(46, 230, 214, 0.32);
       transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
 
     .bot-orb {
-      width: 78px;
-      height: 78px;
+      width: 60px;
+      height: 60px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #6cf7ea, #12988d 65%, #083b41);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      box-shadow: 0 0 34px var(--accent-glow), inset 0 2px 10px rgba(255, 255, 255, 0.3);
+      gap: 3.5px;
+      box-shadow: 0 0 28px var(--accent-glow), inset 0 2px 8px rgba(255, 255, 255, 0.28);
       cursor: pointer;
     }
 
     .wave-bar {
-      width: 5px;
-      height: 14px;
+      width: 4px;
+      height: 12px;
       border-radius: 4px;
       background: #04171a;
       transition: height 0.15s ease;
@@ -253,7 +314,7 @@
     .speaking .bot-ring {
       animation: pulseRing 1.3s ease-in-out infinite;
       border-color: var(--accent);
-      box-shadow: 0 0 32px var(--accent-glow);
+      box-shadow: 0 0 26px var(--accent-glow);
     }
 
     .speaking .wave-bar:nth-child(1) { animation: barBounce 0.55s ease-in-out infinite 0.0s; }
@@ -267,21 +328,23 @@
       50% { transform: scale(1.13); opacity: 0.45; }
     }
     @keyframes barBounce {
-      0%, 100% { height: 12px; }
-      50% { height: 34px; }
+      0%, 100% { height: 10px; }
+      50% { height: 26px; }
     }
 
     .hero h1 {
       margin: 0 0 6px;
-      font-size: clamp(22px, 3.2vw, 31px);
-      line-height: 1.25;
-      letter-spacing: -0.01em;
+      font-size: clamp(23px, 3.2vw, 31px);
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
     }
 
     .hero p.lead {
       margin: 0;
       color: var(--muted);
-      font-size: 14px;
+      font-size: 14.5px;
     }
 
     /* Audio Control Bar */
@@ -750,39 +813,38 @@
       font-size: 13px;
     }
 
-    /* Quick-Explain Audio Cards */
+    /* Quick-Explain & Situation Cards (Airy 2-column rhythm) */
     .topics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
     }
 
     .topic-card {
       text-align: left;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px 16px;
+      border-radius: 16px;
+      padding: 18px 20px;
       color: var(--text);
       font-family: inherit;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .topic-card:hover {
-      border-color: var(--accent);
+      border-color: var(--border-strong);
       background: var(--card-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
     }
 
     .topic-card.active {
       border-color: var(--ok);
-      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25);
-      background: #102624;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+      background: #102422;
     }
 
     .topic-top {
@@ -792,62 +854,81 @@
       gap: 8px;
     }
 
-    .topic-icon { font-size: 20px; }
+    .topic-icon { font-size: 18px; }
     .topic-tag {
       font-size: 11px;
-      color: var(--ok);
-      background: var(--ok-bg);
-      padding: 3px 8px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 3px 9px;
       border-radius: 999px;
-      border: 1px solid var(--ok-border);
+      border: 1px solid var(--border);
     }
 
     .topic-title {
-      font-size: 14.8px;
+      font-size: 15px;
       font-weight: 700;
-      line-height: 1.35;
+      line-height: 1.4;
+      color: #f4fafc;
     }
 
     .topic-desc {
-      font-size: 12.6px;
+      font-size: 13px;
       color: var(--muted);
-      line-height: 1.4;
+      line-height: 1.5;
     }
 
-    /* Priority Tiers (Most Important -> Least Important) */
+    /* Collapsible Priority Tier Accordions (Tier 1 open, Tiers 2-3 expand cleanly on click) */
     .tiers-wrap {
       display: grid;
-      gap: 16px;
+      gap: 12px;
       margin-top: 12px;
     }
 
-    .tier-box {
-      background: rgba(13, 24, 32, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+    details.tier-box {
+      background: rgba(14, 25, 33, 0.72);
+      border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 16px 18px;
+      padding: 0;
+      overflow: hidden;
     }
-    .tier-box.tier-1 { border-left: 4px solid var(--danger); }
-    .tier-box.tier-2 { border-left: 4px solid var(--warn); }
-    .tier-box.tier-3 { border-left: 4px solid var(--ok); }
+    details.tier-box.tier-1 { border-left: 3px solid var(--danger); }
+    details.tier-box.tier-2 { border-left: 3px solid var(--warn); }
+    details.tier-box.tier-3 { border-left: 3px solid var(--ok); }
 
-    .tier-head {
-      font-size: 15.5px;
+    summary.tier-head {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 18px;
+      font-size: 14.8px;
       font-weight: 700;
-      margin-bottom: 12px;
-      color: #fff;
+      color: #f1f8fa;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
     }
+    summary.tier-head::-webkit-details-marker { display: none; }
+    summary.tier-head:hover { background: rgba(255, 255, 255, 0.025); }
+    .tier-chevron {
+      font-size: 12px;
+      color: var(--muted);
+      transition: transform 0.16s ease;
+    }
+    details.tier-box[open] .tier-chevron { transform: rotate(180deg); }
 
     .tier-list {
       display: grid;
       gap: 10px;
+      padding: 0 16px 16px;
     }
 
     .tier-row {
       background: var(--card-2);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 13px 15px;
+      padding: 14px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -858,6 +939,28 @@
     .tier-row:hover {
       border-color: var(--border-strong);
       background: #0e1d26;
+    }
+
+    .show-more-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+    .show-more-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .show-more-btn:hover {
+      background: var(--card-hover);
+      border-color: var(--accent);
     }
 
     .tier-row-info {
@@ -1728,45 +1831,39 @@
     </main>
   </div>
 
-  <!-- NG Georgia Audio Bot Workspace -->
+  <!-- NG Georgia Audio Bot Workspace (Decluttered 3-Tab Design) -->
   <div id="ngAppRoot" class="container app-hidden">
-    <!-- Top Status Bar -->
+    <!-- Slim Top Header -->
     <header class="topbar">
       <div class="brand">
-        <button id="backToHubBtn" type="button" class="ctrl-btn" title="დაბრუნება სერვერების არჩევაზე" style="padding:6px 11px;font-weight:700;display:inline-flex;align-items:center;gap:7px;">
-          <img src="assets/site_logo.jpg" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,184,124,0.65);" />
+        <button id="backToHubBtn" type="button" class="ctrl-btn" title="დაბრუნება სერვერების არჩევაზე" style="padding:6px 11px;font-weight:600;display:inline-flex;align-items:center;gap:7px;">
+          <img src="assets/site_logo.jpg" alt="" style="width:19px;height:19px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,184,124,0.65);" />
           <span>← სერვერები</span>
         </button>
-        <img src="assets/ng_logo.png" alt="NG Georgia" style="height:40px;width:auto;border-radius:10px;border:1px solid var(--border);box-shadow:0 0 18px var(--accent-glow);object-fit:contain;background:#03080b;padding:2px 6px;" />
+        <img src="assets/ng_logo.png" alt="NG Georgia" style="height:36px;width:auto;border-radius:9px;border:1px solid var(--border);object-fit:contain;background:#03080b;padding:2px 6px;" />
         <div>
-          <div class="brand-title">ბოტი — NG Georgia (v2)</div>
-          <div class="brand-sub" id="dbStatsLabel">იტვირთება ბაზა...</div>
+          <div class="brand-title">NG Georgia</div>
+          <div class="brand-sub" id="dbStatsLabel">96 დოკუმენტი</div>
         </div>
       </div>
       <div class="voice-status">
+        <select id="voiceSelect" class="ctrl-select" title="ქართული უფასო ხმა" aria-label="ხმის არჩევა">
+          <option value="ka-GE-GiorgiNeural" selected>🎙️ გიორგი (კაცი · უფასო)</option>
+          <option value="ka-GE-EkaNeural">🎙️ ეკა (ქალი · უფასო)</option>
+        </select>
         <div class="pill">
           <span class="dot" id="ttsDot"></span>
-          <span id="ttsStatusText">ბოტის ხმა: მოწმდება...</span>
+          <span id="ttsStatusText">მოწმდება...</span>
         </div>
-        <div class="pill">🟢 ხმა ამბობს გამარტივებულს · 📖 კონკრეტიკა ცალკე</div>
       </div>
     </header>
 
-    <!-- 12 Dedicated Organization Menus -->
-    <section class="org-nav-wrap" aria-label="ორგანიზაციების მენიუ">
-      <div class="org-nav-label">
-        <span><strong>📂 აირჩიე ორგანიზაცია / მიმართულება</strong> (თითოეულში წესები დალაგებულია ყველაზე მნიშვნელოვანიდან ნაკლებამდე):</span>
-        <span id="activeOrgCount"></span>
-      </div>
-      <div class="org-nav" id="orgNav"></div>
-    </section>
-
-    <!-- Centered Audio Bot & Smart Intent Search Box -->
+    <!-- Search-First Airy Hero -->
     <section class="hero">
       <div class="bot-stage" id="botStage">
         <div class="bot-orb-wrap">
           <div class="bot-ring"></div>
-          <div class="bot-orb" id="botOrb" title="დააჭირე გამეორებისთვის ან გასაჩერებლად">
+          <div class="bot-orb" id="botOrb" role="button" tabindex="0" aria-label="ხმის გამეორება ან გაჩერება" title="დააჭირე გამეორებისთვის ან გასაჩერებლად">
             <span class="wave-bar"></span>
             <span class="wave-bar"></span>
             <span class="wave-bar"></span>
@@ -1775,49 +1872,32 @@
           </div>
         </div>
         <div>
-          <h1>მკითხე ნებისმიერი წესი — ბოტი მარტივად აგიხსნის</h1>
+          <h1>მკითხე ნებისმიერი წესი</h1>
           <p class="lead">
-            დაწერე ჩვეულებრივ სალაპარაკო ქართულად (ბოტი იაზრებს კითხვის აზრს). ხმა ყოველთვის ამბობს <strong>მარტივ შინაარსს</strong>, ხოლო ზუსტი ოფიციალური მუხლები ცალკე ღილაკით იხსნება.
+            დაწერე ჩვეულებრივ ქართულად — ბოტი მარტივად აგიხსნის, ოფიციალური მუხლები კი ცალკე იხსნება.
           </p>
         </div>
       </div>
 
-      <!-- Audio Player Controls -->
-      <div class="audio-controls">
-        <select id="voiceSelect" class="ctrl-select" title="ქართული უფასო ხმა">
-          <option value="ka-GE-GiorgiNeural" selected>🎙️ გიორგი (კაცი · უფასო)</option>
-          <option value="ka-GE-EkaNeural">🎙️ ეკა (ქალი · უფასო)</option>
-        </select>
-        <select id="rateSelect" class="ctrl-select" title="საუბრის სიჩქარე">
-          <option value="0.75">🐢 ნელი (0.75x)</option>
-          <option value="1" selected>⚡ ჩვეულებრივი (1x)</option>
-          <option value="1.25">🚀 სწრაფი (1.25x)</option>
-          <option value="1.5">🚀 ძალიან სწრაფი (1.5x)</option>
-          <option value="2">⚡ მაქსიმალური (2x)</option>
-        </select>
-        <button id="autoSpeakBtn" class="ctrl-btn active" type="button">🔊 ავტო-ხმა: ჩართული</button>
-        <button id="replayBtn" class="ctrl-btn" type="button">▶ გამეორება</button>
-        <button id="pauseBtn" class="ctrl-btn" type="button">⏸ პაუზა</button>
-        <button id="stopBtn" class="ctrl-btn danger" type="button">⏹ გაჩერება</button>
-      </div>
-
-      <!-- Centered Input Box -->
       <div class="ask-box-wrap">
         <form id="askForm" class="ask-form" autocomplete="off">
           <input
             id="askInput"
             class="ask-input"
             type="text"
-            placeholder="მაგ: მანქანა გავიტაცე რა ვქნა? · გამტაცებელი დავიჭირე და რა ვქნა? · პოლიციამ გამაჩერა · ციხეში 3 წელი რამდენია?"
+            aria-label="დაუსვი კითხვა ბოტს"
+            placeholder="მაგ: მანქანა გავიტაცე რა ვქნა? · პოლიციამ გამაჩერა · ციხეში 3 წელი..."
           />
-          <button type="submit" class="ask-submit">🎙️ ჰკითხე ბოტს</button>
+          <button type="submit" class="ask-submit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>ჰკითხე ბოტს
+          </button>
         </form>
 
-        <div class="scope-row">
+        <div class="scope-row" id="scopeRow" style="display:none;">
           <span>ძებნის არეალი:</span>
           <div class="scope-pills">
-            <button id="scopeAllBtn" type="button" class="scope-btn active">🌐 მთელ ბაზაში (96 დოკუმენტი)</button>
-            <button id="scopeOrgBtn" type="button" class="scope-btn">🎯 მხოლოდ არჩეულ ორგანიზაციაში</button>
+            <button id="scopeAllBtn" type="button" class="scope-btn active">მთელ ბაზაში (96)</button>
+            <button id="scopeOrgBtn" type="button" class="scope-btn">მხოლოდ არჩეულში</button>
           </div>
         </div>
 
@@ -1834,85 +1914,111 @@
           <div id="intentBadgeWrap"></div>
           <div class="speak-badge" id="speakStatus">მზადაა</div>
         </div>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button id="speakSummaryBtn" class="ctrl-btn active" type="button">🔊 მოისმინე მარტივად</button>
-          <button id="openTopDocSimpleBtn" class="ctrl-btn" type="button" style="display:none;">📄 სრული დოკუმენტი</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="speakSummaryBtn" class="ctrl-btn active" type="button">მოისმინე</button>
+          <button id="openTopDocSimpleBtn" class="ctrl-btn" type="button" style="display:none;">სრული დოკუმენტი</button>
         </div>
       </div>
 
-      <!-- Simplified Plain-Georgian Output -->
       <div class="simple-box" id="simpleBox">
         <div class="simple-box-head">
-          <span class="simple-tag">🟢 გამარტივებული ახსნა — მარტივი შინაარსი (ბოტი ამას კითხულობს)</span>
+          <span class="simple-tag">მარტივი პასუხი</span>
         </div>
         <div class="simple-summary-text" id="answerSimpleSummary"></div>
         <ul class="simple-bullets" id="answerSimpleBullets"></ul>
       </div>
 
-      <!-- Separate Button to Reveal Complex Official Text (Specifics) -->
       <div class="details-toggle-row" id="detailsToggleRow">
         <button id="toggleDetailsBtn" class="details-toggle-btn" type="button">
-          📖 რთული / ოფიციალური ტექსტის ნახვა (კონკრეტიკა)
+          📖 ოფიციალური მუხლების ნახვა
         </button>
-        <span style="font-size:12px;color:var(--muted);" id="detailsHintText">დაჭერით გაიხსნება ზუსტი ოფიციალური მუხლები საიტის ბაზიდან</span>
+        <span style="font-size:12px;color:var(--muted);" id="detailsHintText">ზუსტი ტექსტი ge-gta.com-ის ბაზიდან</span>
       </div>
 
       <div class="details-drawer" id="detailsDrawer">
-        <div class="sources-label" id="sourcesLabel">📖 ოფიციალური ბაზის ზუსტი მუხლები (კონკრეტიკა — ge-gta.com)</div>
+        <div class="sources-label" id="sourcesLabel">ოფიციალური მუხლები (ge-gta.com)</div>
         <div class="match-list" id="matchList"></div>
       </div>
     </section>
 
-    <!-- Practical RP Situation Advisor ("რა ვქნა?") -->
-    <section id="adviceSection" style="margin-bottom:26px;">
-      <div class="section-head" style="margin-top:10px;">
-        <h2>🧭 RP სიტუაციების რჩევები — „რა ვქნა?“ (დააკლიკე და ბოტი გირჩევს)</h2>
-        <span>ნაბიჯ-ნაბიჯ რჩევები ოფიციალური წესების მიხედვით + კონკრეტული მუხლები ცალკე ღილაკით</span>
+    <!-- 3 Clean Segmented Workspace Tabs (Only 1 View Shown at a Time!) -->
+    <nav class="workspace-tabs-wrap" aria-label="განყოფილებები">
+      <div class="workspace-tabs" id="ngModeTabs" role="tablist">
+        <button class="ws-tab-btn active" data-panel="advice" role="tab" aria-selected="true" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          <span>რა ვქნა?</span>
+          <span class="ws-tab-count" id="tabAdviceCount">13</span>
+        </button>
+        <button class="ws-tab-btn" data-panel="orgs" role="tab" aria-selected="false" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>ორგანიზაციები</span>
+          <span class="ws-tab-count" id="tabOrgsCount">12</span>
+        </button>
+        <button class="ws-tab-btn" data-panel="docs" role="tab" aria-selected="false" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>ყველა დოკუმენტი</span>
+          <span class="ws-tab-count" id="tabDocsCount">96</span>
+        </button>
       </div>
-      <div class="tabs" id="adviceRoleTabs" style="margin-bottom:12px;">
-        <button class="tab-btn active" data-role="all" type="button">🧭 ყველა სიტუაცია (13)</button>
-        <button class="tab-btn" data-role="crime" type="button">🏴 კრაიმი</button>
-        <button class="tab-btn" data-role="police" type="button">🚓 პოლიცია / ძალოვანი</button>
-        <button class="tab-btn" data-role="citizen" type="button">🧑 მოქალაქე</button>
+    </nav>
+
+    <!-- Panel 1 (Default): Practical RP Situations ("რა ვქნა?") -->
+    <section id="panelAdvice" class="ws-panel active" role="tabpanel">
+      <div class="explorer-controls" style="margin-bottom:16px;">
+        <div class="tabs" id="adviceRoleTabs">
+          <button class="tab-btn active" data-role="all" type="button">ყველა (13)</button>
+          <button class="tab-btn" data-role="crime" type="button">კრაიმი</button>
+          <button class="tab-btn" data-role="police" type="button">პოლიცია / ძალოვანი</button>
+          <button class="tab-btn" data-role="citizen" type="button">მოქალაქე</button>
+        </div>
       </div>
       <div class="topics-grid" id="adviceGrid"></div>
     </section>
 
-    <!-- Active Organization Banner -->
-    <section class="org-banner" id="orgBanner">
-      <div class="org-banner-main">
-        <h2 class="org-banner-title" id="orgBannerTitle"></h2>
-        <p class="org-banner-sub" id="orgBannerSub"></p>
+    <!-- Panel 2: 12 Organizations & Priority Accordions -->
+    <section id="panelOrgs" class="ws-panel" role="tabpanel">
+      <div class="org-nav-wrap" aria-label="ორგანიზაციების მენიუ">
+        <div class="org-nav-label">
+          <span>აირჩიე ორგანიზაცია:</span>
+          <span id="activeOrgCount"></span>
+        </div>
+        <div class="org-nav" id="orgNav"></div>
       </div>
-      <button id="orgOverviewSpeakBtn" class="org-speak-btn" type="button">
-        🔊 მოისმინე მთავარი წესები (მარტივად)
-      </button>
+
+      <section class="org-banner" id="orgBanner">
+        <div class="org-banner-main">
+          <h2 class="org-banner-title" id="orgBannerTitle"></h2>
+          <p class="org-banner-sub" id="orgBannerSub"></p>
+        </div>
+        <button id="orgOverviewSpeakBtn" class="org-speak-btn" type="button">
+          მოისმინე მიმოხილვა
+        </button>
+      </section>
+
+      <div class="section-head">
+        <h2 id="quickCardsHeading">სწრაფი ახსნები</h2>
+        <span>დააკლიკე მარტივი ახსნისთვის</span>
+      </div>
+      <section class="topics-grid" id="topicsGrid"></section>
+
+      <div class="section-head">
+        <h2 id="tiersHeading">წესები პრიორიტეტით</h2>
+        <span>დააკლიკე ჯგუფზე გასახსნელად</span>
+      </div>
+      <section class="tiers-wrap" id="tiersWrap"></section>
     </section>
 
-    <!-- Clickable Org-Specific Quick Explain Audio Cards -->
-    <div class="section-head">
-      <h2 id="quickCardsHeading">🎯 სწრაფი აუდიო ახსნები — დააკლიკე და ბოტი მარტივად აგიხსნის</h2>
-      <span>ხმა ამბობს გამარტივებულს · კონკრეტიკა იხსნება ცალკე ღილაკით</span>
-    </div>
-    <section class="topics-grid" id="topicsGrid"></section>
-
-    <!-- Prioritized Roadmap (Most Important -> Least Important) -->
-    <div class="section-head">
-      <h2 id="tiersHeading">📌 წესები და კანონები პრიორიტეტის მიხედვით (მნიშვნელოვანიდან ნაკლებამდე)</h2>
-      <span>თითოეულს აქვს მარტივი ახსნა + ცალკე ღილაკი რთული ოფიციალური ტექსტისთვის</span>
-    </div>
-    <section class="tiers-wrap" id="tiersWrap"></section>
-
-    <!-- Full Document Explorer (Dynamic for future rules/laws) -->
-    <div class="section-head" style="margin-top:44px;">
-      <h2 id="explorerHeading">📚 სრული ბაზა — ყველა დოკუმენტი (გამარტივებული + ოფიციალური)</h2>
-      <span>თითოეულ კანონს, კოდექსსა და წესს აქვს საკუთარი გამარტივებული შინაარსი და ცალკე ოფიციალური ტექსტი</span>
-    </div>
-    <div class="explorer-controls">
-      <div class="tabs" id="catTabs"></div>
-      <input id="docFilter" class="doc-filter" type="text" placeholder="🔍 გაფილტრე დოკუმენტები..." />
-    </div>
-    <section class="docs-grid" id="docsGrid"></section>
+    <!-- Panel 3: Full 96-Document Explorer (Paginated for zero clutter) -->
+    <section id="panelDocs" class="ws-panel" role="tabpanel">
+      <div class="explorer-controls">
+        <div class="tabs" id="catTabs"></div>
+        <input id="docFilter" class="doc-filter" type="text" aria-label="დოკუმენტების ძებნა" placeholder="გაფილტრე დოკუმენტები..." />
+      </div>
+      <section class="docs-grid" id="docsGrid"></section>
+      <div class="show-more-wrap" id="showMoreDocsWrap" style="display:none;">
+        <button id="showMoreDocsBtn" class="show-more-btn" type="button">ყველას ჩვენება</button>
+      </div>
+    </section>
 
     <footer id="footerStats">
       წყარო: მხოლოდ <strong>ge-gta.com/laws</strong> და <strong>ge-gta.com/rules</strong> — ოფიციალური ბაზა. არაფერი გამოგონილი.
@@ -2006,10 +2112,12 @@
 
       const updatedLabel = (DB.meta && (DB.meta.updated_date || (DB.meta.updated_at || "").slice(0, 10))) || "";
       document.getElementById("dbStatsLabel").textContent =
-        `ოფიციალური ბაზა: ${DB.docs.length} დოკუმენტი · ${DB.chunks.length} მუხლი/პუნქტი · ${ORG_MENUS.length} ორგანიზაციის მენიუ${updatedLabel ? " · განახლება: " + updatedLabel : ""}`;
-      document.getElementById("scopeAllBtn").textContent = `🌐 მთელ ბაზაში (${DB.docs.length} დოკუმენტი)`;
-      document.getElementById("explorerHeading").textContent =
-        `📚 სრული ბაზა — ყველა ${DB.docs.length} დოკუმენტი (გამარტივებული + ოფიციალური)`;
+        `${DB.docs.length} დოკუმენტი · ${ORG_MENUS.length} ორგანიზაცია${updatedLabel ? " · " + updatedLabel : ""}`;
+      document.getElementById("scopeAllBtn").textContent = `მთელ ბაზაში (${DB.docs.length})`;
+      const tabOrgsCount = document.getElementById("tabOrgsCount");
+      if (tabOrgsCount) tabOrgsCount.textContent = String(ORG_MENUS.length);
+      const tabDocsCount = document.getElementById("tabDocsCount");
+      if (tabDocsCount) tabDocsCount.textContent = String(DB.docs.length);
 
       const lawsTotal = DB.docs.filter((d) => d.source_section !== "/rules").length;
       const rulesTotal = DB.docs.filter((d) => d.source_section === "/rules").length;
@@ -2275,7 +2383,8 @@
         speechSessionId++;
         isPaused = false;
         introStarting = false;
-        document.getElementById("pauseBtn").textContent = "⏸ პაუზა";
+        const pauseBtnTop = document.getElementById("pauseBtn");
+        if (pauseBtnTop) pauseBtnTop.textContent = "⏸ პაუზა";
         if (activeAbortCtrl) {
           activeAbortCtrl.abort();
           activeAbortCtrl = null;
@@ -2457,7 +2566,7 @@
               if (info && info.ok) {
                 useLocalServerTTS = true;
                 ttsDot.classList.remove("warn");
-                ttsStatusText.textContent = "ბოტის ხმა: მზადაა (უფასო ქართული TTS)";
+                ttsStatusText.textContent = "ხმა მზადაა";
                 return;
               }
             }
@@ -2708,24 +2817,27 @@
         const docCount = allowedTitles ? allowedTitles.length : DB.docs.length;
         activeOrgCount.textContent = `${org.icon} ${org.shortName} · ${docCount} მთავარი დოკუმენტი`;
 
-        // Update Scope button label
+        // Update Scope bar (only visible when a specific org is selected)
+        const scopeRow = document.getElementById("scopeRow");
         if (org.id === "all") {
           searchScope = "all";
           scopeAllBtn.classList.add("active");
           scopeOrgBtn.classList.remove("active");
           scopeOrgBtn.style.display = "none";
+          if (scopeRow) scopeRow.style.display = "none";
         } else {
+          if (scopeRow) scopeRow.style.display = "flex";
           scopeOrgBtn.style.display = "inline-flex";
-          scopeOrgBtn.textContent = `🎯 მხოლოდ: ${org.shortName} (${docCount} დოკ.)`;
+          scopeOrgBtn.textContent = `მხოლოდ: ${org.shortName} (${docCount})`;
         }
 
         // Banner
         orgBannerTitle.innerHTML = `<span>${org.icon}</span><span>${escapeHtml(org.name)}</span>`;
         orgBannerSub.textContent = org.subtitle;
 
-        // Example chips tailored to selected organization
+        // Clean 4 quick example chips below search bar
         exampleChips.innerHTML = "";
-        for (const q of org.examples || []) {
+        for (const q of (org.examples || []).slice(0, 4)) {
           const chip = document.createElement("button");
           chip.type = "button";
           chip.className = "chip";
@@ -2774,16 +2886,23 @@
           topicsGrid.appendChild(btn);
         }
 
-        // Priority Tiers (Most Important -> Least Important)
+        // Collapsible Priority Tiers (Tier 1 open by default; Tiers 2 & 3 expand cleanly on click)
         tiersWrap.innerHTML = "";
         for (const tier of org.tiers || []) {
-          const box = document.createElement("div");
+          const box = document.createElement("details");
           box.className = `tier-box tier-${tier.level}`;
-          box.innerHTML = `<div class="tier-head">${escapeHtml(tier.label)}</div>`;
+          if (tier.level === 1) box.open = true;
+          const items = tier.items || [];
+          box.innerHTML = `
+            <summary class="tier-head">
+              <span>${escapeHtml(tier.label)} <span style="color:var(--muted);font-weight:500;font-size:12.5px;">(${items.length})</span></span>
+              <span class="tier-chevron" aria-hidden="true">▼</span>
+            </summary>
+          `;
           const list = document.createElement("div");
           list.className = "tier-list";
 
-          for (const item of tier.items || []) {
+          for (const item of items) {
             const doc = docByTitle.get(item.title);
             const simp = doc ? window.getNGSimplifiedDoc(doc) : null;
             const row = document.createElement("div");
@@ -2791,13 +2910,12 @@
             row.innerHTML = `
               <div class="tier-row-info">
                 <div class="tier-row-title">${escapeHtml(item.title)}</div>
-                <div class="tier-row-simple">🟢 ${escapeHtml(simp ? simp.summary : item.note)}</div>
-                <div class="tier-row-note">📌 მოიცავს: ${escapeHtml(item.note)}</div>
+                <div class="tier-row-simple">${escapeHtml(simp ? simp.summary : item.note)}</div>
               </div>
               <div class="tier-row-actions">
-                <button class="mini-btn ok btn-speak-simple" type="button">🔊 მარტივად ახსნა</button>
-                <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
-                <button class="mini-btn detail btn-modal-official" type="button">📖 კონკრეტიკა (რთული)</button>
+                <button class="mini-btn ok btn-speak-simple" type="button">მოისმინე</button>
+                <button class="mini-btn btn-modal-simple" type="button">შინაარსი</button>
+                <button class="mini-btn detail btn-modal-official" type="button">მუხლები</button>
               </div>
             `;
             if (doc) {
@@ -2961,9 +3079,11 @@
       }
 
       const adviceRoleTabs = document.getElementById("adviceRoleTabs");
+      const tabAdviceCount = document.getElementById("tabAdviceCount");
+      if (tabAdviceCount) tabAdviceCount.textContent = String(ADVICE_PLAYBOOKS.length);
       if (adviceRoleTabs) {
         const allBtn = adviceRoleTabs.querySelector('[data-role="all"]');
-        if (allBtn) allBtn.textContent = `🧭 ყველა სიტუაცია (${ADVICE_PLAYBOOKS.length})`;
+        if (allBtn) allBtn.textContent = `ყველა (${ADVICE_PLAYBOOKS.length})`;
         adviceRoleTabs.addEventListener("click", (e) => {
           const btn = e.target.closest(".tab-btn");
           if (!btn) return;
@@ -2974,13 +3094,44 @@
         });
       }
 
+      // 3-Tab Segmented Workspace Switcher (Progressive Disclosure)
+      const ngModeTabs = document.getElementById("ngModeTabs");
+      const wsPanels = {
+        advice: document.getElementById("panelAdvice"),
+        orgs: document.getElementById("panelOrgs"),
+        docs: document.getElementById("panelDocs")
+      };
+      function setActiveWorkspaceTab(panelKey) {
+        if (!wsPanels[panelKey]) return;
+        if (ngModeTabs) {
+          ngModeTabs.querySelectorAll(".ws-tab-btn").forEach((b) => {
+            const on = b.dataset.panel === panelKey;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+          });
+        }
+        for (const [k, el] of Object.entries(wsPanels)) {
+          if (el) el.classList.toggle("active", k === panelKey);
+        }
+      }
+      if (ngModeTabs) {
+        ngModeTabs.addEventListener("click", (e) => {
+          const btn = e.target.closest(".ws-tab-btn");
+          if (btn && btn.dataset.panel) setActiveWorkspaceTab(btn.dataset.panel);
+        });
+      }
+
       // =========================================================
       // 5. Full Dynamic Document Explorer (Auto-adapts to new docs/categories)
       // =========================================================
       let activeCat = "ALL";
+      let showAllDocs = false;
+      const DOCS_INITIAL_LIMIT = 12;
       const catTabsEl = document.getElementById("catTabs");
       const docsGrid = document.getElementById("docsGrid");
       const docFilter = document.getElementById("docFilter");
+      const showMoreDocsWrap = document.getElementById("showMoreDocsWrap");
+      const showMoreDocsBtn = document.getElementById("showMoreDocsBtn");
 
       function renderCatTabs() {
         const counts = new Map();
@@ -3019,7 +3170,10 @@
           return hay.includes(q) || (geoQ && hay.includes(geoQ)) || engine.looseKa(hay).includes(looseQ);
         });
 
-        for (const d of filtered) {
+        const shouldLimit = !q && !showAllDocs && filtered.length > DOCS_INITIAL_LIMIT;
+        const visibleDocs = shouldLimit ? filtered.slice(0, DOCS_INITIAL_LIMIT) : filtered;
+
+        for (const d of visibleDocs) {
           const simp = window.getNGSimplifiedDoc(d);
           const item = document.createElement("div");
           item.className = "doc-item";
@@ -3029,12 +3183,12 @@
             <div>
               <div class="doc-item-cat">${escapeHtml(catTxt)}${escapeHtml(artTxt)}</div>
               <div class="doc-item-title">${escapeHtml(d.title)}</div>
-              <div class="doc-item-summary">🟢 ${escapeHtml(simp.summary)}</div>
+              <div class="doc-item-summary">${escapeHtml(simp.summary)}</div>
             </div>
             <div class="doc-item-actions">
-              <button class="mini-btn ok btn-exp-speak" type="button">🔊 მარტივად</button>
-              <button class="mini-btn btn-exp-simple" type="button">🟢 შინაარსი</button>
-              <button class="mini-btn detail btn-exp-official" type="button">📖 კონკრეტიკა (რთული)</button>
+              <button class="mini-btn ok btn-exp-speak" type="button">მოისმინე</button>
+              <button class="mini-btn btn-exp-simple" type="button">შინაარსი</button>
+              <button class="mini-btn detail btn-exp-official" type="button">მუხლები</button>
             </div>
           `;
           item.querySelector(".btn-exp-speak").addEventListener("click", () => explainDocSimply(d));
@@ -3042,6 +3196,22 @@
           item.querySelector(".btn-exp-official").addEventListener("click", () => openDocModal(d.id, "official"));
           docsGrid.appendChild(item);
         }
+
+        if (showMoreDocsWrap && showMoreDocsBtn) {
+          if (shouldLimit) {
+            showMoreDocsWrap.style.display = "flex";
+            showMoreDocsBtn.textContent = `ყველას ჩვენება (${filtered.length} დოკუმენტი)`;
+          } else {
+            showMoreDocsWrap.style.display = "none";
+          }
+        }
+      }
+
+      if (showMoreDocsBtn) {
+        showMoreDocsBtn.addEventListener("click", () => {
+          showAllDocs = true;
+          renderDocs();
+        });
       }
 
       catTabsEl.addEventListener("click", (e) => {
@@ -3050,6 +3220,7 @@
         catTabsEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         activeCat = btn.dataset.cat;
+        showAllDocs = false;
         renderDocs();
       });
       docFilter.addEventListener("input", renderDocs);
@@ -3196,6 +3367,14 @@
         handleQuestion(document.getElementById("askInput").value);
       });
 
+      function replaySpeech() {
+        if (lastSpokenText) {
+          speakText(lastSpokenText);
+        } else {
+          speakText("გამარჯობა! მე ვარ NG ჯორჯიას კანონებისა და წესების აუდიო ბოტი. აირჩიე სასურველი სიტუაცია ან ჩაწერე კითხვა შუაში და მარტივად აგიხსნი.");
+        }
+      }
+
       function togglePauseOrPlay() {
         const pauseBtnTop = document.getElementById("pauseBtn");
         if (activeAudio) {
@@ -3207,7 +3386,7 @@
               updateHubIntroBtn();
             }
             setSpeakingUI(false, "დაპაუზებულია");
-            pauseBtnTop.textContent = "▶ გაგრძელება";
+            if (pauseBtnTop) pauseBtnTop.textContent = "▶ გაგრძელება";
           } else {
             activeAudio.volume = getEffectiveVolume();
             activeAudio.playbackRate = currentSpeed;
@@ -3218,55 +3397,56 @@
               updateHubIntroBtn();
             }
             setSpeakingUI(true, activeAudio === introAudioEl ? "🔊 მისალმება..." : "🔊 გრძელდება...");
-            pauseBtnTop.textContent = "⏸ პაუზა";
+            if (pauseBtnTop) pauseBtnTop.textContent = "⏸ პაუზა";
           }
         } else if (useLocalServerTTS) {
-          document.getElementById("replayBtn").click();
+          replaySpeech();
           return;
         } else if ("speechSynthesis" in window) {
           if (!isSpeakingNow && !isPaused) {
-            document.getElementById("replayBtn").click();
+            replaySpeech();
             return;
           }
           if (!isPaused) {
             window.speechSynthesis.pause();
             isPaused = true;
             setSpeakingUI(false, "დაპაუზებულია");
-            pauseBtnTop.textContent = "▶ გაგრძელება";
+            if (pauseBtnTop) pauseBtnTop.textContent = "▶ გაგრძელება";
           } else {
             window.speechSynthesis.resume();
             isPaused = false;
             setSpeakingUI(true, "🔊 გრძელდება...");
-            pauseBtnTop.textContent = "⏸ პაუზა";
+            if (pauseBtnTop) pauseBtnTop.textContent = "⏸ პაუზა";
           }
         }
         syncAudioControlsUI();
       }
 
-      document.getElementById("autoSpeakBtn").addEventListener("click", () => {
-        autoSpeak = !autoSpeak;
-        syncAudioControlsUI();
-      });
+      const autoSpeakBtnEl = document.getElementById("autoSpeakBtn");
+      if (autoSpeakBtnEl) {
+        autoSpeakBtnEl.addEventListener("click", () => {
+          autoSpeak = !autoSpeak;
+          syncAudioControlsUI();
+        });
+      }
 
-      rateSelect.addEventListener("change", () => {
-        setSpeed(parseFloat(rateSelect.value));
-      });
+      if (rateSelect) {
+        rateSelect.addEventListener("change", () => {
+          setSpeed(parseFloat(rateSelect.value));
+        });
+      }
 
       document.getElementById("speakSummaryBtn").addEventListener("click", () => {
         if (lastSpokenText) speakText(lastSpokenText);
         else if (answerSimpleSummary.textContent) speakText(answerSimpleSummary.textContent);
       });
 
-      document.getElementById("replayBtn").addEventListener("click", () => {
-        if (lastSpokenText) {
-          speakText(lastSpokenText);
-        } else {
-          speakText("გამარჯობა! მე ვარ NG ჯორჯიას კანონებისა და წესების აუდიო ბოტი. აირჩიე სასურველი ორგანიზაციის მენიუ ან ჩაწერე კითხვა შუაში და მარტივად აგიხსნი.");
-        }
-      });
-
-      document.getElementById("pauseBtn").addEventListener("click", togglePauseOrPlay);
-      document.getElementById("stopBtn").addEventListener("click", stopSpeaking);
+      const replayBtnEl = document.getElementById("replayBtn");
+      if (replayBtnEl) replayBtnEl.addEventListener("click", replaySpeech);
+      const pauseBtnEl = document.getElementById("pauseBtn");
+      if (pauseBtnEl) pauseBtnEl.addEventListener("click", togglePauseOrPlay);
+      const stopBtnEl = document.getElementById("stopBtn");
+      if (stopBtnEl) stopBtnEl.addEventListener("click", stopSpeaking);
 
       // Floating Right Voice Dock Listeners
       dockMuteBtn.addEventListener("click", () => {
@@ -3309,15 +3489,24 @@
         dockCollapseBtn.textContent = collapsed ? "▲" : "▼";
       });
 
-      document.getElementById("botOrb").addEventListener("click", () => {
+      const botOrbEl = document.getElementById("botOrb");
+      const toggleOrb = () => {
         if (botStage.classList.contains("speaking")) stopSpeaking();
-        else document.getElementById("replayBtn").click();
+        else replaySpeech();
+      };
+      botOrbEl.addEventListener("click", toggleOrb);
+      botOrbEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleOrb();
+        }
       });
 
       // Expose clean read-only hook for automated verification if needed
       window.NG_BOT_APP = {
         engine,
         prepareSpeechText,
+        setTab: setActiveWorkspaceTab,
         setOrg(id) { activeOrgId = id; renderOrgNav(); renderActiveOrg(); },
         ask(q) { document.getElementById("askInput").value = q; handleQuestion(q); },
         openDoc(id, tab) { openDocModal(id, tab || "simple"); },
