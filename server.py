@@ -8,11 +8,29 @@ import os
 from pathlib import Path
 import re
 import threading
+import time
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlparse
+import urllib.request
 
 import edge_tts
 
 ROOT_DIR = Path(__file__).resolve().parent
+
+
+def _load_dotenv():
+    env_path = ROOT_DIR / ".env"
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
 ALLOWED_VOICES = {
     "ka-GE-GiorgiNeural": "Giorgi (ქართული მამაკაცის ხმა)",
     "ka-GE-EkaNeural": "Eka (ქართული ქალის ხმა)",
@@ -23,6 +41,147 @@ CACHE_MAX = 120
 
 _cache_lock = threading.Lock()
 _tts_cache: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
+
+AI_CACHE_PATH = ROOT_DIR / ".ai_cache.json"
+AI_CACHE_MAX = 500
+_ai_lock = threading.Lock()
+_ai_cache: OrderedDict[str, dict] = OrderedDict()
+_dead_keys: dict[str, float] = {}
+
+if AI_CACHE_PATH.exists():
+    try:
+        for k, v in json.loads(AI_CACHE_PATH.read_text(encoding="utf-8")).items():
+            _ai_cache[k] = v
+    except Exception:
+        pass
+
+
+def _save_ai_cache():
+    try:
+        AI_CACHE_PATH.write_text(json.dumps(dict(_ai_cache), ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _get_api_keys() -> list[str]:
+    raw = ",".join(
+        os.environ.get(name, "")
+        for name in ("AI_API_KEYS", "AI_API_KEY", "SAMBANOVA_API_KEY", "DEEPSEEK_API_KEY")
+        if os.environ.get(name)
+    )
+    seen, keys = set(), []
+    for part in re.split(r"[\s,;]+", raw):
+        k = part.strip()
+        if k and k not in seen:
+            seen.add(k)
+            keys.append(k)
+    return keys
+
+
+def _norm_question(q: str) -> str:
+    q = re.sub(r'[?!.,:;"\'„“«»()[\]{}—–\-]', " ", (q or "").lower())
+    return re.sub(r"\s+", " ", q).strip()
+
+
+def _resolve_provider(key: str) -> tuple[str, str, str]:
+    if key.startswith("sk-"):
+        return (
+            "deepseek",
+            os.environ.get("AI_DEEPSEEK_URL", "https://api.deepseek.com/chat/completions"),
+            os.environ.get("AI_DEEPSEEK_MODEL", "deepseek-chat"),
+        )
+    return (
+        "sambanova",
+        os.environ.get("AI_API_URL", "https://api.sambanova.ai/v1/chat/completions"),
+        os.environ.get("AI_MODEL", "gemma-4-31B-it"),
+    )
+
+
+def _ask_ai(question: str, excerpts: list, advice_context: dict | None) -> dict:
+    ctx_id = (advice_context or {}).get("id") or "global"
+    ckey = f"{ctx_id}::{_norm_question(question)}"
+    with _ai_lock:
+        if ckey in _ai_cache:
+            _ai_cache.move_to_end(ckey)
+            return {"ok": True, **_ai_cache[ckey], "cached": True}
+
+    keys = _get_api_keys()
+    if not keys:
+        return {"ok": False, "fallback": True, "error": "AI_API_KEYS not configured"}
+
+    sys_prompt = "\n".join([
+        "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ქართული ასისტენტი.",
+        "მკაცრი წესები:",
+        "1) უპასუხე მხოლოდ ქართულ ენაზე, მარტივად, გასაგებად და მოკლედ.",
+        "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ს ოფიციალურ ამონარიდებს (და არჩეულ „რა ვქნა?“ რჩევას). არ გამოიგონო მუხლები, ჯარიმები, ვადები ან სხვა სერვერის წესები.",
+        "3) თუ მოცემულ ტექსტში პასუხი არ არის, გულწრფელად დაწერე, რომ მოცემულ ამონარიდებში ეს დეტალი არ წერია.",
+        "4) აუცილებლად მიუთითე შესაბამისი დოკუმენტი და მუხლი, თუ ტექსტში ჩანს.",
+        '5) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი სასაუბრო ტექსტი ხმამაღლა წასაკითხად"}',
+    ])
+    parts = []
+    if advice_context and advice_context.get("title"):
+        parts.append(f"მიმდინარე „რა ვქნა?“ თემა: {advice_context['title']}")
+        if advice_context.get("summary"):
+            parts.append(f"მოკლე აზრი: {advice_context['summary']}")
+        if advice_context.get("bullets"):
+            parts.append("თემის პუნქტები:\n" + "\n".join(str(b) for b in advice_context["bullets"][:6]))
+    if excerpts:
+        ex_text = "\n\n".join(
+            f"[{i+1}] {e.get('docTitle','')}{' — ' + e['heading'] if e.get('heading') else ''}\n{str(e.get('text',''))[:900]}"
+            for i, e in enumerate(excerpts[:6])
+        )
+        parts.append("NG Georgia-ს ოფიციალური ამონარიდები:\n" + ex_text)
+    parts.append(f"მომხმარებლის კითხვა: {question}")
+
+    messages = [{"role": "system", "content": sys_prompt}, {"role": "user", "content": "\n\n".join(parts)}]
+    now = time.time()
+    last_err = "All keys failed"
+
+    for idx, key in enumerate(keys):
+        if _dead_keys.get(key, 0) > now:
+            continue
+        prov, url, model = _resolve_provider(key)
+        payload = json.dumps({"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 700}).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "NG-Georgia-Bot/2.0"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=22) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            raw = (((data.get("choices") or [{}])[0]).get("message") or {}).get("content", "").strip()
+            if not raw:
+                last_err = f"Key #{idx+1} empty response"
+                continue
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.I).strip()
+            try:
+                obj = json.loads(cleaned)
+                parsed = {
+                    "summary": str(obj.get("summary", "")).strip() or cleaned,
+                    "bullets": [str(b).strip() for b in (obj.get("bullets") or []) if str(b).strip()][:5],
+                    "speech": str(obj.get("speech", "")).strip() or str(obj.get("summary", "")).strip() or cleaned,
+                }
+            except Exception:
+                lines = [l.strip() for l in cleaned.splitlines() if l.strip()]
+                parsed = {"summary": lines[0] if lines else cleaned, "bullets": lines[1:5], "speech": cleaned}
+
+            res = {**parsed, "provider": prov, "model": model, "keyIndex": idx + 1, "ts": int(now * 1000)}
+            with _ai_lock:
+                _ai_cache[ckey] = res
+                _ai_cache.move_to_end(ckey)
+                while len(_ai_cache) > AI_CACHE_MAX:
+                    _ai_cache.popitem(last=False)
+                _save_ai_cache()
+            return {"ok": True, **res, "cached": False}
+        except HTTPError as exc:
+            if exc.code in (401, 402, 403, 429):
+                _dead_keys[key] = now + (300 if exc.code == 429 else 3600)
+            last_err = f"Key #{idx+1} ({prov}) HTTP {exc.code}"
+        except Exception as exc:
+            last_err = f"Key #{idx+1}: {exc}"
+
+    return {"ok": False, "fallback": True, "error": last_err}
 
 
 async def _synthesize_async(text: str, voice: str, rate: str) -> bytes:
@@ -145,15 +304,24 @@ class LawAssistantHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        if parsed.path != "/api/tts":
+        if parsed.path not in ("/api/tts", "/api/ask"):
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(min(length, 65536))
+            raw = self.rfile.read(min(length, 131072))
             data = json.loads(raw.decode("utf-8"))
         except Exception:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON"})
+            return
+
+        if parsed.path == "/api/ask":
+            q = (data.get("question") or "").strip()
+            if not q:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Empty question"})
+                return
+            result = _ask_ai(q, data.get("excerpts") or [], data.get("adviceContext"))
+            self._send_json(HTTPStatus.OK, result)
             return
 
         self._handle_tts(

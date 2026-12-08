@@ -7,3 +7,5 @@ Thumbs.db
 venv/
 node_modules/
 .netlify/
+.env
+.ai_cache.json

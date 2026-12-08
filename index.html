@@ -3104,9 +3104,12 @@
       // =========================================================
       // 4. Semantic Question Handler
       // =========================================================
+      let activeSearchSeq = 0;
+
       function handleQuestion(query) {
         const q = (query || "").trim();
         if (!q) return;
+        const seq = ++activeSearchSeq;
 
         document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
         const org = getActiveOrg();
@@ -3162,6 +3165,27 @@
           primaryDocId: res.matchedDoc ? res.matchedDoc.id : (res.results[0] ? res.results[0].docId : null),
           advicePlaybook: res.advicePlaybook || null
         });
+
+        // For open-ended questions (not already covered by a pre-written playbook or doc overview),
+        // refine with grounded AI using NG Georgia excerpts and cache to save future credits.
+        if (!res.advicePlaybook && !res.matchedDoc && res.results.length) {
+          askGroundedAI(q, res.results, null).then((ai) => {
+            if (!ai || !ai.ok || seq !== activeSearchSeq) return;
+            answerSimpleSummary.textContent = ai.summary;
+            answerSimpleBullets.innerHTML = "";
+            for (const b of ai.bullets || []) {
+              const li = document.createElement("li");
+              li.textContent = b;
+              answerSimpleBullets.appendChild(li);
+            }
+            answerSimpleBullets.style.display = (ai.bullets && ai.bullets.length) ? "grid" : "none";
+            lastSpokenText = ai.speech || ai.summary;
+            if (intentBadgeWrap) {
+              const badgeTag = ai.cached ? "⚡ შენახული კეშიდან · NG ბაზა" : "🤖 AI პასუხი · NG ბაზა";
+              intentBadgeWrap.innerHTML = `<div class="intent-badge">${badgeTag}</div>`;
+            }
+          });
+        }
       }
 
       // =========================================================
@@ -3229,8 +3253,117 @@
         });
       }
 
+      // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
+      const AI_CACHE_KEY = "ng_ai_qa_cache_v1";
+      const AI_CACHE_LIMIT = 200;
+
+      function normalizeAiQuestion(q) {
+        return String(q || "")
+          .toLowerCase()
+          .replace(/[?!.,:;"'„“«»()[\]{}—–\-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function loadAiCache() {
+        try {
+          const raw = localStorage.getItem(AI_CACHE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function saveAiCache(obj) {
+        try {
+          const entries = Object.entries(obj);
+          if (entries.length > AI_CACHE_LIMIT) {
+            entries.sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+            obj = Object.fromEntries(entries.slice(entries.length - AI_CACHE_LIMIT));
+          }
+          localStorage.setItem(AI_CACHE_KEY, JSON.stringify(obj));
+        } catch {
+          // Ignore storage quota issues
+        }
+      }
+
+      function findCachedAiAnswer(ctxId, question) {
+        const cache = loadAiCache();
+        const normQ = normalizeAiQuestion(question);
+        const exactKey = `${ctxId}::${normQ}`;
+        if (cache[exactKey]) return cache[exactKey];
+
+        // Similarity check against same-context cached questions to avoid spending credits on near-duplicates
+        const qToks = new Set((engine.tokenize ? engine.tokenize(normQ) : normQ.split(" ")).filter((t) => t.length >= 3));
+        if (qToks.size < 2) return null;
+        let best = null;
+        let bestScore = 0;
+        for (const [k, val] of Object.entries(cache)) {
+          if (!k.startsWith(ctxId + "::")) continue;
+          const prevQ = k.slice(ctxId.length + 2);
+          const pToks = new Set((engine.tokenize ? engine.tokenize(prevQ) : prevQ.split(" ")).filter((t) => t.length >= 3));
+          if (!pToks.size) continue;
+          let inter = 0;
+          for (const t of qToks) if (pToks.has(t)) inter++;
+          const union = qToks.size + pToks.size - inter;
+          const jaccard = union ? inter / union : 0;
+          if (jaccard >= 0.78 && jaccard > bestScore) {
+            bestScore = jaccard;
+            best = val;
+          }
+        }
+        return best;
+      }
+
+      async function askGroundedAI(question, matches, adviceContext) {
+        const ctxId = (adviceContext && adviceContext.id) ? adviceContext.id : "global";
+        const cached = findCachedAiAnswer(ctxId, question);
+        if (cached) {
+          return { ok: true, ...cached, cached: true };
+        }
+
+        const excerpts = (matches || []).slice(0, 6).map((m) => ({
+          docTitle: m.docTitle || "",
+          heading: m.heading || "",
+          text: m.text || ""
+        }));
+
+        try {
+          const resp = await fetch("/api/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question,
+              excerpts,
+              adviceContext: adviceContext ? {
+                id: adviceContext.id,
+                title: adviceContext.title,
+                summary: adviceContext.summary,
+                bullets: adviceContext.bullets
+              } : null
+            })
+          });
+          if (!resp.ok) return { ok: false };
+          const data = await resp.json();
+          if (data && data.ok && data.summary) {
+            const cache = loadAiCache();
+            cache[`${ctxId}::${normalizeAiQuestion(question)}`] = {
+              summary: data.summary,
+              bullets: data.bullets || [],
+              speech: data.speech || data.summary,
+              ts: Date.now()
+            };
+            saveAiCache(cache);
+            return data;
+          }
+          return { ok: false };
+        } catch {
+          return { ok: false };
+        }
+      }
+
       // Follow-up ("ჩაკითხვა") handler for "რა ვქნა?" answers
-      function answerAdviceFollowup(rawQ) {
+      async function answerAdviceFollowup(rawQ) {
         const q = (rawQ || "").trim();
         if (!q || !activeAdviceContext || !followupThread) return;
 
@@ -3246,12 +3379,26 @@
           res = engine.search(`${q} ${pb.title}`, { docHints: pb.boostDocs || [], skipAdvice: true });
         }
 
+        const turn = document.createElement("div");
+        turn.className = "followup-turn";
+        turn.innerHTML = `<div class="followup-q">❓ ${escapeHtml(q)}</div><div class="followup-a">⏳ ვამოწმებ NG Georgia-ს ბაზაში...</div>`;
+        followupThread.appendChild(turn);
+        turn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+        const ai = await askGroundedAI(q, res.results, pb);
+
         let replySummary = "";
         let replyBullets = [];
         let replySpeech = "";
         let sourceText = "";
+        let badgeNote = "";
 
-        if (pbMatches.length && res.results.length) {
+        if (ai && ai.ok) {
+          replySummary = ai.summary;
+          replyBullets = ai.bullets || [];
+          replySpeech = ai.speech || ai.summary;
+          badgeNote = ai.cached ? "⚡ შენახული კეშიდან" : "🤖 AI · NG ბაზა";
+        } else if (pbMatches.length && res.results.length) {
           replySummary = pbMatches[0];
           replyBullets = (res.simpleBullets || []).slice(0, 2);
           replySpeech = `${pbMatches[0]} ${(replyBullets[0] || "")}`.trim();
@@ -3275,17 +3422,16 @@
           lastSpokenText = replySpeech;
         }
 
-        const turn = document.createElement("div");
-        turn.className = "followup-turn";
         const bulletsHtml = replyBullets.length
           ? `<ul class="followup-a-bullets">${replyBullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
           : "";
+        const metaLeft = [badgeNote, sourceText].filter(Boolean).join(" · ");
         turn.innerHTML = `
           <div class="followup-q">❓ ${escapeHtml(q)}</div>
           <div class="followup-a">${escapeHtml(replySummary)}</div>
           ${bulletsHtml}
           <div class="followup-meta">
-            <span>${escapeHtml(sourceText)}</span>
+            <span>${escapeHtml(metaLeft)}</span>
             <button type="button" class="ctrl-btn" style="padding:4px 10px;font-size:12px;">🔊 მოისმინე</button>
           </div>
         `;
@@ -3296,7 +3442,6 @@
             speakText(replySpeech);
           });
         }
-        followupThread.appendChild(turn);
         turn.scrollIntoView({ behavior: "smooth", block: "nearest" });
         if (autoSpeak && replySpeech) speakText(replySpeech);
       }
