@@ -310,6 +310,8 @@
         <button class="tab-btn" data-tab="advice">🧭 „რა ვქნა?“ სიტუაციები</button>
         <button class="tab-btn" data-tab="docs">📜 წესების რედაქტორი</button>
         <button class="tab-btn" data-tab="voice">🎙️ ხმა &amp; კონფიგი</button>
+        <button class="tab-btn" data-tab="users" id="usersTabBtn" style="display:none;">?? ?????????????</button>
+        <button class="tab-btn" data-tab="pending" id="pendingTabBtn" style="display:none;">? ???????????????</button>
       </nav>
 
       <!-- TAB 1: OVERVIEW & LIVE AI TEST -->
@@ -583,6 +585,67 @@
           <div id="diagBox" class="mono" style="white-space:pre-wrap; color:var(--muted);"></div>
         </div>
       </section>
+
+      <section id="tab-pending" class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>? ??????????????? ??????????</h2>
+            <p>??????????? ???? ???????????? ????????/?????????? ? ?????? ?????????? ?? ???????.</p>
+          </div>
+          <button id="refreshPendingBtn" class="btn btn-sm" type="button">? ?????????</button>
+        </div>
+        <div class="split" style="grid-template-columns:1fr 1fr;">
+          <div class="card">
+            <h3 style="margin:0 0 10px;font-size:15px;">?? ???????? ???????? (pending)</h3>
+            <div id="pendingTaughtList" class="list"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 10px;font-size:15px;">?? ??? ?????? ?????????? (pending)</h3>
+            <div id="pendingAdviceList" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-users" class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>?? ?????????????? ??????</h2>
+            <p>????? ????????? ??????, ????? ???????? ?? ????????? IP-?? ????????/??????.</p>
+          </div>
+          <button id="refreshUsersBtn" class="btn btn-sm" type="button">? ?????????</button>
+        </div>
+        <div class="split">
+          <div class="card">
+            <h3 style="margin:0 0 10px;font-size:15px;">? ????? / ???????????</h3>
+            <div class="field"><label>Username</label><input id="userNameInput" type="text" placeholder="???: moderator1" /></div>
+            <div class="row" style="margin-top:10px;">
+              <div class="field"><label>?????? (????????? ???????????)</label><input id="userPassInput" type="text" placeholder="??????" /></div>
+              <div class="field"><label>????</label>
+                <select id="userRoleInput">
+                  <option value="moderator">??????????</option>
+                  <option value="leader">??????</option>
+                  <option value="admin">??????</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-top:10px;"><label>????????? IP-??? (??????/space-?? ??????????). ??????? = ??????? ????????? ????????</label><input id="userIpsInput" type="text" placeholder="???: 89.232.6.13" /></div>
+            <input id="userIdInput" type="hidden" />
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+              <button id="saveUserBtn" class="btn btn-primary" type="button">?? ???????????? ???????</button>
+              <button id="resetUserFormBtn" class="btn btn-sm" type="button">???????????</button>
+            </div>
+            <div class="muted" style="margin-top:10px;font-size:12px;line-height:1.6;">
+              <b>??????????:</b> ????????? ???????? + ??? ?????? ????????, ?????? ????????????? ?????? ??????? ???????????? ??????.<br>
+              <b>??????:</b> ?????, ?????? ??????????? ?? ???????? (???????? ?????????).<br>
+              <b>??????:</b> ????? ?????? + ?????????????/???????????.
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 10px;font-size:15px;">???????? ?????????????</h3>
+            <div id="usersList" class="list"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -591,7 +654,7 @@
   <script>
     (function () {
       const $ = (id) => document.getElementById(id);
-      let state = { status: null, docs: [], folders: [], advice: [], taught: [], cache: [] };
+      let state = { status: null, docs: [], folders: [], advice: [], taught: [], cache: [], pendingTaught: [], pendingAdvice: [], users: [], me: null, role: 'admin' };
       let lastTestAi = null;
 
       function toast(msg, isErr) {
@@ -657,9 +720,29 @@
       function showApp(me) {
         $("loginView").classList.add("hidden");
         $("appView").classList.remove("hidden");
-        $("hdrUser").textContent = `👤 ${me.user || "unoobi"}`;
+        state.me = me || {};
+        state.role = (me && me.role) || "admin";
+        $("hdrUser").textContent = `?? ${me.user || "unoobi"} (${state.role})`;
         setIpMasked($("hdrIp"), me.ip || "?");
+        applyRoleUi();
         loadAllData();
+      }
+
+      function applyRoleUi() {
+        const role = state.role || "moderator";
+        const isAdmin = role === "admin";
+        const isLeaderOrAdmin = role === "admin" || role === "leader";
+        const usersBtn = $("usersTabBtn");
+        const pendingBtn = $("pendingTabBtn");
+        if (usersBtn) usersBtn.style.display = isAdmin ? "" : "none";
+        if (pendingBtn) pendingBtn.style.display = isAdmin ? "" : "none";
+        // moderators/leaders: show only taught + advice (+ overview). hide docs/voice.
+        document.querySelectorAll('.tab-btn[data-tab="docs"], .tab-btn[data-tab="voice"]').forEach((el) => {
+          el.style.display = isAdmin ? "" : "none";
+        });
+        // hide destructive/publish-only hints for moderators
+        document.querySelectorAll("[data-admin-only]").forEach((el) => { el.style.display = isAdmin ? "" : "none"; });
+        document.querySelectorAll("[data-leader-only]").forEach((el) => { if (!isLeaderOrAdmin) el.style.display = "none"; });
       }
 
       $("loginForm").addEventListener("submit", async (e) => {
@@ -692,36 +775,24 @@
       });
 
       async function loadAllData() {
-        const [stRes, advRes, tRes, dRes] = await Promise.all([
-          api("status"),
-          api("list_advice"),
-          api("list_taught"),
-          api("list_docs"),
-        ]);
-        if (stRes.status === 401 || stRes.status === 403) {
-          location.reload();
-          return;
-        }
-        if (stRes.data.ok) {
-          state.status = stRes.data;
-          renderStatus(stRes.data);
-        }
-        if (advRes.data.ok) {
-          state.advice = advRes.data.items || [];
-          renderAdviceList();
-          populateCtxSelects();
-        }
-        if (tRes.data.ok) {
-          state.taught = tRes.data.items || [];
-          state.cache = tRes.data.cache || [];
-          renderTaughtList();
-          renderCacheList();
-        }
-        if (dRes.data.ok) {
-          state.docs = dRes.data.items || [];
-          state.folders = dRes.data.folders || [];
-          renderDocList();
-          populateFolderSelect();
+        const tasks = [api("status"), api("list_advice"), api("list_taught"), api("list_docs")];
+        const isAdmin = (state.role === "admin");
+        if (isAdmin) { tasks.push(api("list_users")); tasks.push(api("list_pending")); }
+        const results = await Promise.all(tasks);
+        const [stRes, advRes, tRes, dRes] = results;
+        if (stRes.status === 401 || stRes.status === 403) { location.reload(); return; }
+        if (stRes.data.ok) { state.status = stRes.data; if (stRes.data.currentUser && stRes.data.currentUser.role) { state.role = stRes.data.currentUser.role; applyRoleUi(); $("hdrUser").textContent = `?? ${stRes.data.currentUser.username} (${state.role})`; } renderStatus(stRes.data); }
+        if (advRes.data.ok) { state.advice = advRes.data.items || []; renderAdviceList(); populateCtxSelects(); }
+        if (tRes.data.ok) { state.taught = tRes.data.items || []; state.cache = tRes.data.cache || []; state.pendingTaught = tRes.data.pending || []; renderTaughtList(); renderCacheList(); }
+        if (dRes.data.ok) { state.docs = dRes.data.items || []; state.folders = dRes.data.folders || []; renderDocList(); populateFolderSelect(); }
+        if (isAdmin) {
+          const usersRes = results[4];
+          const pendingRes = results[5];
+          if (usersRes && usersRes.data && usersRes.data.ok) { state.users = usersRes.data.items || []; renderUsersList(); }
+          if (pendingRes && pendingRes.data && pendingRes.data.ok) { state.pendingTaught = pendingRes.data.taught || state.pendingTaught; state.pendingAdvice = pendingRes.data.advice || []; renderPendingLists(); }
+        } else {
+          state.pendingAdvice = [];
+          renderPendingLists();
         }
       }
 
@@ -1130,6 +1201,126 @@
         audio.src = URL.createObjectURL(blob);
         audio.play().catch(() => {});
       });
+
+      function renderUsersList() {
+        const box = $("usersList");
+        if (!box) return;
+        box.innerHTML = "";
+        const items = state.users || [];
+        if (!items.length) { box.innerHTML = '<div class="muted">????????????? ?? ????.</div>'; return; }
+        for (const u of items) {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          const ips = (u.allowedIps || []).join(", ") || "(?????? ???????? ????????)";
+          row.innerHTML = `
+            <div style="min-width:0;">
+              <div class="t">${escapeHtml(u.username)} <span class="pill ${u.role==='admin'?'pill-gold':u.role==='leader'?'pill-cyan':'pill-green'}" style="margin-left:6px;">${escapeHtml(u.role)}</span></div>
+              <div class="s">IP: ${escapeHtml(ips)}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm" data-act="edit">Edit</button>
+              <button class="btn btn-sm btn-danger" data-act="del">?????</button>
+            </div>`;
+          row.querySelector('[data-act="edit"]').onclick = () => {
+            $("userIdInput").value = u.id || "";
+            $("userNameInput").value = u.username || "";
+            $("userPassInput").value = "";
+            $("userRoleInput").value = u.role || "moderator";
+            $("userIpsInput").value = (u.allowedIps || []).join(", ");
+            toast("???????????? ??????????? ????????????????");
+          };
+          row.querySelector('[data-act="del"]').onclick = async () => {
+            if (!confirm(`??????? ???????????? ${u.username}?`)) return;
+            const { data } = await api("delete_user", { method:"POST", body:{ id: u.id } });
+            toast(data.message || data.error || "ok", !data.ok);
+            if (data.ok) loadAllData();
+          };
+          box.appendChild(row);
+        }
+      }
+
+      function renderPendingLists() {
+        const tBox = $("pendingTaughtList");
+        const aBox = $("pendingAdviceList");
+        if (tBox) {
+          tBox.innerHTML = "";
+          const items = state.pendingTaught || [];
+          if (!items.length) tBox.innerHTML = '<div class="muted">??????????????? ???????? ?? ????.</div>';
+          for (const it of items) {
+            const row = document.createElement("div");
+            row.className = "list-item";
+            row.innerHTML = `
+              <div style="min-width:0;">
+                <div class="t">${escapeHtml(it.question || "")}</div>
+                <div class="s">${escapeHtml((it.summary||"").slice(0,120))}</div>
+                <div class="s">???????????: ${escapeHtml(it.submittedBy||"?")} ? ${escapeHtml(it.ctxId||"global")}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" data-act="approve">???????????</button>
+                <button class="btn btn-sm btn-danger" data-act="reject">???????</button>
+              </div>`;
+            row.querySelector('[data-act="approve"]').onclick = () => approvePending("taught", it.id);
+            row.querySelector('[data-act="reject"]').onclick = () => rejectPending("taught", it.id);
+            tBox.appendChild(row);
+          }
+        }
+        if (aBox) {
+          aBox.innerHTML = "";
+          const items = state.pendingAdvice || [];
+          if (!items.length) aBox.innerHTML = '<div class="muted">??????????????? ?????????? ?? ????.</div>';
+          for (const it of items) {
+            const row = document.createElement("div");
+            row.className = "list-item";
+            row.innerHTML = `
+              <div style="min-width:0;">
+                <div class="t">${escapeHtml(it.title || it.id || "")}</div>
+                <div class="s">${escapeHtml((it.summary||"").slice(0,120))}</div>
+                <div class="s">???????????: ${escapeHtml(it.submittedBy||"?")} ? ${escapeHtml(it.id||"")}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" data-act="approve">???????????</button>
+                <button class="btn btn-sm btn-danger" data-act="reject">???????</button>
+              </div>`;
+            row.querySelector('[data-act="approve"]').onclick = () => approvePending("advice", it.id);
+            row.querySelector('[data-act="reject"]').onclick = () => rejectPending("advice", it.id);
+            aBox.appendChild(row);
+          }
+        }
+      }
+
+      async function approvePending(kind, id) {
+        const { data } = await api("approve_pending", { method:"POST", body:{ kind, id } });
+        toast(data.message || data.error || "ok", !data.ok);
+        if (data.ok) loadAllData();
+      }
+      async function rejectPending(kind, id) {
+        if (!confirm("??????? ?? ?????????")) return;
+        const { data } = await api("reject_pending", { method:"POST", body:{ kind, id } });
+        toast(data.message || data.error || "ok", !data.ok);
+        if (data.ok) loadAllData();
+      }
+
+      const saveUserBtn = $("saveUserBtn");
+      if (saveUserBtn) saveUserBtn.addEventListener("click", async () => {
+        const payload = {
+          id: $("userIdInput").value.trim(),
+          username: $("userNameInput").value.trim(),
+          password: $("userPassInput").value,
+          role: $("userRoleInput").value,
+          allowedIps: $("userIpsInput").value,
+        };
+        const { data } = await api("save_user", { method:"POST", body: payload });
+        toast(data.message || data.error || "ok", !data.ok);
+        if (data.ok) { $("userPassInput").value = ""; $("userIdInput").value = data.item?.id || ""; loadAllData(); }
+      });
+      const resetUserFormBtn = $("resetUserFormBtn");
+      if (resetUserFormBtn) resetUserFormBtn.addEventListener("click", () => {
+        $("userIdInput").value = ""; $("userNameInput").value = ""; $("userPassInput").value = ""; $("userRoleInput").value = "moderator"; $("userIpsInput").value = "";
+      });
+      const refreshUsersBtn = $("refreshUsersBtn");
+      if (refreshUsersBtn) refreshUsersBtn.addEventListener("click", loadAllData);
+      const refreshPendingBtn = $("refreshPendingBtn");
+      if (refreshPendingBtn) refreshPendingBtn.addEventListener("click", loadAllData);
 
       boot();
     })();

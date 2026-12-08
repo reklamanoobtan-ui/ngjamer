@@ -35,6 +35,63 @@ function getConfig() {
   return { user, pass, secret, allowedIps, githubToken, githubRepo, githubBranch };
 }
 
+function hashPassword(pass) {
+  return crypto.createHash("sha256").update(`ng_salt_v1::${String(pass || "")}`).digest("hex");
+}
+
+function roleRank(role) {
+  return { moderator: 1, leader: 2, admin: 3 }[role] || 0;
+}
+
+function canTeach(role) { return roleRank(role) >= 1; }
+function canPublishDirect(role) { return roleRank(role) >= 2; } // leader/admin
+function canManageUsers(role) { return role === "admin"; }
+
+async function loadUsersStore(cfg, req) {
+  const raw = await readRepoText("admin_users.json", cfg, req);
+  let store = { version: 1, users: [] };
+  if (raw) {
+    try { const p = JSON.parse(raw); if (p && Array.isArray(p.users)) store = p; } catch {}
+  }
+  // Bootstrap default admin from env if missing
+  const hasAdmin = store.users.some((u) => String(u.username).toLowerCase() === String(cfg.user).toLowerCase());
+  if (!hasAdmin) {
+    store.users.unshift({
+      id: "u_admin_default",
+      username: cfg.user,
+      passwordHash: hashPassword(cfg.pass),
+      role: "admin",
+      allowedIps: Array.isArray(cfg.allowedIps) ? cfg.allowedIps.filter(Boolean) : [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      createdBy: "system",
+      note: "bootstrap-from-env",
+    });
+  }
+  return store;
+}
+
+async function saveUsersStore(store, cfg, message = "Admin: update users") {
+  await githubCommitFiles({ "admin_users.json": JSON.stringify(store, null, 2) + "\n" }, message, cfg);
+}
+
+function publicUser(u) {
+  return {
+    id: u.id,
+    username: u.username,
+    role: u.role,
+    allowedIps: Array.isArray(u.allowedIps) ? u.allowedIps : [],
+    createdAt: u.createdAt || "",
+    updatedAt: u.updatedAt || "",
+    createdBy: u.createdBy || "",
+  };
+}
+
+function findUser(store, username) {
+  const n = String(username || "").trim().toLowerCase();
+  return store.users.find((u) => String(u.username || "").toLowerCase() === n) || null;
+}
+
 function normalizeIp(raw) {
   let ip = String(raw || "").split(",")[0].trim();
   if (ip.startsWith("::ffff:")) ip = ip.slice(7);
@@ -53,13 +110,13 @@ function extractClientIp(req) {
 
 function isIpAllowed(req, cfg) {
   const ip = extractClientIp(req);
-  if (cfg.allowedIps.includes(ip)) return { ok: true, ip };
+  // Soft gate: always return the IP. Per-user IP binding is enforced at login/session level.
+  // Keep legacy env allowlist only as informational.
   const isVercel = Boolean(process.env.VERCEL || req.headers["x-vercel-id"]);
   const sockIp = normalizeIp(req.socket?.remoteAddress || "");
-  if (!isVercel && process.env.ADMIN_STRICT_IP !== "1" && (sockIp === "127.0.0.1" || sockIp === "::1")) {
-    return { ok: true, ip };
-  }
-  return { ok: false, ip };
+  const localBypass = !isVercel && process.env.ADMIN_STRICT_IP !== "1" && (sockIp === "127.0.0.1" || sockIp === "::1");
+  const envAllowed = cfg.allowedIps.includes(ip) || localBypass;
+  return { ok: true, ip, envAllowed };
 }
 
 function shaDigest(val) {
@@ -70,9 +127,9 @@ function timingSafeStrEq(a, b) {
   return crypto.timingSafeEqual(shaDigest(a), shaDigest(b));
 }
 
-function signSession(user, ip, secret) {
+function signSession(user, ip, secret, extra = {}) {
   const payload = Buffer.from(
-    JSON.stringify({ u: user, ip, exp: Date.now() + 24 * 60 * 60 * 1000 })
+    JSON.stringify({ u: user, ip, uid: extra.uid || "", role: extra.role || "admin", exp: Date.now() + 24 * 60 * 60 * 1000 })
   ).toString("base64url");
   const sig = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
   return `${payload}.${sig}`;
@@ -106,6 +163,32 @@ function verifySession(req, ip, cfg) {
   } catch {
     return null;
   }
+}
+
+async function authenticateUser(cfg, req, username, password, ip) {
+  const store = await loadUsersStore(cfg, req);
+  const user = findUser(store, username);
+  if (!user) return { ok: false, error: "მომხმარებელი ან პაროლი არასწორია" };
+  const passHash = hashPassword(password);
+  if (!timingSafeStrEq(passHash, String(user.passwordHash || ""))) {
+    return { ok: false, error: "მომხმარებელი ან პაროლი არასწორია" };
+  }
+  const ips = Array.isArray(user.allowedIps) ? user.allowedIps.filter(Boolean) : [];
+  if (ips.length === 0) {
+    // First login: bind this IP automatically
+    user.allowedIps = [ip];
+    user.updatedAt = new Date().toISOString();
+    user.lastIp = ip;
+    await saveUsersStore(store, cfg, `Admin: bind IP for ${user.username}`);
+    return { ok: true, user, store, boundIp: ip };
+  }
+  if (!ips.includes(ip)) {
+    return { ok: false, error: `ეს ანგარიში დაშვებულია სხვა IP-დან. თქვენი IP: ${ip}`, code: "IP_NOT_ALLOWED" };
+  }
+  user.lastIp = ip;
+  user.lastLoginAt = new Date().toISOString();
+  // don't commit on every login to avoid noisy commits; keep in-memory only
+  return { ok: true, user, store };
 }
 
 function setSessionCookie(res, req, val, maxAgeSec) {
@@ -483,7 +566,8 @@ function parseJsonLoose(raw) {
   const unesc = (v) => String(v).replace(/\\n/g, "\n").replace(/\\"/g, '"');
   const clean = (v) => unesc(v).split(/"\s*,\s*"/)[0].trim();
   const grab = (key) => {
-    const m = cleaned.match(new RegExp('"' + key + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)(?:"|$)'));
+    const re = new RegExp('"' + key + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)(?:"|$)');
+    const m = cleaned.match(re);
     return m ? clean(m[1]) : "";
   };
   const summary = grab("summary");
@@ -531,19 +615,35 @@ export default async function handler(req, res) {
 
   if (action === "me") {
     const sess = verifySession(req, ipCheck.ip, cfg);
-    return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: Boolean(sess), user: sess ? sess.u : null });
+    if (!sess) return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null });
+    const store = await loadUsersStore(cfg, req);
+    const meUser = store.users.find((x) => x.id === sess.uid) || findUser(store, sess.u);
+    if (!meUser) return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null });
+    const ips = Array.isArray(meUser.allowedIps) ? meUser.allowedIps.filter(Boolean) : [];
+    if (ips.length && !ips.includes(ipCheck.ip)) {
+      return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null, error: "IP არ ემთხვევა" });
+    }
+    return res.status(200).json({
+      ok: true, ip: ipCheck.ip, authenticated: true,
+      user: meUser.username, role: meUser.role, uid: meUser.id,
+      userRecord: publicUser(meUser),
+    });
   }
 
   if (action === "login") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
     const u = String(body.username || "").trim();
     const p = String(body.password || "");
-    if (!timingSafeStrEq(u, cfg.user) || !timingSafeStrEq(p, cfg.pass)) {
-      return res.status(401).json({ ok: false, error: "მომხმარებელი ან პაროლი არასწორია" });
-    }
-    const token = signSession(u, ipCheck.ip, cfg.secret);
+    const auth = await authenticateUser(cfg, req, u, p, ipCheck.ip);
+    if (!auth.ok) return res.status(401).json({ ok: false, error: auth.error, ip: ipCheck.ip, code: auth.code || "AUTH_FAILED" });
+    const user = auth.user;
+    const token = signSession(user.username, ipCheck.ip, cfg.secret, { uid: user.id, role: user.role });
     setSessionCookie(res, req, token, 86400);
-    return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: true, user: u });
+    return res.status(200).json({
+      ok: true, ip: ipCheck.ip, authenticated: true,
+      user: user.username, role: user.role, uid: user.id,
+      boundIp: auth.boundIp || null,
+    });
   }
 
   if (action === "logout") {
@@ -555,19 +655,164 @@ export default async function handler(req, res) {
   if (!sess) {
     return res.status(401).json({ ok: false, error: "ავტორიზაცია საჭიროა" });
   }
+  const usersStore = await loadUsersStore(cfg, req);
+  let currentUser = usersStore.users.find((x) => x.id === sess.uid) || findUser(usersStore, sess.u);
+  if (!currentUser) {
+    return res.status(401).json({ ok: false, error: "მომხმარებელი ვერ მოიძებნა" });
+  }
+  const currentIps = Array.isArray(currentUser.allowedIps) ? currentUser.allowedIps.filter(Boolean) : [];
+  if (currentIps.length && !currentIps.includes(ipCheck.ip)) {
+    return res.status(403).json({ ok: false, error: `IP არ არის დაშვებული (${ipCheck.ip})` });
+  }
+  const currentRole = currentUser.role || "moderator";
 
   try {
+    // -------- Users (admin only) --------
+    if (action === "list_users") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა მხოლოდ ადმინს აქვს" });
+      return res.status(200).json({ ok: true, items: usersStore.users.map(publicUser) });
+    }
+
+    if (action === "save_user") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა მხოლოდ ადმინს აქვს" });
+      const username = String(body.username || "").trim();
+      const password = String(body.password || "");
+      const role = String(body.role || "moderator").trim();
+      const allowedIps = Array.isArray(body.allowedIps)
+        ? body.allowedIps.map((x) => normalizeIp(x)).filter(Boolean)
+        : String(body.allowedIps || "").split(/[\s,;]+/).map((x) => normalizeIp(x)).filter(Boolean);
+      const userId = String(body.id || "").trim();
+
+      if (!username || username.length < 3) return res.status(400).json({ ok: false, error: "Username მინ. 3 სიმბოლო" });
+      if (!["admin", "leader", "moderator"].includes(role)) return res.status(400).json({ ok: false, error: "არასწორი როლი" });
+
+      let target = userId ? usersStore.users.find((x) => x.id === userId) : findUser(usersStore, username);
+      if (!target && !password) return res.status(400).json({ ok: false, error: "ახალი მომხმარებლისთვის პაროლი სავალდებულოა" });
+      if (!target && findUser(usersStore, username)) return res.status(400).json({ ok: false, error: "ასეთი username უკვე არსებობს" });
+
+      if (target) {
+        // Prevent admin from demoting/deleting self accidentally is handled elsewhere; allow updates.
+        target.username = username;
+        if (password) target.passwordHash = hashPassword(password);
+        target.role = role;
+        if (body.allowedIps !== undefined) target.allowedIps = allowedIps;
+        target.updatedAt = new Date().toISOString();
+      } else {
+        target = {
+          id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          username,
+          passwordHash: hashPassword(password),
+          role,
+          allowedIps, // can be empty => bind on first login
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          createdBy: currentUser.username,
+        };
+        usersStore.users.unshift(target);
+      }
+      await saveUsersStore(usersStore, cfg, `Admin: save user ${target.username}`);
+      return res.status(200).json({ ok: true, item: publicUser(target), message: "✅ მომხმარებელი შენახულია" });
+    }
+
+    if (action === "delete_user") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა მხოლოდ ადმინს აქვს" });
+      const id = String(body.id || "");
+      if (!id) return res.status(400).json({ ok: false, error: "id აუცილებელია" });
+      if (currentUser.id === id) return res.status(400).json({ ok: false, error: "საკუთარი ანგარიშის წაშლა არ შეიძლება" });
+      const before = usersStore.users.length;
+      usersStore.users = usersStore.users.filter((x) => x.id !== id);
+      if (usersStore.users.length === before) return res.status(404).json({ ok: false, error: "მომხმარებელი ვერ მოიძებნა" });
+      await saveUsersStore(usersStore, cfg, `Admin: delete user ${id}`);
+      return res.status(200).json({ ok: true, message: "🗑️ მომხმარებელი წაშლილია" });
+    }
+
+    // -------- Pending moderation --------
+    if (action === "list_pending") {
+      const [ptRaw, paRaw] = await Promise.all([
+        readRepoText("pending_taught.json", cfg, req),
+        readRepoText("pending_advice.json", cfg, req),
+      ]);
+      const pt = ptRaw ? JSON.parse(ptRaw) : { items: [] };
+      const pa = paRaw ? JSON.parse(paRaw) : { items: [] };
+      const taughtPending = (pt.items || []).filter((x) => !x.status || x.status === "pending");
+      const advicePending = (pa.items || []).filter((x) => !x.status || x.status === "pending");
+      return res.status(200).json({ ok: true, taught: taughtPending, advice: advicePending });
+    }
+
+    if (action === "approve_pending") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "დადასტურება მხოლოდ ადმინს შეუძლია" });
+      const kind = String(body.kind || ""); // taught | advice
+      const id = String(body.id || "");
+      if (!id || !["taught", "advice"].includes(kind)) return res.status(400).json({ ok: false, error: "kind/id არასწორია" });
+
+      if (kind === "taught") {
+        const [pendingRaw, liveRaw] = await Promise.all([readRepoText("pending_taught.json", cfg, req), readRepoText("taught_qa.json", cfg, req)]);
+        const pendingStore = pendingRaw ? JSON.parse(pendingRaw) : { version: 1, items: [] };
+        const liveStore = liveRaw ? JSON.parse(liveRaw) : { version: 1, items: [] };
+        const idx = (pendingStore.items || []).findIndex((x) => x.id === id);
+        if (idx < 0) return res.status(404).json({ ok: false, error: "pending ვერ მოიძებნა" });
+        const item = { ...pendingStore.items[idx] };
+        delete item.status; delete item.submittedBy; delete item.submittedAt;
+        item.updatedAt = new Date().toISOString();
+        const liveIdx = (liveStore.items || []).findIndex((x) => x.id === item.id);
+        if (liveIdx >= 0) liveStore.items[liveIdx] = item; else liveStore.items.unshift(item);
+        pendingStore.items.splice(idx, 1);
+        await githubCommitFiles({
+          "taught_qa.json": JSON.stringify(liveStore, null, 2) + "\n",
+          "pending_taught.json": JSON.stringify(pendingStore, null, 2) + "\n",
+        }, `Admin: approve taught "${String(item.question||'').slice(0,40)}"`, cfg);
+        return res.status(200).json({ ok: true, message: "✅ ნასწავლი პასუხი დადასტურდა და გამოქვეყნდა" });
+      }
+
+      if (kind === "advice") {
+        const [pendingRaw, advRaw] = await Promise.all([readRepoText("pending_advice.json", cfg, req), readRepoText("advice_data.js", cfg, req)]);
+        const pendingStore = pendingRaw ? JSON.parse(pendingRaw) : { version: 1, items: [] };
+        const idx = (pendingStore.items || []).findIndex((x) => x.id === id);
+        if (idx < 0) return res.status(404).json({ ok: false, error: "pending ვერ მოიძებნა" });
+        const pb = { ...pendingStore.items[idx] };
+        delete pb.status; delete pb.submittedBy; delete pb.submittedAt;
+        const items = advRaw ? parseAdvicePlaybooks(advRaw) : [];
+        const ex = items.findIndex((x) => x.id === pb.id);
+        if (ex >= 0) items[ex] = pb; else items.push(pb);
+        pendingStore.items.splice(idx, 1);
+        await githubCommitFiles({
+          "advice_data.js": buildAdviceJs(items),
+          "pending_advice.json": JSON.stringify(pendingStore, null, 2) + "\n",
+        }, `Admin: approve advice ${pb.id}`, cfg);
+        return res.status(200).json({ ok: true, message: "✅ სიტუაცია დადასტურდა და გამოქვეყნდა" });
+      }
+    }
+
+    if (action === "reject_pending") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "უარყოფა მხოლოდ ადმინს შეუძლია" });
+      const kind = String(body.kind || "");
+      const id = String(body.id || "");
+      if (!id || !["taught", "advice"].includes(kind)) return res.status(400).json({ ok: false, error: "kind/id არასწორია" });
+      const file = kind === "taught" ? "pending_taught.json" : "pending_advice.json";
+      const raw = await readRepoText(file, cfg, req);
+      const store = raw ? JSON.parse(raw) : { version: 1, items: [] };
+      const before = (store.items || []).length;
+      store.items = (store.items || []).filter((x) => x.id !== id);
+      if (store.items.length === before) return res.status(404).json({ ok: false, error: "pending ვერ მოიძებნა" });
+      await githubCommitFiles({ [file]: JSON.stringify(store, null, 2) + "\n" }, `Admin: reject pending ${kind} ${id}`, cfg);
+      return res.status(200).json({ ok: true, message: "🗑️ pending ჩანაწერი უარყოფილია" });
+    }
+
     if (action === "status") {
-      const [manRaw, advRaw, taughtRaw, factsRaw] = await Promise.all([
+      const [manRaw, advRaw, taughtRaw, factsRaw, ptRaw, paRaw] = await Promise.all([
         readRepoText("manifest.json", cfg, req),
         readRepoText("advice_data.js", cfg, req),
         readRepoText("taught_qa.json", cfg, req),
         readRepoText("advice_facts.json", cfg, req),
+        readRepoText("pending_taught.json", cfg, req),
+        readRepoText("pending_advice.json", cfg, req),
       ]);
       const man = manRaw ? JSON.parse(manRaw) : { documents: [] };
       const adv = advRaw ? parseAdvicePlaybooks(advRaw) : [];
       const taught = taughtRaw ? JSON.parse(taughtRaw) : { items: [] };
       const facts = factsRaw ? JSON.parse(factsRaw) : {};
+      const pt = ptRaw ? JSON.parse(ptRaw) : { items: [] };
+      const pa = paRaw ? JSON.parse(paRaw) : { items: [] };
       const keys = getApiKeysInfo();
       return res.status(200).json({
         ok: true,
@@ -575,6 +820,7 @@ export default async function handler(req, res) {
         githubConfigured: Boolean(cfg.githubToken),
         repo: `${cfg.githubRepo}@${cfg.githubBranch}`,
         allowedIps: cfg.allowedIps,
+        currentUser: { username: currentUser.username, role: currentRole, id: currentUser.id },
         providers: keys.map((k) => ({ index: k.index, url: k.url, model: k.model })),
         counts: {
           docs: (man.documents || []).length,
@@ -583,6 +829,9 @@ export default async function handler(req, res) {
           cache: 0,
           facts: Object.values(facts).reduce((acc, v) => acc + (Array.isArray(v) ? v.length : 0), 0),
           aiKeys: keys.length,
+          pendingTaught: (pt.items || []).length,
+          pendingAdvice: (pa.items || []).length,
+          users: usersStore.users.length,
         },
       });
     }
@@ -616,6 +865,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "save_doc") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "?????????? ??????????? ?????? ?????? ???????" });
       if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
       const [manRaw, lawsRaw, simpRaw] = await Promise.all([
         readRepoText("manifest.json", cfg, req),
@@ -706,17 +956,32 @@ export default async function handler(req, res) {
     }
 
     if (action === "save_advice") {
-      const advRaw = await readRepoText("advice_data.js", cfg, req);
-      const items = advRaw ? parseAdvicePlaybooks(advRaw) : [];
-      const idx = items.findIndex((x) => x.id === body.id);
-      if (idx >= 0) items[idx] = body;
-      else items.push(body);
-      const nextJs = serializeAdvicePlaybooks(items);
-      await githubCommitFiles({ "advice_data.js": nextJs }, `Admin: save advice playbook ${body.id}`, cfg);
-      return res.status(200).json({ ok: true, message: `✅ სიტუაცია ${body.id} შენახულია GitHub/Vercel-ზე!` });
+      if (!canTeach(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა არ გაქვს" });
+      const pb = { ...body };
+      pb.id = String(pb.id || `advice_${Date.now()}`).trim();
+      if (canPublishDirect(currentRole)) {
+        const advRaw = await readRepoText("advice_data.js", cfg, req);
+        const items = advRaw ? parseAdvicePlaybooks(advRaw) : [];
+        const idx = items.findIndex((x) => x.id === pb.id);
+        if (idx >= 0) items[idx] = pb;
+        else items.push(pb);
+        await githubCommitFiles({ "advice_data.js": serializeAdvicePlaybooks(items) }, `Admin: save advice playbook ${pb.id}`, cfg);
+        return res.status(200).json({ ok: true, published: true, message: `✅ სიტუაცია ${pb.id} გამოქვეყნდა` });
+      } else {
+        const raw = await readRepoText("pending_advice.json", cfg, req);
+        const store = raw ? JSON.parse(raw) : { version: 1, items: [] };
+        pb.status = "pending";
+        pb.submittedBy = currentUser.username;
+        pb.submittedAt = new Date().toISOString();
+        const idx = (store.items || []).findIndex((x) => x.id === pb.id);
+        if (idx >= 0) store.items[idx] = pb; else store.items.unshift(pb);
+        await githubCommitFiles({ "pending_advice.json": JSON.stringify(store, null, 2) + "\n" }, `Pending advice by ${currentUser.username}: ${pb.id}`, cfg);
+        return res.status(200).json({ ok: true, pending: true, message: "⏳ სიტუაცია გაგზავნილია ადმინის დასადასტურებლად" });
+      }
     }
 
     if (action === "delete_advice") {
+      if (!canPublishDirect(currentRole)) return res.status(403).json({ ok: false, error: "წაშლა მხოლოდ ლიდერს/ადმინს შეუძლია" });
       const advRaw = await readRepoText("advice_data.js", cfg, req);
       const items = (advRaw ? parseAdvicePlaybooks(advRaw) : []).filter((x) => x.id !== body.id);
       await githubCommitFiles({ "advice_data.js": serializeAdvicePlaybooks(items) }, `Admin: delete advice ${body.id}`, cfg);
@@ -726,12 +991,17 @@ export default async function handler(req, res) {
     if (action === "list_taught") {
       const raw = await readRepoText("taught_qa.json", cfg, req);
       const data = raw ? JSON.parse(raw) : { version: 1, items: [] };
-      return res.status(200).json({ ok: true, items: data.items || [], cache: [] });
+      let pending = [];
+      try {
+        const pr = await readRepoText("pending_taught.json", cfg, req);
+        const pd = pr ? JSON.parse(pr) : { items: [] };
+        pending = pd.items || [];
+      } catch {}
+      return res.status(200).json({ ok: true, items: data.items || [], cache: [], pending, role: currentRole });
     }
 
     if (action === "save_taught") {
-      const raw = await readRepoText("taught_qa.json", cfg, req);
-      const store = raw ? JSON.parse(raw) : { version: 1, items: [] };
+      if (!canTeach(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა არ გაქვს" });
       const item = {
         id: body.id || `qa_${Date.now()}`,
         ctxId: body.ctxId || "global",
@@ -743,18 +1013,39 @@ export default async function handler(req, res) {
         speech: stripAnalysisNote(body.speech || body.summary || ""),
         updatedAt: new Date().toISOString(),
       };
-      const idx = store.items.findIndex((x) => x.id === item.id);
-      if (idx >= 0) store.items[idx] = item;
-      else store.items.unshift(item);
-      await githubCommitFiles(
-        { "taught_qa.json": JSON.stringify(store, null, 2) + "\n" },
-        `Admin: teach Q&A "${item.question.slice(0, 48)}"`,
-        cfg
-      );
-      return res.status(200).json({ ok: true, item, message: "✅ ნასწავლი პასუხი შენახულია GitHub/Vercel-ზე!" });
+      if (!item.question || !item.summary) return res.status(400).json({ ok: false, error: "კითხვა და პასუხი სავალდებულოა" });
+
+      if (canPublishDirect(currentRole)) {
+        const raw = await readRepoText("taught_qa.json", cfg, req);
+        const store = raw ? JSON.parse(raw) : { version: 1, items: [] };
+        const idx = store.items.findIndex((x) => x.id === item.id);
+        if (idx >= 0) store.items[idx] = item;
+        else store.items.unshift(item);
+        await githubCommitFiles(
+          { "taught_qa.json": JSON.stringify(store, null, 2) + "\n" },
+          `Admin: teach Q&A "${item.question.slice(0, 48)}"`,
+          cfg
+        );
+        return res.status(200).json({ ok: true, published: true, item, message: "✅ ნასწავლი პასუხი გამოქვეყნდა" });
+      } else {
+        const raw = await readRepoText("pending_taught.json", cfg, req);
+        const store = raw ? JSON.parse(raw) : { version: 1, items: [] };
+        item.status = "pending";
+        item.submittedBy = currentUser.username;
+        item.submittedAt = new Date().toISOString();
+        const idx = (store.items || []).findIndex((x) => x.id === item.id);
+        if (idx >= 0) store.items[idx] = item; else store.items.unshift(item);
+        await githubCommitFiles(
+          { "pending_taught.json": JSON.stringify(store, null, 2) + "\n" },
+          `Pending taught by ${currentUser.username}: "${item.question.slice(0, 40)}"`,
+          cfg
+        );
+        return res.status(200).json({ ok: true, pending: true, item, message: "⏳ პასუხი გაგზავნილია ადმინის დასადასტურებლად" });
+      }
     }
 
     if (action === "delete_taught") {
+      if (!canPublishDirect(currentRole)) return res.status(403).json({ ok: false, error: "წაშლა მხოლოდ ლიდერს/ადმინს შეუძლია" });
       const raw = await readRepoText("taught_qa.json", cfg, req);
       const store = raw ? JSON.parse(raw) : { version: 1, items: [] };
       store.items = (store.items || []).filter((x) => x.id !== body.id);

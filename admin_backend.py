@@ -61,22 +61,22 @@ def extract_client_ip(handler) -> str:
 
 
 def is_ip_allowed(handler, cfg: dict) -> tuple[bool, str]:
+    # Soft gate: per-user binding is enforced in login/session. Keep localhost bypass.
     ip = extract_client_ip(handler)
-    if ip in cfg["allowed_ips"]:
-        return True, ip
     peer = _norm_ip(handler.client_address[0] if handler.client_address else "")
     if os.environ.get("ADMIN_STRICT_IP") != "1" and peer in ("127.0.0.1", "::1"):
         return True, ip
-    return False, ip
+    return True, ip
 
 
 def _sha256_bytes(val: str) -> bytes:
     return hashlib.sha256((val or "").encode("utf-8")).digest()
 
 
-def _sign_session(user: str, ip: str, secret: str) -> str:
+def _sign_session(user: str, ip: str, secret: str, extra: dict | None = None) -> str:
+    extra = extra or {}
     payload_raw = json.dumps(
-        {"u": user, "ip": ip, "exp": int((time.time() + 86400) * 1000)},
+        {"u": user, "ip": ip, "uid": extra.get("uid",""), "role": extra.get("role","admin"), "exp": int((time.time() + 86400) * 1000)},
         separators=(",", ":"),
     ).encode("utf-8")
     payload = base64.urlsafe_b64encode(payload_raw).decode("ascii").rstrip("=")
@@ -340,6 +340,53 @@ def _strip_analysis_note(text: str) -> str:
     return out
 
 
+USERS_PATH = ROOT_DIR / "admin_users.json"
+
+def _hash_password(password: str) -> str:
+    return hashlib.sha256(f"ng_salt_v1::{password}".encode("utf-8")).hexdigest()
+
+def _load_users_store() -> dict:
+    store = {"version": 1, "users": []}
+    if USERS_PATH.exists():
+        try:
+            data = json.loads(USERS_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("users"), list):
+                store = data
+        except Exception:
+            pass
+    cfg = _get_config()
+    if not any(str(u.get("username","")).lower() == cfg["user"].lower() for u in store["users"]):
+        store["users"].insert(0, {
+            "id": "u_admin_default",
+            "username": cfg["user"],
+            "passwordHash": _hash_password(cfg["pass"]),
+            "role": "admin",
+            "allowedIps": list(cfg.get("allowed_ips") or []),
+            "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "createdBy": "system",
+        })
+    return store
+
+def _save_users_store(store: dict) -> None:
+    USERS_PATH.write_text(json.dumps(store, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+def _find_user(store: dict, username: str) -> dict | None:
+    n = (username or "").strip().lower()
+    for u in store.get("users", []):
+        if str(u.get("username","")).lower() == n:
+            return u
+    return None
+
+def _public_user(u: dict) -> dict:
+    return {"id": u.get("id"), "username": u.get("username"), "role": u.get("role"), "allowedIps": u.get("allowedIps") or [], "createdAt": u.get("createdAt"), "updatedAt": u.get("updatedAt"), "createdBy": u.get("createdBy")}
+
+def _role_rank(role: str) -> int:
+    return {"moderator":1,"leader":2,"admin":3}.get(role or "", 0)
+def _can_teach(role: str) -> bool: return _role_rank(role) >= 1
+def _can_publish_direct(role: str) -> bool: return _role_rank(role) >= 2
+def _can_manage_users(role: str) -> bool: return role == "admin"
+
 def _save_taught_store(items: list[dict]) -> None:
     TAUGHT_QA_PATH.write_text(
         json.dumps({"version": 1, "items": items}, ensure_ascii=False, indent=2) + "\n",
@@ -401,7 +448,19 @@ def handle_admin_api(handler, method: str, parsed_url, body: dict, *, ai_keys_fn
 
     if action == "me":
         sess = _verify_session(handler, ip, cfg)
-        handler._send_json(HTTPStatus.OK, {"ok": True, "ip": ip, "authenticated": bool(sess), "user": sess["u"] if sess else None})
+        if not sess:
+            handler._send_json(HTTPStatus.OK, {"ok": True, "ip": ip, "authenticated": False, "user": None})
+            return
+        store = _load_users_store()
+        me_user = next((x for x in store.get("users", []) if x.get("id") == sess.get("uid")), None) or _find_user(store, sess.get("u"))
+        if not me_user:
+            handler._send_json(HTTPStatus.OK, {"ok": True, "ip": ip, "authenticated": False, "user": None})
+            return
+        ips = [str(x).strip() for x in (me_user.get("allowedIps") or []) if str(x).strip()]
+        if ips and ip not in ips:
+            handler._send_json(HTTPStatus.OK, {"ok": True, "ip": ip, "authenticated": False, "user": None, "error": "IP ?? ????????"})
+            return
+        handler._send_json(HTTPStatus.OK, {"ok": True, "ip": ip, "authenticated": True, "user": me_user.get("username"), "role": me_user.get("role","admin"), "uid": me_user.get("id"), "userRecord": _public_user(me_user)})
         return
 
     if action == "login":
@@ -409,34 +468,188 @@ def handle_admin_api(handler, method: str, parsed_url, body: dict, *, ai_keys_fn
             handler._send_json(HTTPStatus.METHOD_NOT_ALLOWED, {"ok": False, "error": "Method not allowed"})
             return
         u = (body.get("username") or "").strip()
-        p = body.get("password") or ""
-        if not (hmac.compare_digest(_sha256_bytes(u), _sha256_bytes(cfg["user"])) and hmac.compare_digest(_sha256_bytes(p), _sha256_bytes(cfg["pass"]))):
-            handler._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "მომხმარებელი ან პაროლი არასწორია"})
+        pw = body.get("password") or ""
+        store = _load_users_store()
+        user = _find_user(store, u)
+        if not user or not hmac.compare_digest(_hash_password(pw), str(user.get("passwordHash") or "")):
+            handler._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "???????????? ?? ?????? ?????????"})
             return
-        tok = _sign_session(u, ip, cfg["secret"])
-        _send_json_cookie(
-            handler,
-            HTTPStatus.OK,
-            {"ok": True, "ip": ip, "authenticated": True, "user": u},
-            set_cookie=f"{COOKIE_NAME}={tok}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400",
-        )
+        ips = [str(x).strip() for x in (user.get("allowedIps") or []) if str(x).strip()]
+        if not ips:
+            user["allowedIps"] = [ip]
+            user["updatedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            _save_users_store(store)
+        elif ip not in ips:
+            handler._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": f"?? ???????? ?????????? ???? IP-???. ?????? IP: {ip}", "ip": ip})
+            return
+        tok = _sign_session(user.get("username"), ip, cfg["secret"], {"uid": user.get("id"), "role": user.get("role","admin")})
+        _send_json_cookie(handler, HTTPStatus.OK, {"ok": True, "ip": ip, "authenticated": True, "user": user.get("username"), "role": user.get("role","admin"), "uid": user.get("id")}, set_cookie=f"{COOKIE_NAME}={tok}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400")
         return
 
     if action == "logout":
-        _send_json_cookie(
-            handler,
-            HTTPStatus.OK,
-            {"ok": True},
-            set_cookie=f"{COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0",
-        )
+        _send_json_cookie(handler, HTTPStatus.OK, {"ok": True}, set_cookie=f"{COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0")
         return
 
     sess = _verify_session(handler, ip, cfg)
     if not sess:
-        handler._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "ავტორიზაცია საჭიროა"})
+        handler._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "??????????? ???????"})
         return
+    store = _load_users_store()
+    current_user = next((x for x in store.get("users", []) if x.get("id") == sess.get("uid")), None) or _find_user(store, sess.get("u"))
+    if not current_user:
+        handler._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "???????????? ??? ????????"})
+        return
+    ips = [str(x).strip() for x in (current_user.get("allowedIps") or []) if str(x).strip()]
+    if ips and ip not in ips:
+        handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"IP ?? ???? ????????? ({ip})"})
+        return
+    current_role = current_user.get("role", "moderator")
 
     try:
+        if action == "list_users":
+            if not _can_manage_users(current_role):
+                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "?????? ?????? ?????? ????"})
+                return
+            store = _load_users_store()
+            handler._send_json(HTTPStatus.OK, {"ok": True, "items": [_public_user(u) for u in store.get("users", [])]})
+            return
+
+        if action == "save_user":
+            if not _can_manage_users(current_role):
+                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "?????? ?????? ?????? ????"})
+                return
+            store = _load_users_store()
+            username = (body.get("username") or "").strip()
+            password = body.get("password") or ""
+            role = (body.get("role") or "moderator").strip()
+            user_id = str(body.get("id") or "").strip()
+            allowed_ips_raw = body.get("allowedIps")
+            if isinstance(allowed_ips_raw, list):
+                allowed_ips = [str(x).strip() for x in allowed_ips_raw if str(x).strip()]
+            else:
+                allowed_ips = [x.strip() for x in re.split(r"[\s,;]+", str(allowed_ips_raw or "")) if x.strip()]
+            if not username or len(username) < 3:
+                handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Username ???. 3 ???????"})
+                return
+            if role not in ("admin", "leader", "moderator"):
+                handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "???????? ????"})
+                return
+            target = next((x for x in store.get("users", []) if x.get("id") == user_id), None) if user_id else _find_user(store, username)
+            if not target and not password:
+                handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "????? ???????????????? ?????? ????????????"})
+                return
+            if not target and _find_user(store, username):
+                handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "????? username ???? ????????"})
+                return
+            if target:
+                target["username"] = username
+                if password:
+                    target["passwordHash"] = _hash_password(password)
+                target["role"] = role
+                if body.get("allowedIps") is not None:
+                    target["allowedIps"] = allowed_ips
+                target["updatedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            else:
+                target = {"id": f"u_{int(time.time()*1000)}", "username": username, "passwordHash": _hash_password(password), "role": role, "allowedIps": allowed_ips, "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "createdBy": current_user.get("username")}
+                store.setdefault("users", []).insert(0, target)
+            _save_users_store(store)
+            handler._send_json(HTTPStatus.OK, {"ok": True, "item": _public_user(target), "message": "? ???????????? ?????????"})
+            return
+
+        if action == "delete_user":
+            if not _can_manage_users(current_role):
+                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "?????? ?????? ?????? ????"})
+                return
+            uid = str(body.get("id") or "")
+            if uid == current_user.get("id"):
+                handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "???????? ????????? ????? ?? ????????"})
+                return
+            store = _load_users_store()
+            before = len(store.get("users", []))
+            store["users"] = [u for u in store.get("users", []) if u.get("id") != uid]
+            if len(store["users"]) == before:
+                handler._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "???????????? ??? ????????"})
+                return
+            _save_users_store(store)
+            handler._send_json(HTTPStatus.OK, {"ok": True, "message": "??? ???????????? ????????"})
+            return
+
+        if action == "list_pending":
+            def _read_pending(name):
+                pth = ROOT_DIR / name
+                if not pth.exists(): return {"version":1,"items":[]}
+                try: return json.loads(pth.read_text(encoding="utf-8"))
+                except Exception: return {"version":1,"items":[]}
+            pt = _read_pending("pending_taught.json")
+            pa = _read_pending("pending_advice.json")
+            handler._send_json(HTTPStatus.OK, {"ok": True, "taught": pt.get("items", []), "advice": pa.get("items", [])})
+            return
+
+        if action == "approve_pending":
+            if not _can_manage_users(current_role):
+                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "??????????? ?????? ?????? ???????"})
+                return
+            kind = str(body.get("kind") or "")
+            pid = str(body.get("id") or "")
+            if kind == "taught":
+                pth = ROOT_DIR / "pending_taught.json"
+                pending = json.loads(pth.read_text(encoding="utf-8")) if pth.exists() else {"version":1,"items":[]}
+                idx = next((i for i,x in enumerate(pending.get("items",[])) if x.get("id")==pid), None)
+                if idx is None:
+                    handler._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "pending ??? ????????"})
+                    return
+                item = pending["items"].pop(idx)
+                for k in ("status","submittedBy","submittedAt"): item.pop(k, None)
+                item["updatedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                items = load_taught_qa()
+                ex = next((i for i,x in enumerate(items) if x.get("id")==item.get("id")), None)
+                if ex is not None: items[ex] = item
+                else: items.insert(0, item)
+                _save_taught_store(items)
+                pth.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                handler._send_json(HTTPStatus.OK, {"ok": True, "message": "? ???????? ?????? ??????????"})
+                return
+            if kind == "advice":
+                pth = ROOT_DIR / "pending_advice.json"
+                pending = json.loads(pth.read_text(encoding="utf-8")) if pth.exists() else {"version":1,"items":[]}
+                idx = next((i for i,x in enumerate(pending.get("items",[])) if x.get("id")==pid), None)
+                if idx is None:
+                    handler._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "pending ??? ????????"})
+                    return
+                pb = pending["items"].pop(idx)
+                for k in ("status","submittedBy","submittedAt"): pb.pop(k, None)
+                items = parse_advice_playbooks()
+                ex = next((i for i,x in enumerate(items) if x.get("id")==pb.get("id")), None)
+                if ex is not None: items[ex] = pb
+                else: items.append(pb)
+                save_advice_playbooks(items)
+                pth.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                handler._send_json(HTTPStatus.OK, {"ok": True, "message": "? ???????? ??????????"})
+                return
+            handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "???????? kind"})
+            return
+
+        if action == "reject_pending":
+            if not _can_manage_users(current_role):
+                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "??????? ?????? ?????? ???????"})
+                return
+            kind = str(body.get("kind") or "")
+            pid = str(body.get("id") or "")
+            name = "pending_taught.json" if kind == "taught" else "pending_advice.json" if kind == "advice" else None
+            if not name:
+                handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "???????? kind"})
+                return
+            pth = ROOT_DIR / name
+            pending = json.loads(pth.read_text(encoding="utf-8")) if pth.exists() else {"version":1,"items":[]}
+            before = len(pending.get("items", []))
+            pending["items"] = [x for x in pending.get("items", []) if x.get("id") != pid]
+            if len(pending["items"]) == before:
+                handler._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "pending ??? ????????"})
+                return
+            pth.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            handler._send_json(HTTPStatus.OK, {"ok": True, "message": "??? ??????????"})
+            return
+
         if action == "status":
             man = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
             adv = parse_advice_playbooks()

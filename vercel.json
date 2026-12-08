@@ -19,7 +19,7 @@
     },
     "api/admin.js": {
       "maxDuration": 30,
-      "includeFiles": "{api/_panel_ui.html,taught_qa.json,rp_knowledge.json,manifest.json,laws_data.js,advice_data.js,advice_facts.json,simplified_data.js,0*/**/*.txt}"
+      "includeFiles": "{pending_advice.json,pending_taught.json,admin_users.json,api/_panel_ui.html,taught_qa.json,rp_knowledge.json,manifest.json,laws_data.js,advice_data.js,advice_facts.json,simplified_data.js,0*/**/*.txt}"
     }
   }
 }
