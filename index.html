@@ -3166,11 +3166,22 @@
           advicePlaybook: res.advicePlaybook || null
         });
 
-        // For open-ended questions (not already covered by a pre-written playbook or doc overview),
-        // refine with grounded AI using NG Georgia excerpts and cache to save future credits.
-        if (!res.advicePlaybook && !res.matchedDoc && res.results.length) {
+        // For any non-playbook search question, also run grounded AI using NG Georgia excerpts
+        // (cached in localStorage + server so repeat/similar questions spend 0 credits).
+        if (!res.advicePlaybook && res.results.length) {
+          if (intentBadgeWrap) {
+            intentBadgeWrap.innerHTML = `<div class="intent-badge">⏳ AI ამოწმებს NG ბაზაში...</div>`;
+          }
           askGroundedAI(q, res.results, null).then((ai) => {
-            if (!ai || !ai.ok || seq !== activeSearchSeq) return;
+            if (seq !== activeSearchSeq) return;
+            if (!ai || !ai.ok) {
+              if (intentBadgeWrap) {
+                intentBadgeWrap.innerHTML = intentText
+                  ? `<div class="intent-badge">🧠 გაგებული აზრი: ${escapeHtml(intentText)}</div>`
+                  : "";
+              }
+              return;
+            }
             answerSimpleSummary.textContent = ai.summary;
             answerSimpleBullets.innerHTML = "";
             for (const b of ai.bullets || []) {
@@ -3184,6 +3195,7 @@
               const badgeTag = ai.cached ? "⚡ შენახული კეშიდან · NG ბაზა" : "🤖 AI პასუხი · NG ბაზა";
               intentBadgeWrap.innerHTML = `<div class="intent-badge">${badgeTag}</div>`;
             }
+            if (autoSpeak && lastSpokenText) speakText(lastSpokenText);
           });
         }
       }
