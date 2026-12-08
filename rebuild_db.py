@@ -320,8 +320,12 @@ def main() -> int:
     (BASE / "INDEX.txt").write_text("\n".join(index_lines) + "\n", encoding="utf-8")
 
     print(f"\n[OK] Rebuilt manifest.json, INDEX.txt, and laws_data.js ({len(js_docs)} docs, {len(js_chunks)} chunks).")
+    if (BASE / "check_advice_facts.py").exists():
+        import subprocess
+        print("\n[CHECK] Verifying 'რა ვქნა?' playbooks against updated rules...")
+        subprocess.run([sys.executable, str(BASE / "check_advice_facts.py")], check=False)
     if added or modified:
-        print("[NEXT] Update simplified_data.js (if needed), run `python validate_repo.py`, update CHANGELOG.md, and git push.")
+        print("[NEXT] Update simplified_data.js, advice_data.js / advice_facts.json (if needed), run `python validate_repo.py`, update CHANGELOG.md, and git push.")
     return 0
 
 

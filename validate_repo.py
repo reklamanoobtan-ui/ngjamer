@@ -110,12 +110,18 @@ def main() -> int:
         )
 
     # 5. Python syntax check
-    for pyf in ("server.py", "rebuild_db.py", "validate_repo.py"):
+    for pyf in ("server.py", "rebuild_db.py", "validate_repo.py", "check_advice_facts.py"):
         try:
             py_compile.compile(str(BASE / pyf), doraise=True)
             print(f"[OK] {pyf} syntax valid")
         except py_compile.PyCompileError as exc:
             errors.append(f"{pyf} syntax error: {exc}")
+
+    # 5a. Advice playbook freshness check ("რა ვქნა?" <-> source .txt)
+    if (BASE / "check_advice_facts.py").exists():
+        import check_advice_facts
+        if check_advice_facts.main() != 0:
+            errors.append("check_advice_facts.py failed")
 
     # 5b. Shinauri Minecraft wiki sync (.txt <-> manifest.json <-> shinauri_data.js) & cross-ref check
     sh_dir = BASE / "shinauri"
@@ -197,6 +203,8 @@ def main() -> int:
         "AGENTS.md",
         "CHANGELOG.md",
         "rebuild_db.py",
+        "check_advice_facts.py",
+        "advice_facts.json",
         "vercel.json",
         "api/tts.js",
         "api/health.js",

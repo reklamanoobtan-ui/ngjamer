@@ -65,7 +65,8 @@ The codebase is **100% dynamic** — `index.html` automatically computes documen
    Existing doc IDs (`1..96`) are automatically preserved; new docs receive sequential IDs (`97+`).
 3. **Update plain-Georgian summaries & menus (if numbers/rules changed):**
    - Add or override simplified summaries in **`simplified_data.js`** inside `SIMPLIFIED_BY_TITLE` (keyed by exact document title — immune to ID changes!). Even without a manual entry, new docs automatically receive a clean auto-simplified summary.
-   - If relevant, add the new document title to the right priority tier in **`org_menus.js`**, or update affected playbooks/intents in **`advice_data.js`** / **`search_engine.js`**.
+   - If relevant, add the new document title to the right priority tier in **`org_menus.js`**, or update affected playbooks/intents in **`advice_data.js`**, **`advice_facts.json`**, and **`search_engine.js`**.
+   - `python rebuild_db.py` and `python validate_repo.py` automatically run **`check_advice_facts.py`** to verify every `"რა ვქნა?"` playbook's cited numbers and pinned verbatim snippets (`advice_facts.json`) still match the current `.txt` rules — whenever a rule changes or a new rule is added, update the affected `"რა ვქნა?"` playbooks (or add new ones) and refresh `advice_facts.json` so `check_advice_facts.py` stays clean.
 4. **Validate, log & push** (see Section 5 below) → Vercel (`https://jamerrp.vercel.app`) auto-deploys in ~15–20 seconds!
 
 ---

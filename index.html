@@ -1947,12 +1947,7 @@
         <button class="ws-tab-btn active" data-panel="advice" role="tab" aria-selected="true" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
           <span>რა ვქნა?</span>
-          <span class="ws-tab-count" id="tabAdviceCount">13</span>
-        </button>
-        <button class="ws-tab-btn" data-panel="army" role="tab" aria-selected="false" type="button">
-          <span aria-hidden="true">🪖</span>
-          <span>გვარდიელებისთვის</span>
-          <span class="ws-tab-count" id="tabArmyCount">9</span>
+          <span class="ws-tab-count" id="tabAdviceCount">26</span>
         </button>
         <button class="ws-tab-btn" data-panel="orgs" role="tab" aria-selected="false" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
@@ -1971,19 +1966,14 @@
     <section id="panelAdvice" class="ws-panel active" role="tabpanel">
       <div class="explorer-controls" style="margin-bottom:16px;">
         <div class="tabs" id="adviceRoleTabs">
-          <button class="tab-btn active" data-role="all" type="button">ყველა (13)</button>
+          <button class="tab-btn active" data-role="all" type="button">ყველა (26)</button>
           <button class="tab-btn" data-role="crime" type="button">კრაიმი</button>
           <button class="tab-btn" data-role="police" type="button">პოლიცია / ძალოვანი</button>
+          <button class="tab-btn" data-role="army" type="button">გვარდიელებისთვის</button>
           <button class="tab-btn" data-role="citizen" type="button">მოქალაქე</button>
         </div>
       </div>
       <div class="topics-grid" id="adviceGrid"></div>
-    </section>
-
-    <!-- Panel: National Guard members' advice -->
-    <section id="panelArmy" class="ws-panel" role="tabpanel">
-      <p class="army-intro" style="color:var(--muted);font-size:14px;margin:0 0 16px;">🪖 საქართველოს ეროვნული გვარდიის წევრებისთვის: შესვლა, ფიცი, დაწინაურება, ყარაული, Fort Zancudo-ს დაცვა და მეთაურთან ურთიერთობა — მხოლოდ NG-ის წესდებისა და წესების მიხედვით.</p>
-      <div class="topics-grid" id="armyGrid"></div>
     </section>
 
     <!-- Panel 2: 12 Organizations & Priority Accordions -->
@@ -3054,16 +3044,11 @@
       let activeAdviceRole = "all";
       const adviceGrid = document.getElementById("adviceGrid");
 
-      const armyGrid = document.getElementById("armyGrid");
-      const GENERAL_PLAYBOOKS = ADVICE_PLAYBOOKS.filter((pb) => pb.role !== "army");
-      const ARMY_PLAYBOOKS = ADVICE_PLAYBOOKS.filter((pb) => pb.role === "army");
-
       function renderAdviceCards() {
         renderPlaybookGrid(
           adviceGrid,
-          GENERAL_PLAYBOOKS.filter((pb) => activeAdviceRole === "all" || pb.role === activeAdviceRole)
+          ADVICE_PLAYBOOKS.filter((pb) => activeAdviceRole === "all" || pb.role === activeAdviceRole)
         );
-        renderPlaybookGrid(armyGrid, ARMY_PLAYBOOKS);
       }
 
       function renderPlaybookGrid(grid, list) {
@@ -3102,12 +3087,10 @@
 
       const adviceRoleTabs = document.getElementById("adviceRoleTabs");
       const tabAdviceCount = document.getElementById("tabAdviceCount");
-      if (tabAdviceCount) tabAdviceCount.textContent = String(GENERAL_PLAYBOOKS.length);
-      const tabArmyCount = document.getElementById("tabArmyCount");
-      if (tabArmyCount) tabArmyCount.textContent = String(ARMY_PLAYBOOKS.length);
+      if (tabAdviceCount) tabAdviceCount.textContent = String(ADVICE_PLAYBOOKS.length);
       if (adviceRoleTabs) {
         const allBtn = adviceRoleTabs.querySelector('[data-role="all"]');
-        if (allBtn) allBtn.textContent = `ყველა (${GENERAL_PLAYBOOKS.length})`;
+        if (allBtn) allBtn.textContent = `ყველა (${ADVICE_PLAYBOOKS.length})`;
         adviceRoleTabs.addEventListener("click", (e) => {
           const btn = e.target.closest(".tab-btn");
           if (!btn) return;
@@ -3122,7 +3105,6 @@
       const ngModeTabs = document.getElementById("ngModeTabs");
       const wsPanels = {
         advice: document.getElementById("panelAdvice"),
-        army: document.getElementById("panelArmy"),
         orgs: document.getElementById("panelOrgs"),
         docs: document.getElementById("panelDocs")
       };
