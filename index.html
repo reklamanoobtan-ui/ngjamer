@@ -1114,6 +1114,172 @@
       padding-top: 18px;
     }
 
+    /* Sticky Right-Edge Floating Voice Control Bar */
+    .voice-dock {
+      position: fixed;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 1100;
+      width: 72px;
+      background: rgba(11, 22, 29, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(46, 230, 214, 0.12);
+      backdrop-filter: blur(12px);
+      transition: width 0.2s ease, padding 0.2s ease, border-color 0.2s ease;
+    }
+    .voice-dock.speaking {
+      border-color: var(--accent);
+      box-shadow: 0 14px 42px rgba(0, 0, 0, 0.65), 0 0 28px rgba(46, 230, 214, 0.34);
+    }
+    .voice-dock.collapsed {
+      width: 52px;
+      padding: 8px 6px;
+    }
+    .voice-dock.collapsed .dock-collapsible {
+      display: none;
+    }
+
+    .dock-collapse-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+      font-family: inherit;
+    }
+    .dock-collapse-btn:hover { color: var(--accent); }
+
+    .dock-btn {
+      width: 46px;
+      height: 40px;
+      border-radius: 13px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 17px;
+      font-family: inherit;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+      padding: 0;
+    }
+    .dock-btn:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+      transform: scale(1.04);
+    }
+    .dock-btn.active {
+      background: rgba(46, 230, 214, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .dock-btn.muted {
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: var(--danger);
+    }
+    .dock-btn.danger:hover {
+      border-color: rgba(248, 113, 113, 0.7);
+      color: var(--danger);
+    }
+    .dock-btn.speed-btn {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--warn);
+      border-color: rgba(251, 191, 36, 0.38);
+      background: rgba(251, 191, 36, 0.1);
+    }
+    .dock-btn.speed-btn:hover {
+      border-color: var(--warn);
+      background: rgba(251, 191, 36, 0.22);
+      color: #fff;
+    }
+    .dock-btn.auto-btn {
+      height: 28px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 9px;
+    }
+
+    .dock-vol-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+    }
+
+    .dock-vol-slider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 24px;
+      height: 112px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .dock-vol-val {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    .dock-sep {
+      width: 34px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    @media (max-width: 820px) {
+      .voice-dock {
+        top: auto;
+        bottom: 14px;
+        right: 12px;
+        left: 12px;
+        transform: none;
+        width: auto;
+        flex-direction: row;
+        justify-content: center;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        border-radius: 16px;
+        gap: 8px;
+      }
+      .voice-dock.collapsed {
+        left: auto;
+        width: auto;
+      }
+      .dock-vol-wrap {
+        flex-direction: row;
+        padding: 0 4px;
+      }
+      .dock-vol-slider {
+        writing-mode: horizontal-tb;
+        direction: ltr;
+        width: 86px;
+        height: 20px;
+      }
+      .dock-sep {
+        width: 1px;
+        height: 24px;
+      }
+      .container {
+        padding-bottom: 105px;
+      }
+    }
+
     @media (max-width: 680px) {
       .ask-form { flex-direction: column; }
       .ask-submit { padding: 13px 18px; }
@@ -1178,10 +1344,11 @@
           <option value="ka-GE-EkaNeural">🎙️ ეკა (ქალი · უფასო)</option>
         </select>
         <select id="rateSelect" class="ctrl-select" title="საუბრის სიჩქარე">
-          <option value="-10%">🐢 ნელი (0.9x)</option>
-          <option value="+0%" selected>⚡ ჩვეულებრივი (1.0x)</option>
-          <option value="+12%">🚀 სწრაფი (1.12x)</option>
-          <option value="+25%">⚡ ძალიან სწრაფი (1.25x)</option>
+          <option value="0.75">🐢 ნელი (0.75x)</option>
+          <option value="1" selected>⚡ ჩვეულებრივი (1x)</option>
+          <option value="1.25">🚀 სწრაფი (1.25x)</option>
+          <option value="1.5">🚀 ძალიან სწრაფი (1.5x)</option>
+          <option value="2">⚡ მაქსიმალური (2x)</option>
         </select>
         <button id="autoSpeakBtn" class="ctrl-btn active" type="button">🔊 ავტო-ხმა: ჩართული</button>
         <button id="replayBtn" class="ctrl-btn" type="button">▶ გამეორება</button>
@@ -1333,6 +1500,37 @@
     </div>
   </div>
 
+  <!-- Floating Sticky Right-Side Voice Control Bar -->
+  <aside class="voice-dock" id="floatingVoiceDock" aria-label="ხმის სამართავი პანელი">
+    <button id="dockCollapseBtn" class="dock-collapse-btn" type="button" title="ჩაკეცვა / გაშლა">▼</button>
+
+    <button id="dockMuteBtn" class="dock-btn active" type="button" title="ხმის ჩართვა / გამორთვა (Mute)">🔊</button>
+
+    <div class="dock-vol-wrap dock-collapsible" title="ხმის ძალა">
+      <input
+        id="dockVolumeSlider"
+        class="dock-vol-slider"
+        type="range"
+        min="0"
+        max="100"
+        value="100"
+        aria-label="ხმის ძალა"
+      />
+      <span id="dockVolVal" class="dock-vol-val">100%</span>
+    </div>
+
+    <div class="dock-sep dock-collapsible"></div>
+
+    <button id="dockSpeedBtn" class="dock-btn speed-btn dock-collapsible" type="button" title="საუბრის სიჩქარე (დააჭირე შესაცვლელად: 0.75x · 1x · 1.25x · 1.5x · 2x)">×1</button>
+
+    <div class="dock-sep dock-collapsible"></div>
+
+    <button id="dockPlayPauseBtn" class="dock-btn dock-collapsible" type="button" title="ჩართვა / პაუზა">▶</button>
+    <button id="dockStopBtn" class="dock-btn danger dock-collapsible" type="button" title="ხმის გაჩერება">⏹</button>
+    <button id="dockAutoBtn" class="dock-btn auto-btn active dock-collapsible" type="button" title="ავტომატური გახმოვანება: ჩართული / გამორთული">ავტო</button>
+    <button id="dockTitleBtn" class="dock-btn auto-btn dock-collapsible" type="button" title="სათაურის წაკითხვა: გამორთული (მხოლოდ ტექსტი) / ჩართული">სათ. ✕</button>
+  </aside>
+
   <!-- Local Data & Modular Engine -->
   <script src="laws_data.js"></script>
   <script src="simplified_data.js"></script>
@@ -1482,6 +1680,22 @@
       let activeAudio = null;
       let activeAbortCtrl = null;
       let isPaused = false;
+      let isSpeakingNow = false;
+
+      // Saved user volume & speed settings
+      const SPEED_STEPS = [0.75, 1, 1.25, 1.5, 2];
+      let currentVolume = 1.0;
+      let isMuted = false;
+      let currentSpeed = 1.0;
+      let readTitles = false;
+      try {
+        const sv = parseFloat(localStorage.getItem("ng_bot_volume"));
+        if (Number.isFinite(sv) && sv >= 0 && sv <= 1) currentVolume = sv;
+        const ss = parseFloat(localStorage.getItem("ng_bot_speed"));
+        if (SPEED_STEPS.includes(ss)) currentSpeed = ss;
+        isMuted = localStorage.getItem("ng_bot_muted") === "1";
+        readTitles = localStorage.getItem("ng_bot_read_titles") === "1";
+      } catch (_) {}
 
       const botStage = document.getElementById("botStage");
       const ttsDot = document.getElementById("ttsDot");
@@ -1491,9 +1705,116 @@
       const rateSelect = document.getElementById("rateSelect");
       const fallbackNotice = document.getElementById("ttsFallbackNotice");
 
+      const floatingVoiceDock = document.getElementById("floatingVoiceDock");
+      const dockCollapseBtn = document.getElementById("dockCollapseBtn");
+      const dockMuteBtn = document.getElementById("dockMuteBtn");
+      const dockVolumeSlider = document.getElementById("dockVolumeSlider");
+      const dockVolVal = document.getElementById("dockVolVal");
+      const dockSpeedBtn = document.getElementById("dockSpeedBtn");
+      const dockPlayPauseBtn = document.getElementById("dockPlayPauseBtn");
+      const dockStopBtn = document.getElementById("dockStopBtn");
+      const dockAutoBtn = document.getElementById("dockAutoBtn");
+      const dockTitleBtn = document.getElementById("dockTitleBtn");
+
+      function buildChunkSpeech(ch, fallbackDocTitle) {
+        const body = (ch.text || "").slice(0, 1500).trim();
+        if (!readTitles) return body;
+        const docTitle = ch.docTitle || fallbackDocTitle || "";
+        const heading = (ch.heading || "").trim();
+        const bodyStartsWithHeading =
+          heading &&
+          body.toLowerCase().startsWith(heading.slice(0, Math.min(heading.length, 30)).toLowerCase());
+        const parts = [];
+        if (docTitle) parts.push(docTitle);
+        if (heading && !bodyStartsWithHeading) parts.push(heading);
+        parts.push(body);
+        return parts.join(". ");
+      }
+
+      function buildSimpleDocSpeech(doc, simp) {
+        const body = `${simp.summary} ${(simp.bullets || []).join(" ")}`.trim();
+        return readTitles ? `${doc.title}. ${body}` : body;
+      }
+
+      function getEffectiveVolume() {
+        return isMuted ? 0 : currentVolume;
+      }
+
+      function syncAudioControlsUI() {
+        const effVol = getEffectiveVolume();
+        const pct = Math.round(effVol * 100);
+        if (dockVolumeSlider) dockVolumeSlider.value = String(pct);
+        if (dockVolVal) dockVolVal.textContent = `${pct}%`;
+
+        if (dockMuteBtn) {
+          const mutedNow = isMuted || currentVolume <= 0.001;
+          dockMuteBtn.textContent = mutedNow ? "🔇" : (currentVolume < 0.45 ? "🔉" : "🔊");
+          dockMuteBtn.classList.toggle("muted", mutedNow);
+          dockMuteBtn.classList.toggle("active", !mutedNow);
+        }
+
+        const speedLabel = `×${currentSpeed}`;
+        if (dockSpeedBtn) dockSpeedBtn.textContent = speedLabel;
+        if (rateSelect) rateSelect.value = String(currentSpeed);
+
+        const autoBtnTop = document.getElementById("autoSpeakBtn");
+        if (autoBtnTop) {
+          autoBtnTop.classList.toggle("active", autoSpeak);
+          autoBtnTop.textContent = autoSpeak ? "🔊 ავტო-ხმა: ჩართული" : "🔇 ავტო-ხმა: გამორთული";
+        }
+        if (dockAutoBtn) {
+          dockAutoBtn.classList.toggle("active", autoSpeak);
+          dockAutoBtn.classList.toggle("muted", !autoSpeak);
+          dockAutoBtn.textContent = autoSpeak ? "ავტო" : "გათ.";
+        }
+        if (dockTitleBtn) {
+          dockTitleBtn.classList.toggle("active", readTitles);
+          dockTitleBtn.classList.toggle("muted", !readTitles);
+          dockTitleBtn.textContent = readTitles ? "სათ. ✓" : "სათ. ✕";
+          dockTitleBtn.title = readTitles
+            ? "სათაურის წაკითხვა: ჩართულია (კითხულობს სათაურს + ტექსტს)"
+            : "სათაურის წაკითხვა: გამორთულია (კითხულობს მხოლოდ ქვედა ტექსტს)";
+        }
+
+        if (dockPlayPauseBtn) {
+          if (isSpeakingNow && !isPaused) {
+            dockPlayPauseBtn.textContent = "⏸";
+            dockPlayPauseBtn.classList.add("active");
+          } else {
+            dockPlayPauseBtn.textContent = "▶";
+            dockPlayPauseBtn.classList.remove("active");
+          }
+        }
+
+        if (activeAudio) {
+          activeAudio.volume = effVol;
+          activeAudio.playbackRate = currentSpeed;
+        }
+      }
+
+      function setVolume(vol01) {
+        currentVolume = Math.max(0, Math.min(1, vol01));
+        isMuted = currentVolume <= 0.001;
+        try {
+          localStorage.setItem("ng_bot_volume", String(currentVolume));
+          localStorage.setItem("ng_bot_muted", isMuted ? "1" : "0");
+        } catch (_) {}
+        syncAudioControlsUI();
+      }
+
+      function setSpeed(spd) {
+        if (!SPEED_STEPS.includes(spd)) spd = 1;
+        currentSpeed = spd;
+        try { localStorage.setItem("ng_bot_speed", String(currentSpeed)); } catch (_) {}
+        syncAudioControlsUI();
+      }
+
       function setSpeakingUI(speaking, label) {
-        botStage.classList.toggle("speaking", !!speaking);
+        isSpeakingNow = !!speaking;
+        botStage.classList.toggle("speaking", isSpeakingNow);
+        if (floatingVoiceDock) floatingVoiceDock.classList.toggle("speaking", isSpeakingNow);
         if (label) speakStatus.textContent = label;
+        syncAudioControlsUI();
       }
 
       function stopSpeaking() {
@@ -1550,7 +1871,7 @@
         if (!chunks.length) return;
 
         const voice = voiceSelect.value;
-        const rate = rateSelect.value;
+        const rate = "+0%";
         const vName = voice === "ka-GE-GiorgiNeural" ? "გიორგი" : "ეკა";
         setSpeakingUI(true, `🔊 იტვირთება ხმა (${vName})...`);
 
@@ -1583,6 +1904,8 @@
 
           await new Promise((resolve) => {
             const audio = new Audio(blobUrl);
+            audio.volume = getEffectiveVolume();
+            audio.playbackRate = currentSpeed;
             activeAudio = audio;
             audio.onended = () => {
               URL.revokeObjectURL(blobUrl);
@@ -1629,7 +1952,7 @@
 
         const chunks = splitIntoSpeechChunks(text, 280);
         const mySession = speechSessionId;
-        const rateNum = rateSelect.value === "-10%" ? 0.9 : rateSelect.value === "+12%" ? 1.12 : rateSelect.value === "+25%" ? 1.25 : 1.0;
+        const rateNum = currentSpeed;
 
         let idx = 0;
         function speakNext() {
@@ -1641,6 +1964,7 @@
           u.voice = voice;
           u.lang = "ka-GE";
           u.rate = rateNum;
+          u.volume = getEffectiveVolume();
           setSpeakingUI(true, `🔊 საუბრობს ${voice.name} (${idx + 1}/${chunks.length})`);
           u.onend = () => { idx++; speakNext(); };
           u.onerror = () => { idx++; speakNext(); };
@@ -1792,7 +2116,7 @@
             <div class="match-excerpt">${formatExcerpt(ch.text, tokens)}</div>
           `;
           card.querySelector(".listen-chunk-btn").addEventListener("click", () => {
-            speakText(`${ch.docTitle}. ${ch.heading}. ${ch.text.slice(0, 1400)}`);
+            speakText(buildChunkSpeech(ch));
           });
           card.querySelector(".open-doc-btn").addEventListener("click", () => {
             openDocModal(ch.docId, "official", ch.id);
@@ -1898,7 +2222,7 @@
           intentLabel: `${doc.category}${doc.subcategory ? " › " + doc.subcategory : ""}`,
           summary: simp.summary,
           bullets: simp.bullets,
-          speech: simp.spoken,
+          speech: buildSimpleDocSpeech(doc, simp),
           matches: docChunks.map((ch) => ({
             ...ch,
             docTitle: doc.title,
@@ -2311,7 +2635,7 @@
             </div>
           `;
           card.querySelector("#modalPlaySimpleBtn").addEventListener("click", () => {
-            speakText(simp.spoken);
+            speakText(buildSimpleDocSpeech(doc, simp));
           });
           card.querySelector("#modalSwitchOfficialBtn").addEventListener("click", () => {
             currentModalTab = "official";
@@ -2350,7 +2674,7 @@
             <div class="article-block-text">${escapeHtml(ch.text)}</div>
           `;
           blk.querySelector("button").addEventListener("click", () => {
-            speakText(`${ch.heading}. ${ch.text.slice(0, 1500)}`);
+            speakText(buildChunkSpeech(ch, doc.title));
           });
           modalBody.appendChild(blk);
         }
@@ -2407,10 +2731,53 @@
         handleQuestion(document.getElementById("askInput").value);
       });
 
-      document.getElementById("autoSpeakBtn").addEventListener("click", (e) => {
+      function togglePauseOrPlay() {
+        const pauseBtnTop = document.getElementById("pauseBtn");
+        if (useLocalServerTTS) {
+          if (!activeAudio) {
+            document.getElementById("replayBtn").click();
+            return;
+          }
+          if (!isPaused) {
+            activeAudio.pause();
+            isPaused = true;
+            setSpeakingUI(false, "დაპაუზებულია");
+            pauseBtnTop.textContent = "▶ გაგრძელება";
+          } else {
+            activeAudio.volume = getEffectiveVolume();
+            activeAudio.playbackRate = currentSpeed;
+            activeAudio.play();
+            isPaused = false;
+            setSpeakingUI(true, "🔊 გრძელდება...");
+            pauseBtnTop.textContent = "⏸ პაუზა";
+          }
+        } else if ("speechSynthesis" in window) {
+          if (!isSpeakingNow && !isPaused) {
+            document.getElementById("replayBtn").click();
+            return;
+          }
+          if (!isPaused) {
+            window.speechSynthesis.pause();
+            isPaused = true;
+            setSpeakingUI(false, "დაპაუზებულია");
+            pauseBtnTop.textContent = "▶ გაგრძელება";
+          } else {
+            window.speechSynthesis.resume();
+            isPaused = false;
+            setSpeakingUI(true, "🔊 გრძელდება...");
+            pauseBtnTop.textContent = "⏸ პაუზა";
+          }
+        }
+        syncAudioControlsUI();
+      }
+
+      document.getElementById("autoSpeakBtn").addEventListener("click", () => {
         autoSpeak = !autoSpeak;
-        e.target.classList.toggle("active", autoSpeak);
-        e.target.textContent = autoSpeak ? "🔊 ავტო-ხმა: ჩართული" : "🔇 ავტო-ხმა: გამორთული";
+        syncAudioControlsUI();
+      });
+
+      rateSelect.addEventListener("change", () => {
+        setSpeed(parseFloat(rateSelect.value));
       });
 
       document.getElementById("speakSummaryBtn").addEventListener("click", () => {
@@ -2426,36 +2793,50 @@
         }
       });
 
-      document.getElementById("pauseBtn").addEventListener("click", (e) => {
-        if (useLocalServerTTS) {
-          if (!activeAudio) return;
-          if (!isPaused) {
-            activeAudio.pause();
-            isPaused = true;
-            setSpeakingUI(false, "დაპაუზებულია");
-            e.target.textContent = "▶ გაგრძელება";
-          } else {
-            activeAudio.play();
-            isPaused = false;
-            setSpeakingUI(true, "🔊 გრძელდება...");
-            e.target.textContent = "⏸ პაუზა";
-          }
-        } else if ("speechSynthesis" in window) {
-          if (!isPaused) {
-            window.speechSynthesis.pause();
-            isPaused = true;
-            setSpeakingUI(false, "დაპაუზებულია");
-            e.target.textContent = "▶ გაგრძელება";
-          } else {
-            window.speechSynthesis.resume();
-            isPaused = false;
-            setSpeakingUI(true, "🔊 გრძელდება...");
-            e.target.textContent = "⏸ პაუზა";
-          }
+      document.getElementById("pauseBtn").addEventListener("click", togglePauseOrPlay);
+      document.getElementById("stopBtn").addEventListener("click", stopSpeaking);
+
+      // Floating Right Voice Dock Listeners
+      dockMuteBtn.addEventListener("click", () => {
+        if (isMuted || currentVolume <= 0.001) {
+          isMuted = false;
+          if (currentVolume <= 0.001) currentVolume = 1.0;
+        } else {
+          isMuted = true;
         }
+        try {
+          localStorage.setItem("ng_bot_volume", String(currentVolume));
+          localStorage.setItem("ng_bot_muted", isMuted ? "1" : "0");
+        } catch (_) {}
+        syncAudioControlsUI();
       });
 
-      document.getElementById("stopBtn").addEventListener("click", stopSpeaking);
+      dockVolumeSlider.addEventListener("input", () => {
+        setVolume(Number(dockVolumeSlider.value) / 100);
+      });
+
+      dockSpeedBtn.addEventListener("click", () => {
+        const idx = SPEED_STEPS.indexOf(currentSpeed);
+        const next = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+        setSpeed(next);
+      });
+
+      dockPlayPauseBtn.addEventListener("click", togglePauseOrPlay);
+      dockStopBtn.addEventListener("click", stopSpeaking);
+      dockAutoBtn.addEventListener("click", () => {
+        autoSpeak = !autoSpeak;
+        syncAudioControlsUI();
+      });
+      dockTitleBtn.addEventListener("click", () => {
+        readTitles = !readTitles;
+        try { localStorage.setItem("ng_bot_read_titles", readTitles ? "1" : "0"); } catch (_) {}
+        syncAudioControlsUI();
+      });
+      dockCollapseBtn.addEventListener("click", () => {
+        const collapsed = floatingVoiceDock.classList.toggle("collapsed");
+        dockCollapseBtn.textContent = collapsed ? "▲" : "▼";
+      });
+
       document.getElementById("botOrb").addEventListener("click", () => {
         if (botStage.classList.contains("speaking")) stopSpeaking();
         else document.getElementById("replayBtn").click();
@@ -2472,6 +2853,7 @@
       };
 
       // Boot
+      syncAudioControlsUI();
       renderOrgNav();
       renderActiveOrg();
       renderAdviceCards();
