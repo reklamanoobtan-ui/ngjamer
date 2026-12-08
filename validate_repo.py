@@ -123,6 +123,7 @@ def main() -> int:
         "ng.html",
         "servers_config.js",
         "assets/ng_logo.png",
+        "assets/intro.mp3",
         "AGENTS.md",
         "CHANGELOG.md",
         "rebuild_db.py",

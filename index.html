@@ -324,9 +324,52 @@
       font-size: 12.5px;
       margin-top: 6px;
     }
+
+    /* Floating Intro Voice Pill */
+    .intro-pill {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 50;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(11, 22, 29, 0.92);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12.8px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      transition: all 0.18s ease;
+    }
+    .intro-pill:hover {
+      border-color: var(--accent);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .intro-pill.playing {
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 24px rgba(46, 230, 214, 0.28);
+    }
+    .intro-pill.needs-tap {
+      border-color: #fbbf24;
+      color: #fde68a;
+      animation: introPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes introPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(251, 191, 36, 0.22); }
+      50% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.5); }
+    }
   </style>
 </head>
 <body>
+  <button id="introAudioBtn" class="intro-pill" type="button" title="მისალმების ხმა (ჩართვა / გაჩერება)">🔊 მისალმება</button>
   <main class="hub-shell">
     <div class="hub-head">
       <div class="hub-eyebrow">🎙️ GTA 5 RP · ქართული აუდიო ბოტების ჰაბი</div>
@@ -398,6 +441,101 @@
           <div class="promo-cta">${escapeHtml(promo.ctaText)}</div>
         `;
         promoSlot.appendChild(a);
+      }
+
+      // Auto-play intro welcome voice (assets/intro.mp3)
+      const introBtn = document.getElementById("introAudioBtn");
+      const introAudio = new Audio("assets/intro.mp3");
+      introAudio.preload = "auto";
+      let introPlaying = false;
+      let introStartedOnce = false;
+
+      function applySavedVolume() {
+        try {
+          const muted = localStorage.getItem("ng_bot_muted") === "1";
+          const v = parseFloat(localStorage.getItem("ng_bot_volume"));
+          introAudio.volume = muted ? 0 : (Number.isFinite(v) && v >= 0 && v <= 1 ? v : 1.0);
+        } catch (_) {
+          introAudio.volume = 1.0;
+        }
+      }
+
+      function updateIntroBtn(state) {
+        introBtn.classList.remove("playing", "needs-tap");
+        if (state === "playing") {
+          introBtn.classList.add("playing");
+          introBtn.textContent = "🔊 მისალმება უკრავს · ⏹";
+        } else if (state === "blocked") {
+          introBtn.classList.add("needs-tap");
+          introBtn.textContent = "🔊 დააჭირე მისალმების ჩასართავად";
+        } else {
+          introBtn.textContent = "▶ მისალმების მოსმენა";
+        }
+      }
+
+      function playIntro(fromUser = false) {
+        applySavedVolume();
+        introAudio.currentTime = 0;
+        const p = introAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            introPlaying = true;
+            introStartedOnce = true;
+            try {
+              sessionStorage.setItem("ng_intro_played", "1");
+              sessionStorage.removeItem("ng_intro_pending");
+            } catch (_) {}
+            updateIntroBtn("playing");
+          }).catch(() => {
+            if (!fromUser) {
+              updateIntroBtn("blocked");
+              const unlock = (ev) => {
+                document.removeEventListener("pointerdown", unlock, true);
+                document.removeEventListener("keydown", unlock, true);
+                if (ev.target && ev.target.closest && ev.target.closest("#introAudioBtn")) return;
+                if (ev.target && ev.target.closest && ev.target.closest(".server-card")) {
+                  try { sessionStorage.setItem("ng_intro_pending", "1"); } catch (_) {}
+                  return;
+                }
+                if (!introStartedOnce) playIntro(true);
+              };
+              document.addEventListener("pointerdown", unlock, true);
+              document.addEventListener("keydown", unlock, true);
+            }
+          });
+        }
+      }
+
+      introAudio.addEventListener("ended", () => {
+        introPlaying = false;
+        updateIntroBtn("idle");
+      });
+
+      introBtn.addEventListener("click", () => {
+        if (introPlaying) {
+          introAudio.pause();
+          introAudio.currentTime = 0;
+          introPlaying = false;
+          updateIntroBtn("idle");
+        } else {
+          playIntro(true);
+        }
+      });
+
+      // If user clicks server card before intro ever played, hand off to ng.html to play immediately
+      grid.addEventListener("click", (e) => {
+        if (e.target.closest(".server-card") && !introStartedOnce) {
+          try { sessionStorage.setItem("ng_intro_pending", "1"); } catch (_) {}
+        }
+      });
+
+      // Attempt automatic playback on initial entry
+      let alreadyPlayed = false;
+      try { alreadyPlayed = sessionStorage.getItem("ng_intro_played") === "1"; } catch (_) {}
+      if (!alreadyPlayed) {
+        playIntro(false);
+      } else {
+        updateIntroBtn("idle");
       }
     })();
   </script>

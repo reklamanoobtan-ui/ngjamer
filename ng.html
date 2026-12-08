@@ -2855,6 +2855,60 @@
         getOrgs() { return ORG_MENUS.map((o) => o.id); }
       };
 
+      // Auto-play intro welcome audio (assets/intro.mp3) if entering directly or handed off from index.html
+      function playIntroVoiceOnEnter() {
+        let shouldPlay = false;
+        try {
+          const pending = sessionStorage.getItem("ng_intro_pending") === "1";
+          const played = sessionStorage.getItem("ng_intro_played") === "1";
+          shouldPlay = pending || !played;
+        } catch (_) {
+          shouldPlay = true;
+        }
+        if (!shouldPlay || !autoSpeak) return;
+
+        const startIntro = () => {
+          if (speechSessionId > 0 || activeAudio) return;
+          const mySession = speechSessionId;
+          const audio = new Audio("assets/intro.mp3");
+          audio.volume = getEffectiveVolume();
+          audio.playbackRate = currentSpeed;
+          activeAudio = audio;
+
+          audio.onended = () => {
+            if (activeAudio === audio) activeAudio = null;
+            if (mySession === speechSessionId) setSpeakingUI(false, "მზადაა");
+          };
+          audio.onerror = () => {
+            if (activeAudio === audio) activeAudio = null;
+            if (mySession === speechSessionId) setSpeakingUI(false, "მზადაა");
+          };
+
+          const p = audio.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              try {
+                sessionStorage.setItem("ng_intro_played", "1");
+                sessionStorage.removeItem("ng_intro_pending");
+              } catch (_) {}
+              setSpeakingUI(true, "🔊 მისალმება...");
+            }).catch(() => {
+              if (activeAudio === audio) activeAudio = null;
+              setSpeakingUI(false, "მზადაა");
+              const unlock = (ev) => {
+                document.removeEventListener("pointerdown", unlock, true);
+                if (speechSessionId > 0 || activeAudio) return;
+                if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select")) return;
+                startIntro();
+              };
+              document.addEventListener("pointerdown", unlock, true);
+            });
+          }
+        };
+
+        startIntro();
+      }
+
       // Boot
       syncAudioControlsUI();
       renderOrgNav();
@@ -2863,6 +2917,7 @@
       renderCatTabs();
       renderDocs();
       detectTTSEngine();
+      playIntroVoiceOnEnter();
     })();
   </script>
 </body>
