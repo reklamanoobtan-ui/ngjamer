@@ -152,13 +152,40 @@
     }
   };
 
+  // Future-proof title-keyed overrides & new doc summaries (immune to ID changes!).
+  // When adding a new wiki .txt (e.g. Mage / Assassin / new Boss) or updating an existing rule:
+  // add an entry here keyed by the exact document title from shinauri/manifest.json.
+  const SIMPLIFIED_BY_TITLE = {};
+
+  function autoSimplifyShinauriDoc(doc) {
+    const db = global.SHINAURI_DB;
+    const chunks = db && Array.isArray(db.chunks)
+      ? db.chunks.filter((c) => c.docId === doc.id)
+      : [];
+    const lines = [];
+    for (const ch of chunks.slice(0, 6)) {
+      const cleaned = (ch.text || "")
+        .replace(/[━─=]{4,}/g, " ")
+        .split(/\n+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 18 && s.length <= 240);
+      for (const ln of cleaned) {
+        if (lines.length < 5 && !lines.includes(ln)) lines.push(ln);
+      }
+      if (lines.length >= 5) break;
+    }
+    const summary = lines[0] || `${doc.title} — ${doc.category} (ოფიციალური ვიკი გაიდი).`;
+    const bullets = lines.slice(1, 5);
+    if (!bullets.length) bullets.push("დეტალური ოფიციალური ტექსტი იხილე კონკრეტიკის ღილაკით.");
+    return { summary, bullets };
+  }
+
   global.SHINAURI_SIMPLIFIED = SHINAURI_SIMPLIFIED;
+  global.SHINAURI_SIMPLIFIED_BY_TITLE = SIMPLIFIED_BY_TITLE;
   global.getShinauriSimplifiedDoc = function (doc) {
     if (!doc) return { summary: "", bullets: [] };
+    if (doc.title && SIMPLIFIED_BY_TITLE[doc.title]) return SIMPLIFIED_BY_TITLE[doc.title];
     if (SHINAURI_SIMPLIFIED[doc.id]) return SHINAURI_SIMPLIFIED[doc.id];
-    return {
-      summary: doc.title,
-      bullets: ["დეტალური ოფიციალური ტექსტი იხილე კონკრეტიკის ღილაკით."]
-    };
+    return autoSimplifyShinauriDoc(doc);
   };
 })(window);

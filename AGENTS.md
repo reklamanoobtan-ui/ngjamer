@@ -66,14 +66,30 @@ The codebase is **100% dynamic** — `index.html` automatically computes documen
 3. **Update plain-Georgian summaries & menus (if numbers/rules changed):**
    - Add or override simplified summaries in **`simplified_data.js`** inside `SIMPLIFIED_BY_TITLE` (keyed by exact document title — immune to ID changes!). Even without a manual entry, new docs automatically receive a clean auto-simplified summary.
    - If relevant, add the new document title to the right priority tier in **`org_menus.js`**, or update affected playbooks/intents in **`advice_data.js`** / **`search_engine.js`**.
-4. **Validate, log & push** (see Section 5 below) → Netlify (`https://ngjamer.netlify.app`) auto-deploys in ~15 seconds!
+4. **Validate, log & push** (see Section 5 below) → Vercel (`https://jamerrp.vercel.app`) auto-deploys in ~15–20 seconds!
+
+---
+
+## 4b. How to Update Changed Shinauri Rules / Classes / Bosses (Discord Wiki)
+Shinauri (`shinauri.html`) is also **100% dynamic & future-proof** — doc counts, categories, advice counts, and update dates are computed live from `shinauri/shinauri_data.js`. When Shinauri changes rules, rebalances a class/boss, or adds a new wiki post (e.g., Mage / Assassin):
+1. **Edit an existing `.txt` or drop a new `.txt`** inside `shinauri/wiki_docs/` (keep the `სათაური:`, `კატეგორია:`, `ქვეკატეგორია:`, `წყარო:` header followed by `====`, or omit it to auto-infer). Strictly exclude player comments!
+2. **Rebuild the Shinauri DB in 1 command:**
+   ```bash
+   python shinauri/rebuild_shinauri_db.py --dry-run   # preview added / modified / removed docs
+   python shinauri/rebuild_shinauri_db.py             # regenerates shinauri/shinauri_data.js & shinauri/manifest.json
+   ```
+   Existing doc IDs (`1..15`) are preserved automatically; new docs receive sequential IDs (`16+`).
+3. **Update plain-Georgian summaries & menus (optional for new docs):**
+   - Add or override summaries in `shinauri/shinauri_simplified.js` inside `SIMPLIFIED_BY_TITLE` (keyed by exact document title — immune to ID changes!). Even without a manual entry, new docs automatically receive a clean auto-simplified summary via `autoSimplifyShinauriDoc()`.
+   - Add new doc titles to the right menu in `shinauri/shinauri_menus.js` or update playbooks in `shinauri/shinauri_advice.js` if numbers/rules changed.
+4. **Validate, log & push** → `python validate_repo.py` checks BOTH NG Georgia AND Shinauri `.txt` ↔ `manifest.json` ↔ `.js` SHA-256 sync!
 
 ---
 
 ## 5. Mandatory Workflow for Every AI Before Pushing to GitHub
 Whenever you make any change to this repository:
 1. **Sync first:** Run `git pull --rebase` to pull any changes from collaborators or other AIs.
-2. **Rebuild DB if any `.txt` changed:** Run `python rebuild_db.py`.
+2. **Rebuild DB if any `.txt` changed:** Run `python rebuild_db.py` (for NG Georgia) and/or `python shinauri/rebuild_shinauri_db.py` (for Shinauri).
 3. **Validate before commit:** Run `python validate_repo.py` — confirm **0** errors (`.txt` ↔ `manifest.json` ↔ `laws_data.js` sync, zero broken refs, valid Python syntax).
 4. **Update `CHANGELOG.md`:** Add a new dated section at the top of `CHANGELOG.md` listing:
    - Date & short title

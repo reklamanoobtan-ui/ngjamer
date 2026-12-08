@@ -1090,11 +1090,17 @@
       const engine = window.createShinauriSearchEngine(DB);
       const docByTitle = new Map(DB.docs.map((d) => [d.title, d]));
 
+      const updatedLabel = (DB.meta && (DB.meta.updated_date || (DB.meta.updated_at || "").slice(0, 10))) || "";
       document.getElementById("dbStatsLabel").textContent =
-        `ოფიციალური Discord ვიკი: ${DB.docs.length} გაიდი · ${DB.chunks.length} სექცია · ${MENUS.length} მენიუ · Java 1.20.4`;
+        `ოფიციალური Discord ვიკი: ${DB.docs.length} გაიდი · ${DB.chunks.length} სექცია · ${MENUS.length} მენიუ · Java 1.20.4${updatedLabel ? " · განახლება: " + updatedLabel : ""}`;
       document.getElementById("scopeAllBtn").textContent = `🌐 მთელ ვიკიში (${DB.docs.length} გაიდი)`;
       document.getElementById("explorerHeading").textContent =
         `📚 სრული ვიკი ბაზა — ყველა ${DB.docs.length} ოფიციალური დოკუმენტი`;
+      const adviceAllBtn = document.querySelector('#adviceRoleTabs [data-role="all"]');
+      if (adviceAllBtn) adviceAllBtn.textContent = `🧭 ყველა (${ADVICE.length})`;
+      document.getElementById("footerStats").innerHTML =
+        `წყარო: მხოლოდ <strong>Shinauri MMORPG</strong>-ის ოფიციალური Discord ვიკი (${DB.docs.length} გაიდი · <code>Shinauri.online · Java 1.20.4</code>${updatedLabel ? ` · ბაზის განახლება: <strong>${escapeHtml(updatedLabel)}</strong>` : ""}). არაფერი გამოგონილი.` +
+        `<div style="margin-top:8px;">⚡ პროექტი შექმნილია <a href="https://discord.gg/YuRspZqZX3" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#8ea1ff;">JamerRp DC</a>-ის წევრების მიერ</div>`;
 
       // Copy IP helper (Shinauri.online)
       function copyServerIP() {

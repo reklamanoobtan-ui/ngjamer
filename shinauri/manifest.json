@@ -1,0 +1,164 @@
+{
+  "meta": {
+    "server": "Shinauri MMORPG Survival",
+    "ip": "Shinauri.online",
+    "version": "Java Edition 1.20.4",
+    "discord": "https://discord.gg/A7pVN395fE",
+    "updated_at": "2026-12-08T11:31:27Z",
+    "updated_date": "2026-12-08",
+    "total_docs": 15,
+    "total_chunks": 104
+  },
+  "documents": [
+    {
+      "id": 1,
+      "title": "🌐 სერვერის ინფორმაცია (IP, ვერსია და შესვლა)",
+      "category": "სერვერი & წესები",
+      "subcategory": "ინფორმაცია",
+      "url": "https://discord.com/channels/1545292142858080366/1545292146092019823",
+      "sha256": "65227af4ab06b62edceaae171f5ffdd20a00fa9916896c10ee4ae292813e8b6e",
+      "relative_path": "shinauri/wiki_docs/01_სერვერის_ინფორმაცია_IP_ვერსია_და_შესვლა.txt",
+      "section_count": 2
+    },
+    {
+      "id": 2,
+      "title": "📜 სერვერის ოფიციალური წესები",
+      "category": "სერვერი & წესები",
+      "subcategory": "წესები",
+      "url": "https://discord.com/channels/1545292142858080366/1545292146092019822",
+      "sha256": "cd9cb20d08bc50c9b2c4cfc102f5a7f43191020639ef9ef56bdae3bfa8f9dfb1",
+      "relative_path": "shinauri/wiki_docs/02_სერვერის_ოფიციალური_წესები.txt",
+      "section_count": 6
+    },
+    {
+      "id": 3,
+      "title": "📜 კლასების პროგრესიისა და გადარჩევის სისტემა (15+15+15)",
+      "category": "კლასები",
+      "subcategory": "სისტემა",
+      "url": "https://discord.com/channels/1545292142858080366/1545950687228203080",
+      "sha256": "84b39e1ccf0ba00b0c0bbbc24b3608bf16f05ca22a0236e2d7280a12f39c5554",
+      "relative_path": "shinauri/wiki_docs/03_კლასების_პროგრესიისა_და_გადარჩევის_სისტემა_15_15.txt",
+      "section_count": 6
+    },
+    {
+      "id": 4,
+      "title": "⚔️ რაინდი (Knight) — „Iron Vanguard“",
+      "category": "კლასები",
+      "subcategory": "ახლო ბრძოლა (Melee)",
+      "url": "https://discord.com/channels/1545292142858080366/1545950687228203080",
+      "sha256": "8ddbdbb728dde16237cbf35191820516d0069c0e7b49f827789acbf8d53210c0",
+      "relative_path": "shinauri/wiki_docs/04_რაინდი_Knight_Iron_Vanguard.txt",
+      "section_count": 10
+    },
+    {
+      "id": 5,
+      "title": "⚔️ დუელისტი (Duelist) — „Blade Dancer“",
+      "category": "კლასები",
+      "subcategory": "ახლო ბრძოლა (Melee)",
+      "url": "https://discord.com/channels/1545292142858080366/1545950687228203080",
+      "sha256": "d0e230bde6ed482df9ec3d36da6cbd03bf59665840f3e31233a6e33420c5bc35",
+      "relative_path": "shinauri/wiki_docs/05_დუელისტი_Duelist_Blade_Dancer.txt",
+      "section_count": 9
+    },
+    {
+      "id": 6,
+      "title": "🛡️ მცველი (Tank)",
+      "category": "კლასები",
+      "subcategory": "ახლო ბრძოლა (Tank)",
+      "url": "https://discord.com/channels/1545292142858080366/1545950687228203080",
+      "sha256": "5cd9d258859a5fc60f5a33d438a6fbe9c96c1054a56469152c0e8d19a7b6ae5d",
+      "relative_path": "shinauri/wiki_docs/06_მცველი_Tank.txt",
+      "section_count": 9
+    },
+    {
+      "id": 7,
+      "title": "🏹 მშვილდოსანი (Archer)",
+      "category": "კლასები",
+      "subcategory": "დისტანციური (Ranged)",
+      "url": "https://discord.com/channels/1545292142858080366/1545950687228203080",
+      "sha256": "82000b14fe108a1580fec5e8aa8ec7a05962e196daa9714b170bf5270ce34faf",
+      "relative_path": "shinauri/wiki_docs/07_მშვილდოსანი_Archer.txt",
+      "section_count": 8
+    },
+    {
+      "id": 8,
+      "title": "🕯️ მკურნალი (Healer) 2.0 — „Holy Lifesaver“",
+      "category": "კლასები",
+      "subcategory": "მხარდაჭერა (Support)",
+      "url": "https://discord.com/channels/1545292142858080366/1545950687228203080",
+      "sha256": "7feed9787058b57f02553877ce681c86016a87e10155d8e46457bea8f113067f",
+      "relative_path": "shinauri/wiki_docs/08_მკურნალი_Healer_2_0_Holy_Lifesaver.txt",
+      "section_count": 8
+    },
+    {
+      "id": 9,
+      "title": "🎺 მხარდამჭერი (Buffer) — ომის მბრძანებელი",
+      "category": "კლასები",
+      "subcategory": "მხარდაჭერა (Support)",
+      "url": "https://discord.com/channels/1545292142858080366/1545950687228203080",
+      "sha256": "1545a3d54ff3324dd69ba568fed88e19e0040341089dca39a9ad9be2028dc1ed",
+      "relative_path": "shinauri/wiki_docs/09_მხარდამჭერი_Buffer_ომის_მბრძანებელი.txt",
+      "section_count": 10
+    },
+    {
+      "id": 10,
+      "title": "📱 როგორ ვითამაშოთ ტელეფონით (PojavLauncher)",
+      "category": "სერვერის გაიდები",
+      "subcategory": "მობილური გაიდი",
+      "url": "https://discord.com/channels/1545292142858080366/1545950688587292692",
+      "sha256": "ce121b2689f33acf063f0eb1ac76ca15d91833e55d4b6790823129d9bcace8ed",
+      "relative_path": "shinauri/wiki_docs/10_როგორ_ვითამაშოთ_ტელეფონით_PojavLauncher.txt",
+      "section_count": 6
+    },
+    {
+      "id": 11,
+      "title": "⚒️ სამჭედლო, ელიასი, რუნები & Upgrade Energy",
+      "category": "სერვერის გაიდები",
+      "subcategory": "გაძლიერების სისტემა",
+      "url": "https://discord.com/channels/1545292142858080366/1545950688587292692",
+      "sha256": "c5e9b0d2f7f7fc2f5c0e4ec60da50a3a5895f6e34aba444337dbde62210d94a0",
+      "relative_path": "shinauri/wiki_docs/11_სამჭედლო_ელიასი_რუნები_Upgrade_Energy.txt",
+      "section_count": 7
+    },
+    {
+      "id": 12,
+      "title": "🏰 დაწყევლილი სასახლე & Boss Kaldor (Raid Dungeon)",
+      "category": "ბოსები და დანჯენები",
+      "subcategory": "რეიდ დანჯენი",
+      "url": "https://discord.com/channels/1545292142858080366/1552091786850205696",
+      "sha256": "a0057177836e0ae0c361ca16a77036e7866eda272344cefd649fdc208ab879e7",
+      "relative_path": "shinauri/wiki_docs/12_დაწყევლილი_სასახლე_Boss_Kaldor_Raid_Dungeon.txt",
+      "section_count": 5
+    },
+    {
+      "id": 13,
+      "title": "🐉 Ender Dragon — End World Raid Boss & Loot Table (522 სლოტი)",
+      "category": "ბოსები და დანჯენები",
+      "subcategory": "მსოფლიო ბოსი",
+      "url": "https://discord.com/channels/1545292142858080366/1552091786850205696",
+      "sha256": "daa4d4e57d602d80e907584915890d03354ad4e454803df2d3ef02dcfd7435f8",
+      "relative_path": "shinauri/wiki_docs/13_Ender_Dragon_End_World_Raid_Boss_Loot_Table_522_.txt",
+      "section_count": 10
+    },
+    {
+      "id": 14,
+      "title": "🏹 King Skeleton — ჩონჩხცხენის მხედარი (Field Boss)",
+      "category": "ბოსები და დანჯენები",
+      "subcategory": "ფილდ ბოსი",
+      "url": "https://discord.com/channels/1545292142858080366/1552091786850205696",
+      "sha256": "397048e100c30485729f688964e78c12721e28020273a510e6a22a2fe5d19fe2",
+      "relative_path": "shinauri/wiki_docs/14_King_Skeleton_ჩონჩხცხენის_მხედარი_Field_Boss.txt",
+      "section_count": 5
+    },
+    {
+      "id": 15,
+      "title": "🧟 King of Zombies — დაუმარცხებელი ტირანი (Field Boss)",
+      "category": "ბოსები და დანჯენები",
+      "subcategory": "ფილდ ბოსი",
+      "url": "https://discord.com/channels/1545292142858080366/1552091786850205696",
+      "sha256": "1101daf2b1a81af5b1656937c2162f97e2f150d0d9bfb2b4936c1e146f74b77b",
+      "relative_path": "shinauri/wiki_docs/15_King_of_Zombies_დაუმარცხებელი_ტირანი_Field_Boss.txt",
+      "section_count": 3
+    }
+  ]
+}

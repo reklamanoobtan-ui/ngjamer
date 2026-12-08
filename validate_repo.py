@@ -117,15 +117,48 @@ def main() -> int:
         except py_compile.PyCompileError as exc:
             errors.append(f"{pyf} syntax error: {exc}")
 
-    # 5b. Shinauri Minecraft wiki cross-ref check
-    sh_data_p = BASE / "shinauri" / "shinauri_data.js"
-    if sh_data_p.exists():
+    # 5b. Shinauri Minecraft wiki sync (.txt <-> manifest.json <-> shinauri_data.js) & cross-ref check
+    sh_dir = BASE / "shinauri"
+    sh_data_p = sh_dir / "shinauri_data.js"
+    sh_manifest_p = sh_dir / "manifest.json"
+    sh_rebuild_p = sh_dir / "rebuild_shinauri_db.py"
+    if sh_rebuild_p.exists():
+        try:
+            py_compile.compile(str(sh_rebuild_p), doraise=True)
+            print("[OK] shinauri/rebuild_shinauri_db.py syntax valid")
+        except py_compile.PyCompileError as exc:
+            errors.append(f"shinauri/rebuild_shinauri_db.py syntax error: {exc}")
+
+    if sh_data_p.exists() and sh_manifest_p.exists():
+        sh_man_raw = json.loads(sh_manifest_p.read_text(encoding="utf-8"))
+        sh_man_docs = sh_man_raw.get("documents", [])
+        sh_disk = {}
+        for p in sorted((sh_dir / "wiki_docs").glob("*.txt")):
+            rel = f"shinauri/wiki_docs/{p.name}"
+            txt = p.read_bytes().decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+            sh_disk[rel] = hashlib.sha256(txt.encode("utf-8")).hexdigest()
+        sh_man_paths = {d["relative_path"].replace("\\", "/"): d.get("sha256") for d in sh_man_docs}
+        sh_add = sorted(set(sh_disk) - set(sh_man_paths))
+        sh_rem = sorted(set(sh_man_paths) - set(sh_disk))
+        sh_mod = sorted(rp for rp in set(sh_disk) & set(sh_man_paths) if sh_disk[rp] != sh_man_paths[rp])
+        if sh_add or sh_rem or sh_mod:
+            errors.append(
+                f"shinauri/wiki_docs/*.txt out of sync with shinauri/manifest.json! Run `python shinauri/rebuild_shinauri_db.py` "
+                f"(added={len(sh_add)}, modified={len(sh_mod)}, removed={len(sh_rem)})"
+            )
+        else:
+            print(f"[OK] shinauri .txt <-> manifest.json sync: all {len(sh_disk)} files match SHA-256")
+
         sh_raw = sh_data_p.read_text(encoding="utf-8")
         sh_db = json.loads(sh_raw[sh_raw.index("{") :].rstrip().rstrip(";"))
+        if len(sh_db.get("docs", [])) != len(sh_man_docs):
+            errors.append(
+                f"shinauri_data.js doc count ({len(sh_db.get('docs', []))}) != shinauri/manifest.json ({len(sh_man_docs)}). Run `python shinauri/rebuild_shinauri_db.py`."
+            )
         sh_titles = {d["title"] for d in sh_db.get("docs", [])}
         sh_bad = []
         for sfn in ("shinauri_menus.js", "shinauri_advice.js"):
-            stxt = (BASE / "shinauri" / sfn).read_text(encoding="utf-8")
+            stxt = (sh_dir / sfn).read_text(encoding="utf-8")
             for t in re.findall(r'title:\s*"([^"]+)",\s*note:', stxt):
                 if t not in sh_titles:
                     sh_bad.append(f"{sfn}: {t}")
@@ -133,7 +166,14 @@ def main() -> int:
                 for t in re.findall(r'"([^"]+)"', blk):
                     if t not in sh_titles:
                         sh_bad.append(f"{sfn}: {t}")
-        print(f"[OK] shinauri_data.js: {len(sh_db.get('docs', []))} docs, {len(sh_db.get('chunks', []))} chunks")
+        sh_simp_js = (sh_dir / "shinauri_simplified.js").read_text(encoding="utf-8")
+        sh_simp_ids = set(int(x) for x in re.findall(r'^\s*(\d+):\s*\{', sh_simp_js, re.M))
+        sh_tb_m = re.search(r"const SIMPLIFIED_BY_TITLE\s*=\s*\{(.*?)\};", sh_simp_js, re.S)
+        sh_simp_titles = set(re.findall(r'"([^"]+)"\s*:\s*\{', sh_tb_m.group(1))) if sh_tb_m else set()
+        sh_uncovered = [d["title"] for d in sh_db.get("docs", []) if int(d["id"]) not in sh_simp_ids and d["title"] not in sh_simp_titles]
+        print(f"[OK] shinauri_data.js: {len(sh_db.get('docs', []))} docs, {len(sh_db.get('chunks', []))} chunks ({len(sh_db.get('docs', [])) - len(sh_uncovered)}/{len(sh_db.get('docs', []))} simplified)")
+        if sh_uncovered:
+            warnings.append(f"Shinauri doc(s) using auto-simplification (add custom summary to SIMPLIFIED_BY_TITLE in shinauri/shinauri_simplified.js): {sh_uncovered[:10]}")
         if sh_bad:
             errors.append(f"Shinauri broken title refs: {sh_bad}")
 
@@ -147,6 +187,8 @@ def main() -> int:
         "assets/ng_logo.png",
         "assets/shinauri_logo.png",
         "assets/intro.mp3",
+        "shinauri/rebuild_shinauri_db.py",
+        "shinauri/manifest.json",
         "shinauri/shinauri_data.js",
         "shinauri/shinauri_simplified.js",
         "shinauri/shinauri_menus.js",

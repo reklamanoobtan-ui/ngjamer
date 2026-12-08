@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-08] Shinauri-ის მომავალი განახლებების სრული პაიპლაინი (`rebuild_shinauri_db.py`, `manifest.json`, დინამიური UI)
+- **დამატებული / განახლებული ფაილები:**
+  - `shinauri/rebuild_shinauri_db.py` (ჩაანაცვლა `build_shinauri_db.py`) — ერთ-ბრძანებიანი სტენდალოუნ გადამწყობი (`--dry-run` + სრული აწყობა), რომელიც პირდაპირ `shinauri/wiki_docs/*.txt`-იდან კითხულობს, SHA-256-ით აკონტროლებს ცვლილებებს, ინახავს ID-ებს (`1..15`, ახლებს `16+`) და აგენერირებს `shinauri/manifest.json` + `shinauri/shinauri_data.js`-ს.
+  - `shinauri/shinauri_simplified.js` — დაემატა `SIMPLIFIED_BY_TITLE` (სათაურით გადაფარვა, ID-ზე დამოუკიდებელი) და `autoSimplifyShinauriDoc()` ავტო-გამარტივება ახალი ფაილებისთვის.
+  - `shinauri.html` & `shinauri/shinauri_menus.js` — დოკუმენტების, რჩევებისა და ბაზის განახლების თარიღის სრული დინამიური ასახვა.
+  - `validate_repo.py` & `AGENTS.md` — დაემატა Shinauri-ის `.txt` ↔ `manifest.json` ↔ `shinauri_data.js` SHA-256 სინქრონიზაციის შემოწმება და განახლების ინსტრუქცია.
+
+---
+
 ## [2026-12-08] დაემატა მეორე სერვერი: Shinauri MMORPG Survival (Minecraft Java 1.20.4) ვიკი და აუდიო ბოტი
 - **დამატებული ფაილები:**
   - `assets/shinauri_logo.png` — Shinauri-ის ოფიციალური 512×512 ლოგო.
