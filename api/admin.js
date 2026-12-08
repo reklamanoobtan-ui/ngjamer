@@ -434,6 +434,15 @@ async function callAdminAi(messages) {
   throw new Error(lastErr);
 }
 
+function stripAnalysisNote(text) {
+  const t = String(text || "");
+  const marker = "⚠️ ბოტის ანალიზი";
+  const idx = t.indexOf(marker);
+  const clean = idx >= 0 ? t.slice(0, idx) : t;
+  const nl = clean.split(/\r?\n/).map((l) => l.trimEnd()).join("\n").replace(/\n{2,}/g, "\n").trim();
+  return nl;
+}
+
 function repairTruncatedJson(text) {
   let s = String(text || "").trim();
   if (!s) return s;
@@ -729,9 +738,9 @@ export default async function handler(req, res) {
         question: String(body.question || "").trim(),
         aliases: Array.isArray(body.aliases) ? body.aliases : [],
         docTitle: String(body.docTitle || "").trim(),
-        summary: String(body.summary || "").trim(),
+        summary: stripAnalysisNote(body.summary),
         bullets: Array.isArray(body.bullets) ? body.bullets : [],
-        speech: String(body.speech || body.summary || "").trim(),
+        speech: stripAnalysisNote(body.speech || body.summary || ""),
         updatedAt: new Date().toISOString(),
       };
       const idx = store.items.findIndex((x) => x.id === item.id);

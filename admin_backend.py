@@ -327,6 +327,19 @@ def match_taught_qa(ctx_id: str, question: str) -> dict | None:
     return best
 
 
+def _strip_analysis_note(text: str) -> str:
+    """Remove the bot-analysis disclaimer (never persist it into taught answers)."""
+    t = str(text or "")
+    marker = "⚠️ ბოტის ანალიზი"
+    idx = t.find(marker)
+    clean = t[:idx] if idx >= 0 else t
+    lines = [ln.rstrip() for ln in clean.replace("\r\n", "\n").split("\n")]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    out = "\n".join(lines).strip()
+    return out
+
+
 def _save_taught_store(items: list[dict]) -> None:
     TAUGHT_QA_PATH.write_text(
         json.dumps({"version": 1, "items": items}, ensure_ascii=False, indent=2) + "\n",
@@ -568,9 +581,9 @@ def handle_admin_api(handler, method: str, parsed_url, body: dict, *, ai_keys_fn
                 "question": (body.get("question") or "").strip(),
                 "aliases": body.get("aliases") or [],
                 "docTitle": (body.get("docTitle") or "").strip(),
-                "summary": (body.get("summary") or "").strip(),
+                "summary": _strip_analysis_note(body.get("summary")),
                 "bullets": body.get("bullets") or [],
-                "speech": (body.get("speech") or body.get("summary") or "").strip(),
+                "speech": _strip_analysis_note(body.get("speech") or body.get("summary") or ""),
                 "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             }
             idx = next((i for i, x in enumerate(items) if x.get("id") == item["id"]), None)
