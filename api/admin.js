@@ -409,7 +409,7 @@ async function callAdminAi(messages) {
           model,
           messages,
           temperature: 0.2,
-          max_tokens: 1500,
+          max_tokens: 2000,
           ...(!isDeepSeek ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         }),
       });
@@ -434,14 +434,57 @@ async function callAdminAi(messages) {
   throw new Error(lastErr);
 }
 
+function repairTruncatedJson(text) {
+  let s = String(text || "").trim();
+  if (!s) return s;
+  let inStr = false;
+  let esc = false;
+  const stack = [];
+  for (const ch of s) {
+    if (esc) { esc = false; continue; }
+    if (ch === "\\") { esc = true; continue; }
+    if (inStr) { if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === "{" || ch === "[") stack.push(ch);
+    else if (ch === "}" || ch === "]") stack.pop();
+  }
+  if (esc) s = s.slice(0, -1);
+  if (inStr) s += '"';
+  s = s.replace(/[,\s]+$/, "");
+  while (stack.length) s += stack.pop() === "{" ? "}" : "]";
+  return s;
+}
+
 function parseJsonLoose(raw) {
   const cleaned = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  const s = cleaned.indexOf("{");
-  const e = cleaned.lastIndexOf("}");
-  if (s !== -1 && e > s) {
-    return JSON.parse(cleaned.slice(s, e + 1));
+  if (!cleaned) throw new Error("AI-მ ცარიელი პასუხი დააბრუნა");
+  const braceAt = cleaned.indexOf("{");
+  const bases = braceAt > 0 ? [cleaned.slice(braceAt), cleaned] : [cleaned];
+  for (const base of bases) {
+    const closeAt = base.lastIndexOf("}");
+    const trimmed = closeAt > 0 ? base.slice(0, closeAt + 1) : base;
+    for (const cand of [base, trimmed, repairTruncatedJson(base)]) {
+      try {
+        const obj = JSON.parse(cand);
+        if (obj && typeof obj === "object") return obj;
+      } catch { /* try the next candidate */ }
+    }
   }
-  return JSON.parse(cleaned);
+  // Last resort: pull the known fields out of broken/truncated JSON.
+  const unesc = (v) => String(v).replace(/\\n/g, "\n").replace(/\\"/g, '"');
+  const clean = (v) => unesc(v).split(/"\s*,\s*"/)[0].trim();
+  const grab = (key) => {
+    const m = cleaned.match(new RegExp('"' + key + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)(?:"|$)'));
+    return m ? clean(m[1]) : "";
+  };
+  const summary = grab("summary");
+  const speech = grab("speech");
+  const bulletsBlock = cleaned.match(/"bullets"\s*:\s*\[([\s\S]*?)(?:\]|$)/);
+  const bullets = bulletsBlock
+    ? Array.from(bulletsBlock[1].matchAll(/"((?:[^"\\]|\\.)*)(?:"|$)/g)).map((m) => clean(m[1])).filter(Boolean).slice(0, 5)
+    : [];
+  if (summary || bullets.length) return { summary: summary || bullets[0], bullets, speech: speech || summary };
+  throw new Error("AI-მ დააბრუნა არასწორი ფორმატი — სცადე ხელახლა");
 }
 
 export default async function handler(req, res) {

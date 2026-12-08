@@ -129,29 +129,121 @@ def _looks_like_english_reasoning(text: str) -> bool:
 
 
 
+def _repair_truncated_json(text: str) -> str:
+    s = (text or "").strip()
+    if not s:
+        return s
+    in_str = False
+    esc = False
+    stack: list[str] = []
+    for ch in s:
+        if esc:
+            esc = False
+            continue
+        if ch == "\\":
+            esc = True
+            continue
+        if in_str:
+            if ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+            continue
+        if ch in "{[":
+            stack.append(ch)
+        elif ch in "}]":
+            if stack:
+                stack.pop()
+    if esc:
+        s = s[:-1]
+    if in_str:
+        s += '"'
+    s = re.sub(r"[,\s]+$", "", s)
+    while stack:
+        s += "}" if stack.pop() == "{" else "]"
+    return s
+
+
+def _parse_json_loose(text: str):
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip(), flags=re.I).strip()
+    if not cleaned:
+        return None
+    bases = []
+    idx = cleaned.find("{")
+    if idx > 0:
+        bases.append(cleaned[idx:])
+    bases.append(cleaned)
+    for base in bases:
+        end = base.rfind("}")
+        trimmed = base[: end + 1] if end > 0 else base
+        for cand in (base, trimmed, _repair_truncated_json(base)):
+            try:
+                obj = json.loads(cand)
+            except Exception:
+                continue
+            if isinstance(obj, dict):
+                return obj
+    return None
+
+
+def _extract_ai_fields(text: str):
+    src = text or ""
+    if '"summary"' not in src:
+        return None
+
+    def unesc(v: str) -> str:
+        return (
+            v.replace("\\n", "\n")
+            .replace("\\t", " ")
+            .replace('\\"', '"')
+            .replace("\\\\", "\\")
+        )
+
+    def clean(v: str) -> str:
+        v = unesc(v)
+        v = re.split(r'"\s*,\s*"|"\s*}\s*$', v)[0]
+        return v.strip()
+
+    def grab(key: str) -> str:
+        m = re.search(r'"' + key + r'"\s*:\s*"((?:[^"\\]|\\.)*)(?:"|$)', src, flags=re.S)
+        return clean(m.group(1)) if m else ""
+
+    summary = grab("summary")
+    speech = grab("speech")
+    m_bul = re.search(r'"bullets"\s*:\s*\[([\s\S]*?)(?:\]|$)', src)
+    bullets = []
+    if m_bul:
+        for bm in re.finditer(r'"((?:[^"\\]|\\.)*)(?:"|$)', m_bul.group(1)):
+            b = clean(bm.group(1))
+            if b:
+                bullets.append(b)
+    if not summary and not bullets:
+        return None
+    return {"summary": summary or bullets[0], "bullets": bullets[:5], "speech": speech or summary or bullets[0]}
+
+
 def _salvage_ai_text(cleaned: str) -> dict:
-    """Extract summary/bullets from partially broken JSON or plain text."""
+    """Extract summary/bullets from partially broken JSON or plain text (never returns raw JSON)."""
     text = (cleaned or "").strip()
-    # 1) Try to recover summary/bullets from a truncated JSON object.
-    m_sum = re.search(r'"summary"\s*:\s*"(.*?)(?<!\\)"', text, flags=re.S)
-    m_speech = re.search(r'"speech"\s*:\s*"(.*?)(?<!\\)"', text, flags=re.S)
-    if m_sum:
-        summary = m_sum.group(1).replace('\\n', '\n').replace('\\"', '"').strip()
-        bullets = [
-            b.replace('\\n', '\n').replace('\\"', '"').strip()
-            for b in re.findall(r'"bullets"\s*:\s*\[(.*?)\]', text, flags=re.S)[:1]
-            for b in re.findall(r'"(.*?)(?<!\\)"', text, flags=re.S)
-        ]
-        speech = (m_speech.group(1).replace('\\n', '\n').replace('\\"', '"').strip() if m_speech else "")
-        return {
-            "summary": summary,
-            "bullets": [b for b in bullets if b][:5],
-            "speech": speech or summary,
-        }
-    # 2) Plain text fallback.
+    obj = _parse_json_loose(text)
+    if isinstance(obj, dict):
+        summary = _strip_thinking(obj.get("summary") or "")
+        if summary:
+            bullets = [
+                _strip_thinking(str(b))
+                for b in (obj.get("bullets") or [])
+                if _strip_thinking(str(b))
+            ]
+            speech = _strip_thinking(obj.get("speech") or "") or summary
+            return {"summary": summary, "bullets": bullets[:5], "speech": speech}
+    fields = _extract_ai_fields(text)
+    if fields:
+        return fields
+    if text.lstrip().startswith("{"):
+        # Looks like JSON we could not understand — reject instead of showing it.
+        return {"summary": "", "bullets": [], "speech": ""}
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    # Drop obvious JSON noise lines.
-    lines = [l for l in lines if not l.startswith('{"') and not l.startswith('"summary"')]
     if not lines:
         lines = [text]
     return {"summary": lines[0], "bullets": lines[1:5], "speech": " ".join(lines[:6])}
@@ -236,7 +328,7 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
         prov, url, model, key = _resolve_provider(entry)
         if _dead_keys.get(key, 0) > now:
             continue
-        body_obj = {"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 1400}
+        body_obj = {"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 2000}
         if prov != "deepseek":
             body_obj["chat_template_kwargs"] = {"enable_thinking": False}
         payload = json.dumps(body_obj).encode("utf-8")
@@ -266,7 +358,7 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                     continue
             try:
                 obj = json.loads(json_cand)
-                summary = _strip_thinking(obj.get("summary", "")) or cleaned
+                summary = _strip_thinking(obj.get("summary", "")) or _strip_thinking((obj.get("bullets") or [""])[0])
                 if _looks_like_english_reasoning(summary):
                     last_err = f"Key #{idx+1} rejected non-Georgian reasoning"
                     continue
@@ -280,6 +372,10 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                     last_err = f"Key #{idx+1} rejected non-Georgian output"
                     continue
                 parsed = _salvage_ai_text(cleaned)
+
+            if not (parsed.get("summary") or "").strip():
+                last_err = f"Key #{idx+1} unparseable reply"
+                continue
 
             res = {**parsed, "provider": prov, "model": model, "keyIndex": idx + 1, "ts": int(now * 1000)}
             with _ai_lock:

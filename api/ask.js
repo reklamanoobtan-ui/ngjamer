@@ -206,51 +206,105 @@ function looksLikeEnglishReasoning(text) {
   return latinChars > 40 && georgianChars < 10;
 }
 
+function repairTruncatedJson(text) {
+  let s = String(text || "").trim();
+  if (!s) return s;
+  let inStr = false;
+  let esc = false;
+  const stack = [];
+  for (const ch of s) {
+    if (esc) { esc = false; continue; }
+    if (ch === "\\") { esc = true; continue; }
+    if (inStr) { if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === "{" || ch === "[") stack.push(ch);
+    else if (ch === "}" || ch === "]") stack.pop();
+  }
+  if (esc) s = s.slice(0, -1);
+  if (inStr) s += '"';
+  s = s.replace(/[,\s]+$/, "");
+  while (stack.length) s += stack.pop() === "{" ? "}" : "]";
+  return s;
+}
+
+function parseAiJsonLoose(raw) {
+  const cleaned = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  if (!cleaned) return null;
+  const braceAt = cleaned.indexOf("{");
+  const bases = braceAt > 0 ? [cleaned.slice(braceAt), cleaned] : [cleaned];
+  for (const base of bases) {
+    const closeAt = base.lastIndexOf("}");
+    const trimmed = closeAt > 0 ? base.slice(0, closeAt + 1) : base;
+    for (const cand of [base, trimmed, repairTruncatedJson(base)]) {
+      try {
+        const obj = JSON.parse(cand);
+        if (obj && typeof obj === "object") return obj;
+      } catch { /* try the next candidate */ }
+    }
+  }
+  return null;
+}
+
+function extractAiFields(text) {
+  const src = String(text || "");
+  if (!src.includes('"summary"')) return null;
+  const unesc = (v) => String(v)
+    .replace(/\\n/g, "\n")
+    .replace(/\\t/g, " ")
+    .replace(/\\"/g, '"')
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  const clean = (v) => unesc(v).split(/"\s*,\s*"|"\s*}\s*$/)[0].trim();
+  const grab = (key) => {
+    const m = src.match(new RegExp('"' + key + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)(?:"|$)'));
+    return m ? clean(m[1]) : "";
+  };
+  const summary = grab("summary");
+  const speech = grab("speech");
+  const bulletsBlock = src.match(/"bullets"\s*:\s*\[([\s\S]*?)(?:\]|$)/);
+  const bullets = bulletsBlock
+    ? Array.from(bulletsBlock[1].matchAll(/"((?:[^"\\]|\\.)*)(?:"|$)/g)).map((m) => clean(m[1])).filter(Boolean).slice(0, 5)
+    : [];
+  if (!summary && !bullets.length) return null;
+  return { summary: summary || bullets[0], bullets, speech: speech || summary || bullets[0] };
+}
+
 function parseAiReply(rawText) {
   const withoutThink = stripThinking(rawText);
   const cleaned = withoutThink.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-  const jsonStart = cleaned.indexOf("{");
-  const jsonEnd = cleaned.lastIndexOf("}");
-  const jsonCandidate = jsonStart !== -1 && jsonEnd > jsonStart ? cleaned.slice(jsonStart, jsonEnd + 1) : cleaned;
-  try {
-    const obj = JSON.parse(jsonCandidate);
-    if (obj && typeof obj.summary === "string") {
-      const summary = stripThinking(obj.summary);
-      if (looksLikeEnglishReasoning(summary)) return null;
+
+  const obj = parseAiJsonLoose(cleaned);
+  if (obj && typeof obj.summary === "string" && obj.summary.trim()) {
+    const summary = stripThinking(obj.summary);
+    if (!looksLikeEnglishReasoning(summary)) {
       return {
         summary,
-        bullets: Array.isArray(obj.bullets) ? obj.bullets.map((b) => stripThinking(b)).filter((b) => b && !looksLikeEnglishReasoning(b)).slice(0, 5) : [],
+        bullets: Array.isArray(obj.bullets)
+          ? obj.bullets.map((b) => stripThinking(String(b))).filter((b) => b && !looksLikeEnglishReasoning(b)).slice(0, 5)
+          : [],
         speech: stripThinking(obj.speech) || summary,
       };
     }
-  } catch {
-    // Fallback to plain text
+    return null;
   }
-  if (looksLikeEnglishReasoning(cleaned)) return null;
 
-  // Salvage a truncated / broken JSON object so raw JSON never reaches the user.
-  const mSum = cleaned.match(/"summary"\s*:\s*"([\s\S]*?)(?<!\\)"/);
-  if (mSum) {
-    const unesc = (v) => v.replace(/\\n/g, "\n").replace(/\\"/g, '"').trim();
-    const summary = unesc(mSum[1]);
-    const mBul = cleaned.match(/"bullets"\s*:\s*\[([\s\S]*?)\]/);
-    const bullets = mBul
-      ? Array.from(mBul[1].matchAll(/"([\s\S]*?)(?<!\\)"/g)).map((m) => unesc(m[1])).filter(Boolean).slice(0, 5)
-      : [];
-    const mSpeech = cleaned.match(/"speech"\s*:\s*"([\s\S]*?)(?<!\\)"/);
-    const speech = mSpeech ? unesc(mSpeech[1]) : "";
-    if (summary && !looksLikeEnglishReasoning(summary)) {
-      return { summary, bullets, speech: speech || summary };
-    }
+  // Truncated or slightly broken JSON: pull fields out manually so raw JSON never reaches the user.
+  const fields = extractAiFields(cleaned);
+  if (fields && fields.summary && !looksLikeEnglishReasoning(fields.summary)) {
+    return {
+      summary: fields.summary,
+      bullets: fields.bullets.filter((b) => !looksLikeEnglishReasoning(b)),
+      speech: fields.speech || fields.summary,
+    };
   }
+
+  if (looksLikeEnglishReasoning(cleaned)) return null;
+  if (/^\s*\{/.test(cleaned) || cleaned.includes('"summary"')) return null; // never show raw JSON
 
   const lines = cleaned.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-  const cleanLines = lines.filter((l) => !l.startsWith('{"') && !l.startsWith('"summary"'));
-  const useLines = cleanLines.length ? cleanLines : lines;
   return {
-    summary: useLines[0] || cleaned,
-    bullets: useLines.slice(1, 5),
-    speech: useLines.join(" "),
+    summary: lines[0] || cleaned,
+    bullets: lines.slice(1, 5),
+    speech: lines.join(" "),
   };
 }
 
@@ -335,7 +389,7 @@ export default async function handler(req, res) {
           model: prov.model,
           messages,
           temperature: 0.2,
-          max_tokens: 1400,
+          max_tokens: 2000,
           ...(prov.name !== "deepseek" ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         }),
         signal: controller.signal,
