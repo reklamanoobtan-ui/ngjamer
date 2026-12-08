@@ -83,17 +83,30 @@ def _norm_question(q: str) -> str:
     return re.sub(r"\s+", " ", q).strip()
 
 
-def _resolve_provider(key: str) -> tuple[str, str, str]:
-    if key.startswith("sk-"):
+def _resolve_provider(entry: str) -> tuple[str, str, str, str]:
+    if "|" in entry:
+        parts = entry.split("|")
+        if len(parts) >= 3:
+            return ("custom", parts[0].strip(), parts[1].strip(), "|".join(parts[2:]).strip())
+        if len(parts) == 2:
+            return (
+                "custom",
+                os.environ.get("AI_API_URL", "https://api.z.ai/api/paas/v4/chat/completions"),
+                parts[0].strip(),
+                parts[1].strip(),
+            )
+    if entry.startswith("sk-"):
         return (
             "deepseek",
             os.environ.get("AI_DEEPSEEK_URL", "https://api.deepseek.com/chat/completions"),
             os.environ.get("AI_DEEPSEEK_MODEL", "deepseek-chat"),
+            entry,
         )
     return (
         "sambanova",
         os.environ.get("AI_API_URL", "https://api.sambanova.ai/v1/chat/completions"),
         os.environ.get("AI_MODEL", "gemma-4-31B-it"),
+        entry,
     )
 
 
@@ -137,10 +150,10 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None) -> dict:
     now = time.time()
     last_err = "All keys failed"
 
-    for idx, key in enumerate(keys):
+    for idx, entry in enumerate(keys):
+        prov, url, model, key = _resolve_provider(entry)
         if _dead_keys.get(key, 0) > now:
             continue
-        prov, url, model = _resolve_provider(key)
         payload = json.dumps({"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 700}).encode("utf-8")
         req = urllib.request.Request(
             url,

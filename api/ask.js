@@ -51,18 +51,39 @@ function cacheSet(key, val) {
   }
 }
 
-function resolveProvider(key) {
-  if (key.startsWith("sk-")) {
+function resolveProvider(entry) {
+  if (entry.includes("|")) {
+    const parts = entry.split("|");
+    if (parts.length >= 3) {
+      return {
+        name: "custom",
+        url: parts[0].trim(),
+        model: parts[1].trim(),
+        key: parts.slice(2).join("|").trim(),
+      };
+    }
+    if (parts.length === 2) {
+      return {
+        name: "custom",
+        url: process.env.AI_API_URL || "https://api.z.ai/api/paas/v4/chat/completions",
+        model: parts[0].trim(),
+        key: parts[1].trim(),
+      };
+    }
+  }
+  if (entry.startsWith("sk-")) {
     return {
       name: "deepseek",
       url: process.env.AI_DEEPSEEK_URL || "https://api.deepseek.com/chat/completions",
       model: process.env.AI_DEEPSEEK_MODEL || "deepseek-chat",
+      key: entry,
     };
   }
   return {
     name: "sambanova",
     url: process.env.AI_API_URL || "https://api.sambanova.ai/v1/chat/completions",
     model: process.env.AI_MODEL || "gemma-4-31B-it",
+    key: entry,
   };
 }
 
@@ -166,11 +187,10 @@ export default async function handler(req, res) {
   let lastError = "All keys failed";
 
   for (let i = 0; i < keys.length; i++) {
-    const key = keys[i];
+    const prov = resolveProvider(keys[i]);
+    const key = prov.key;
     const dead = deadKeys.get(key);
     if (dead && dead.until > now) continue;
-
-    const prov = resolveProvider(key);
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 22000);
