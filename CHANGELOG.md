@@ -4,6 +4,11 @@
 
 ---
 
+## [2026-12-09] `index.html` სკრიპტის `async function handleQuestion` სინტაქსის გასწორება
+- `index.html`: `handleQuestion(query)` გახდა `async function handleQuestion(query)`, რადგან შიგნით `await askGroundedAI(...)` ეძახებოდა (მანამდე `SyntaxError`-ის გამო ჰაბის ბარათები აღარ იხატებოდა `https://jamerrp.vercel.app/`-ზე).
+
+---
+
 ## [2026-12-08] AI ფიქრების/ინგლისურის გათიშვა + დაცული ადმინ პანელი (`/paneloba.html`)
 - `api/ask.js`, `server.py`, `index.html`:
   - დაემატა `chat_template_kwargs: { enable_thinking: false }` (`zai-org/glm-5.3-flash`), მოიხსნა `reasoning_content` fallback, გაიფილტრა `<think>...</think>` და ინგლისური ფიქრების პასუხები — ბოტი აბრუნებს სუფთა ქართულ JSON პასუხს.

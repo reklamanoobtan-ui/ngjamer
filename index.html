@@ -3106,7 +3106,7 @@
       // =========================================================
       let activeSearchSeq = 0;
 
-      function handleQuestion(query) {
+      async function handleQuestion(query) {
         const q = (query || "").trim();
         if (!q) return;
         const seq = ++activeSearchSeq;
