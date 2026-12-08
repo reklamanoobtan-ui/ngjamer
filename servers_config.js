@@ -1,10 +1,21 @@
 (function (global) {
   "use strict";
 
+  // Main Hub Site Brand (obsidian black + Georgian crimson red + champagne gold logo theme)
+  global.RP_SITE_BRAND = {
+    name: "Georgian Roleplay",
+    logo: "assets/site_logo.jpg",
+    eyebrow: "GEORGIAN ROLEPLAY · ქართული აუდიო ბოტების ჰაბი",
+    heading: "აირჩიე სერვერი",
+    subtitle: "დააჭირე სერვერის ლოგოს წესების, კანონებისა და აუდიო ბოტის გასახსნელად"
+  };
+
   // Multi-Server RP Hub configuration.
+  // Each server carries its own accent/theme colors so the Hub stays in the main site's
+  // obsidian-crimson-gold design, while entering a server switches to that server's own design.
   // To add a new GTA 5 RP server in the future:
   //   1) Put its logo in assets/<server_id>_logo.png
-  //   2) Create its bot page (e.g. server2.html)
+  //   2) Create its bot page (e.g. server2.html) with its own theme
   //   3) Add a new object to RP_SERVERS below — index.html automatically adjusts the layout!
   const RP_SERVERS = [
     {
@@ -14,7 +25,10 @@
       logo: "assets/ng_logo.png",
       href: "#ng",
       inPage: true,
+      themeId: "ng",
       accent: "#2ee6d6",
+      accent2: "#14b8a6",
+      accentGlow: "rgba(46, 230, 214, 0.34)",
       badge: "🟢 აქტიური · 96 დოკუმენტი · 12 მენიუ",
       discordName: "NG DC",
       discordUrl: "https://discord.gg/QEVPdPcdsr",
@@ -28,6 +42,8 @@
     //   logo: "assets/second_rp_logo.png",
     //   href: "second_rp.html",
     //   accent: "#f59e0b",
+    //   accent2: "#d97706",
+    //   accentGlow: "rgba(245, 158, 11, 0.34)",
     //   badge: "🟢 აქტიური",
     //   discordName: "Second RP DC",
     //   discordUrl: "https://discord.gg/...",

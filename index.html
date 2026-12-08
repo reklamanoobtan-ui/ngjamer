@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>გიორგი — NG Georgia კანონებისა და წესების აუდიო ბოტი (v2)</title>
-  <link rel="icon" type="image/png" href="assets/ng_logo.png" />
+  <title>Georgian Roleplay — აუდიო ბოტების ჰაბი · აირჩიე სერვერი</title>
+  <link id="siteFavicon" rel="icon" type="image/jpeg" href="assets/site_logo.jpg" />
   <style>
     :root {
       --bg: #070d11;
@@ -28,6 +28,17 @@
       --detail-border: rgba(251, 191, 36, 0.35);
       --radius: 16px;
       --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      /* Main Hub Site Logo Palette (Georgian Roleplay: Obsidian + Crimson + Champagne Gold) */
+      --hub-bg: #080a0e;
+      --hub-bg-2: #0d1016;
+      --hub-red: #dc2626;
+      --hub-red-bright: #ef4444;
+      --hub-red-glow: rgba(220, 38, 38, 0.34);
+      --hub-gold: #d4b87c;
+      --hub-gold-soft: rgba(212, 184, 124, 0.22);
+      --hub-gold-border: rgba(212, 184, 124, 0.42);
+      --hub-white: #f8f6f2;
+      --hub-muted: #aba8a0;
     }
 
     * { box-sizing: border-box; }
@@ -42,6 +53,14 @@
       font-family: "Sylfaen", "Noto Sans Georgian", "Segoe UI", system-ui, -apple-system, sans-serif;
       line-height: 1.55;
       min-height: 100vh;
+    }
+
+    body[data-theme="hub"] {
+      background:
+        radial-gradient(circle at 50% 12%, rgba(220, 38, 38, 0.18), transparent 46%),
+        radial-gradient(circle at 50% 60%, rgba(212, 184, 124, 0.07), transparent 52%),
+        linear-gradient(180deg, #07090d 0%, #0b0e14 100%);
+      color: var(--hub-white);
     }
 
     a { color: var(--accent); text-decoration: none; }
@@ -1293,15 +1312,16 @@
       .docs-grid { grid-template-columns: 1fr; }
     }
 
-    /* Multi-Server Hub Landing Overlay (In-page SPA so intro.mp3 plays 100% reliably on click without reload) */
+    /* Multi-Server Hub Landing Overlay — Matched to Main Site Logo (Obsidian + Georgian Crimson + Champagne Gold) */
     .hub-overlay {
       position: relative;
       min-height: 100vh;
       width: 100%;
       background:
-        radial-gradient(circle at 50% 42%, rgba(46, 230, 214, 0.16), transparent 48%),
-        radial-gradient(circle at 18% 82%, rgba(14, 165, 233, 0.08), transparent 40%),
-        linear-gradient(180deg, #03070a 0%, #061015 100%);
+        radial-gradient(circle at 50% 16%, rgba(220, 38, 38, 0.20), transparent 44%),
+        radial-gradient(circle at 50% 58%, rgba(212, 184, 124, 0.08), transparent 50%),
+        radial-gradient(circle at 14% 84%, rgba(220, 38, 38, 0.08), transparent 36%),
+        linear-gradient(180deg, #07090d 0%, #0b0e14 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1313,10 +1333,10 @@
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(46, 230, 214, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(46, 230, 214, 0.04) 1px, transparent 1px);
-      background-size: 56px 56px;
-      mask-image: radial-gradient(circle at 50% 50%, black 25%, transparent 78%);
+        linear-gradient(rgba(212, 184, 124, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212, 184, 124, 0.045) 1px, transparent 1px);
+      background-size: 58px 58px;
+      mask-image: radial-gradient(circle at 50% 44%, black 22%, transparent 78%);
       pointer-events: none;
       z-index: 0;
     }
@@ -1327,39 +1347,102 @@
       position: relative;
       z-index: 1;
       width: min(1100px, 100%);
-      padding: 32px 20px 44px;
+      padding: 28px 20px 42px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 26px;
+      gap: 22px;
+    }
+
+    .hub-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hub-brand-crest {
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(145deg, rgba(212, 184, 124, 0.85), rgba(220, 38, 38, 0.85) 55%, rgba(212, 184, 124, 0.7));
+      box-shadow:
+        0 0 38px rgba(220, 38, 38, 0.34),
+        0 0 74px rgba(212, 184, 124, 0.14),
+        0 18px 46px rgba(0, 0, 0, 0.72);
+      display: grid;
+      place-items: center;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hub-brand-crest:hover {
+      transform: scale(1.035);
+      box-shadow:
+        0 0 48px rgba(220, 38, 38, 0.48),
+        0 0 88px rgba(212, 184, 124, 0.22),
+        0 20px 52px rgba(0, 0, 0, 0.78);
+    }
+    .hub-brand-crest-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #0b0e12;
+      display: grid;
+      place-items: center;
+    }
+    .hub-brand-crest img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.06);
+      display: block;
     }
 
     .hub-eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 14px;
+      margin-top: 4px;
+      padding: 6px 15px;
       border-radius: 999px;
-      background: rgba(46, 230, 214, 0.09);
-      border: 1px solid rgba(46, 230, 214, 0.25);
-      color: var(--accent);
-      font-size: 12.5px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
+      background: rgba(220, 38, 38, 0.12);
+      border: 1px solid rgba(212, 184, 124, 0.42);
+      color: var(--hub-gold);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .hub-eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--hub-red-bright);
+      box-shadow: 0 0 10px var(--hub-red-bright);
     }
 
     .hub-head h1 {
-      margin: 12px 0 6px;
-      font-size: clamp(24px, 3.8vw, 36px);
-      line-height: 1.22;
+      margin: 4px 0 0;
+      font-size: clamp(24px, 3.6vw, 35px);
+      line-height: 1.2;
       letter-spacing: -0.01em;
+      color: var(--hub-white);
+      text-shadow: 0 2px 22px rgba(220, 38, 38, 0.22);
+    }
+
+    .hub-divider {
+      width: 140px;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(212, 184, 124, 0.55), var(--hub-red-bright), rgba(212, 184, 124, 0.55), transparent);
+      margin: 2px 0;
     }
 
     .hub-head p {
       margin: 0;
-      color: var(--muted);
-      font-size: 14.5px;
+      color: var(--hub-muted);
+      font-size: 14.2px;
     }
 
     .servers-grid {
@@ -1374,34 +1457,34 @@
     .server-card {
       position: relative;
       width: min(440px, 100%);
-      background: linear-gradient(180deg, rgba(13, 27, 35, 0.94), rgba(6, 13, 18, 0.96));
-      border: 1.5px solid rgba(46, 230, 214, 0.24);
+      background: linear-gradient(180deg, rgba(16, 18, 24, 0.94), rgba(9, 11, 15, 0.97));
+      border: 1.5px solid rgba(212, 184, 124, 0.28);
       border-radius: 26px;
-      padding: 34px 28px 28px;
+      padding: 28px 26px 26px;
       text-decoration: none;
-      color: var(--text);
+      color: var(--hub-white);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
-      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.6), 0 0 42px rgba(46, 230, 214, 0.12);
+      gap: 16px;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.65), 0 0 38px rgba(220, 38, 38, 0.08);
       transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
       cursor: pointer;
     }
     .server-card:hover {
       transform: translateY(-6px) scale(1.018);
-      border-color: var(--server-accent, rgba(46, 230, 214, 0.65));
-      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.7), 0 0 56px rgba(46, 230, 214, 0.34);
+      border-color: var(--server-accent, var(--hub-gold));
+      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.74), 0 0 56px var(--server-glow, rgba(46, 230, 214, 0.34));
       text-decoration: none;
     }
 
     .server-logo-frame {
       width: 100%;
       max-width: 300px;
-      min-height: 145px;
+      min-height: 138px;
       border-radius: 20px;
-      background: radial-gradient(circle at 50% 50%, rgba(46, 230, 214, 0.14), #03080b 75%);
-      border: 1px solid rgba(46, 230, 214, 0.22);
+      background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--server-accent, #2ee6d6) 16%, transparent), #06080c 76%);
+      border: 1px solid rgba(212, 184, 124, 0.22);
       display: grid;
       place-items: center;
       padding: 18px;
@@ -1409,22 +1492,22 @@
       transition: border-color 0.22s ease, box-shadow 0.22s ease;
     }
     .server-card:hover .server-logo-frame {
-      border-color: rgba(46, 230, 214, 0.6);
-      box-shadow: 0 0 32px rgba(46, 230, 214, 0.25);
+      border-color: var(--server-accent, var(--hub-gold));
+      box-shadow: 0 0 32px var(--server-glow, rgba(46, 230, 214, 0.28));
     }
 
     .server-logo-img {
       max-width: 100%;
-      max-height: 120px;
+      max-height: 112px;
       width: auto;
       height: auto;
       object-fit: contain;
-      filter: drop-shadow(0 0 18px rgba(46, 230, 214, 0.38));
+      filter: drop-shadow(0 0 18px var(--server-glow, rgba(46, 230, 214, 0.38)));
       transition: transform 0.22s ease, filter 0.22s ease;
     }
     .server-card:hover .server-logo-img {
       transform: scale(1.05);
-      filter: drop-shadow(0 0 26px rgba(46, 230, 214, 0.62));
+      filter: drop-shadow(0 0 26px var(--server-glow, rgba(46, 230, 214, 0.62)));
     }
 
     .server-badge {
@@ -1433,22 +1516,22 @@
       gap: 6px;
       padding: 5px 12px;
       border-radius: 999px;
-      background: rgba(52, 211, 153, 0.1);
-      border: 1px solid rgba(52, 211, 153, 0.34);
-      color: #6ee7b7;
+      background: rgba(212, 184, 124, 0.08);
+      border: 1px solid rgba(212, 184, 124, 0.32);
+      color: #ebd7aa;
       font-size: 12px;
       font-weight: 700;
     }
 
-    .server-name { margin: 0; font-size: 26px; font-weight: 800; }
-    .server-tagline { margin: 0; font-size: 13.8px; color: var(--muted); line-height: 1.48; max-width: 340px; }
+    .server-name { margin: 0; font-size: 25px; font-weight: 800; color: var(--hub-white); }
+    .server-tagline { margin: 0; font-size: 13.6px; color: var(--hub-muted); line-height: 1.48; max-width: 340px; }
 
     .server-enter-btn {
-      margin-top: 6px;
+      margin-top: 4px;
       width: 100%;
       padding: 13px 20px;
       border-radius: 14px;
-      background: linear-gradient(135deg, #2ee6d6, #14b8a6);
+      background: linear-gradient(135deg, var(--server-accent, #2ee6d6), var(--server-accent-2, #14b8a6));
       color: #031518;
       font-size: 15.5px;
       font-weight: 800;
@@ -1456,10 +1539,12 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 8px 26px rgba(46, 230, 214, 0.24);
+      box-shadow: 0 8px 26px var(--server-glow, rgba(46, 230, 214, 0.24));
+      transition: filter 0.18s ease;
     }
+    .server-card:hover .server-enter-btn { filter: brightness(1.06); }
 
-    /* Sticky Left-Edge Floating Discord Dock (mirrors Right Voice Dock on scroll) */
+    /* Sticky Left-Edge Floating Discord Dock (Hub: Crimson-Gold Site Theme · NG Server: NG Teal Theme) */
     .discord-dock {
       position: fixed;
       left: 16px;
@@ -1477,8 +1562,8 @@
       width: 82px;
       padding: 12px 8px 11px;
       border-radius: 22px;
-      background: rgba(11, 22, 29, 0.92);
-      border: 1.5px solid rgba(114, 137, 218, 0.5);
+      background: rgba(13, 15, 20, 0.94);
+      border: 1.5px solid rgba(212, 184, 124, 0.46);
       color: #ffffff;
       text-decoration: none;
       display: flex;
@@ -1488,22 +1573,24 @@
       gap: 8px;
       text-align: center;
       backdrop-filter: blur(12px);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 26px rgba(88, 101, 242, 0.24);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 26px rgba(220, 38, 38, 0.22);
       transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
     }
     .discord-dock-card:hover {
       transform: translateY(-3px) scale(1.04);
-      border-color: #8ea1ff;
-      background: rgba(18, 30, 44, 0.96);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68), 0 0 36px rgba(88, 101, 242, 0.48);
+      border-color: var(--hub-red-bright);
+      background: rgba(24, 15, 19, 0.96);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), 0 0 36px rgba(220, 38, 38, 0.44);
       text-decoration: none;
     }
     .discord-dock-card.ng-theme {
+      background: rgba(11, 22, 29, 0.92);
       border-color: rgba(46, 230, 214, 0.52);
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 26px rgba(46, 230, 214, 0.22);
     }
     .discord-dock-card.ng-theme:hover {
       border-color: var(--accent);
+      background: rgba(14, 30, 39, 0.96);
       box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68), 0 0 36px rgba(46, 230, 214, 0.45);
     }
 
@@ -1511,15 +1598,17 @@
       width: 44px;
       height: 44px;
       border-radius: 14px;
-      background: linear-gradient(135deg, #5865F2, #4752C4);
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border: 1px solid rgba(212, 184, 124, 0.55);
       display: grid;
       place-items: center;
-      box-shadow: 0 0 20px rgba(88, 101, 242, 0.45);
+      box-shadow: 0 0 20px rgba(220, 38, 38, 0.42);
       flex-shrink: 0;
       overflow: hidden;
     }
     .discord-dock-card.ng-theme .discord-dock-icon {
       background: linear-gradient(135deg, #5865F2, #14b8a6);
+      border-color: rgba(46, 230, 214, 0.45);
       box-shadow: 0 0 20px rgba(46, 230, 214, 0.35);
     }
     .discord-dock-icon img { width: 100%; height: 100%; object-fit: cover; }
@@ -1528,12 +1617,13 @@
       font-size: 11.5px;
       font-weight: 800;
       line-height: 1.2;
-      color: #eef6ff;
+      color: var(--hub-white);
       letter-spacing: 0.01em;
       word-break: break-word;
     }
+    .discord-dock-card.ng-theme .discord-dock-name { color: #eef6ff; }
 
-    .hub-footer { color: #67838e; font-size: 12.5px; margin-top: 6px; }
+    .hub-footer { color: #7a7770; font-size: 12.5px; margin-top: 2px; }
 
     .intro-pill {
       position: fixed;
@@ -1545,18 +1635,26 @@
       gap: 8px;
       padding: 9px 14px;
       border-radius: 999px;
-      background: rgba(11, 22, 29, 0.92);
-      border: 1px solid var(--border);
-      color: var(--text);
+      background: rgba(13, 15, 20, 0.92);
+      border: 1px solid rgba(212, 184, 124, 0.42);
+      color: var(--hub-white);
       font-size: 12.8px;
       font-weight: 700;
       font-family: inherit;
       cursor: pointer;
       backdrop-filter: blur(10px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
       transition: all 0.18s ease;
     }
-    .intro-pill.playing { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 24px rgba(46, 230, 214, 0.28); }
+    .intro-pill:hover {
+      border-color: var(--hub-gold);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(220, 38, 38, 0.24);
+    }
+    .intro-pill.playing {
+      border-color: var(--hub-red-bright);
+      color: #f6dfab;
+      box-shadow: 0 0 26px rgba(220, 38, 38, 0.4);
+    }
     .intro-pill.hidden { display: none; }
 
     @media (max-width: 820px) {
@@ -1585,6 +1683,10 @@
         font-size: 12.2px;
         white-space: nowrap;
       }
+      .hub-brand-crest {
+        width: 118px;
+        height: 118px;
+      }
       .hub-shell {
         padding-top: 68px;
       }
@@ -1594,15 +1696,24 @@
     }
   </style>
 </head>
-<body>
-  <!-- Multi-Server Hub Landing Screen -->
+<body data-theme="hub">
+  <!-- Multi-Server Hub Landing Screen (Matched to Main Site Logo: Georgian Roleplay) -->
   <div id="serverHubOverlay" class="hub-overlay">
     <button id="hubIntroBtn" class="intro-pill" type="button" title="მისალმების ხმა">🔊 მისალმება</button>
     <main class="hub-shell">
       <div class="hub-head">
-        <div class="hub-eyebrow">🎙️ GTA 5 RP · ქართული აუდიო ბოტების ჰაბი</div>
-        <h1>აირჩიე სერვერი</h1>
-        <p>დააჭირე სერვერის ლოგოს წესების, კანონებისა და აუდიო ბოტის გასახსნელად</p>
+        <div class="hub-brand-crest">
+          <div class="hub-brand-crest-inner">
+            <img id="hubSiteLogo" src="assets/site_logo.jpg" alt="Georgian Roleplay" />
+          </div>
+        </div>
+        <div class="hub-eyebrow" id="hubEyebrow">
+          <span class="hub-eyebrow-dot"></span>
+          <span>GEORGIAN ROLEPLAY · ქართული აუდიო ბოტების ჰაბი</span>
+        </div>
+        <h1 id="hubHeading">აირჩიე სერვერი</h1>
+        <div class="hub-divider"></div>
+        <p id="hubSubtitle">დააჭირე სერვერის ლოგოს წესების, კანონებისა და აუდიო ბოტის გასახსნელად</p>
       </div>
       <section class="servers-grid" id="serversGrid" aria-label="სერვერების სია"></section>
       <div class="hub-footer">მომავალში ამ გვერდზე დაემატება სხვა ქართული GTA 5 RP სერვერებიც.</div>
@@ -1614,7 +1725,10 @@
     <!-- Top Status Bar -->
     <header class="topbar">
       <div class="brand">
-        <button id="backToHubBtn" type="button" class="ctrl-btn" title="დაბრუნება სერვერების არჩევაზე" style="padding:7px 11px;font-weight:700;">← სერვერები</button>
+        <button id="backToHubBtn" type="button" class="ctrl-btn" title="დაბრუნება სერვერების არჩევაზე" style="padding:6px 11px;font-weight:700;display:inline-flex;align-items:center;gap:7px;">
+          <img src="assets/site_logo.jpg" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,184,124,0.65);" />
+          <span>← სერვერები</span>
+        </button>
         <img src="assets/ng_logo.png" alt="NG Georgia" style="height:40px;width:auto;border-radius:10px;border:1px solid var(--border);box-shadow:0 0 18px var(--accent-glow);object-fit:contain;background:#03080b;padding:2px 6px;" />
         <div>
           <div class="brand-title">გიორგი — NG Georgia აუდიო ბოტი (v2)</div>
@@ -3355,7 +3469,35 @@
         }
       }
 
+      const siteFavicon = document.getElementById("siteFavicon");
+      const siteBrand = window.RP_SITE_BRAND || {};
+      if (siteBrand.logo) {
+        const logoEl = document.getElementById("hubSiteLogo");
+        if (logoEl) logoEl.src = siteBrand.logo;
+      }
+      if (siteBrand.eyebrow) {
+        const eb = document.getElementById("hubEyebrow");
+        if (eb) eb.innerHTML = `<span class="hub-eyebrow-dot"></span><span>${escapeHtml(siteBrand.eyebrow)}</span>`;
+      }
+      if (siteBrand.heading) {
+        const hh = document.getElementById("hubHeading");
+        if (hh) hh.textContent = siteBrand.heading;
+      }
+      if (siteBrand.subtitle) {
+        const hs = document.getElementById("hubSubtitle");
+        if (hs) hs.textContent = siteBrand.subtitle;
+      }
+
+      function setPageFavicon(href) {
+        if (!siteFavicon || !href) return;
+        siteFavicon.type = href.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+        siteFavicon.href = href;
+      }
+
       function showNGApp(triggerIntro = false) {
+        const ngSrv = (window.RP_SERVERS || []).find((s) => s.id === "ng-georgia") || {};
+        document.body.dataset.theme = ngSrv.themeId || "ng";
+        setPageFavicon(ngSrv.logo || "assets/ng_logo.png");
         serverHubOverlay.classList.add("hidden");
         ngAppRoot.classList.remove("app-hidden");
         floatingVoiceDock.classList.remove("app-hidden");
@@ -3372,18 +3514,20 @@
       }
 
       function showHubView() {
+        document.body.dataset.theme = "hub";
+        setPageFavicon(siteBrand.logo || "assets/site_logo.jpg");
         ngAppRoot.classList.add("app-hidden");
         floatingVoiceDock.classList.add("app-hidden");
         serverHubOverlay.classList.remove("hidden");
         renderLeftDiscordDock("hub");
-        document.title = "GTA 5 RP — აუდიო ბოტების ჰაბი · აირჩიე სერვერი";
+        document.title = `${siteBrand.name || "Georgian Roleplay"} — აუდიო ბოტების ჰაბი · აირჩიე სერვერი`;
         if (window.location.hash === "#ng") {
           try { history.pushState(null, "", window.location.pathname); } catch (_) {}
         }
         window.scrollTo(0, 0);
       }
 
-      // Render Multi-Server Cards from servers_config.js
+      // Render Multi-Server Cards from servers_config.js (each server displays its own accent colors)
       for (const srv of window.RP_SERVERS || []) {
         const isInPageNG = srv.id === "ng-georgia" || srv.inPage;
         const el = document.createElement(isInPageNG ? "button" : (srv.live ? "a" : "div"));
@@ -3396,6 +3540,8 @@
           el.href = srv.href;
         }
         if (srv.accent) el.style.setProperty("--server-accent", srv.accent);
+        if (srv.accent2) el.style.setProperty("--server-accent-2", srv.accent2);
+        if (srv.accentGlow) el.style.setProperty("--server-glow", srv.accentGlow);
 
         el.innerHTML = `
           <div class="server-logo-frame">

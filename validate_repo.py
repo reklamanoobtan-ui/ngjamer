@@ -122,6 +122,7 @@ def main() -> int:
         "index.html",
         "ng.html",
         "servers_config.js",
+        "assets/site_logo.jpg",
         "assets/ng_logo.png",
         "assets/intro.mp3",
         "AGENTS.md",
