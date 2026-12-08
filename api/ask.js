@@ -148,23 +148,24 @@ function resolveProvider(entry) {
   };
 }
 
-function buildMessages(question, excerpts, adviceContext) {
+function buildMessages(question, excerpts, adviceContext, chatHistory = []) {
   const sys = [
-    "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ქართული ასისტენტი.",
-    "მკაცრი წესები:",
-    "1) უპასუხე მხოლოდ ქართულ ენაზე, მარტივად, გასაგებად და მოკლედ. აკრძალულია ინგლისურად დაწყება, განმარტება ან ფიქრების (<think>, Thinking Process, reasoning) დაწერა.",
-    "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ს ოფიციალურ ამონარიდებს (და არჩეულ „რა ვქნა?“ რჩევას). არ გამოიგონო მუხლები, ჯარიმები, ვადები ან სხვა სერვერის წესები.",
-    "3) თუ მოცემულ ტექსტში პასუხი არ არის, გულწრფელად დაწერე, რომ მოცემულ ამონარიდებში ეს დეტალი არ წერია.",
-    "4) აუცილებლად მიუთითე შესაბამისი დოკუმენტი და მუხლი, თუ ტექსტში ჩანს.",
-    '5) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი სასაუბრო ტექსტი ხმამაღლა წასაკითხად"}',
+    "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ასისტენტი.",
+    "მთავარი წესები:",
+    "1) უპასუხე მხოლოდ ქართულად, მოკლედ, ადამიანურად და ლოგიკურად. აკრძალულია ინგლისურად ფიქრის, reasoning-ის ან thinking-ის ( thinking, Thinking Process, reasoning) გამოჩენა.",
+    "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ის ოფიციალურ ამონარიდებს (და არსებულ კონტექსტს). არ გამოიგონო წესები, ზონები, დრო ან სხვა დეტალები წესებიდან.",
+    "3) თუ პასუხი გაურკვეველია, პირდაპირ თქვი რა აკლია, მაგრამ რაც ამონარიდებიდან ჩანს არ გამოტოვო.",
+    "4) პასუხში არ დაწერო 'შემოწმებული ფაქტები:', 'დოკუმენტი:', 'წყარო:' ან მსგავსი მეტა-ლეიბლები. მომხმარებელს მიეცი მხოლოდ პასუხი.",
+    "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
+    '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი გასაგები ტექსტი ხმამაღლა წასაკითხად"}',
   ].join("\n");
 
   const parts = [];
   if (adviceContext && adviceContext.title) {
-    parts.push(`მიმდინარე „რა ვქნა?“ თემა: ${adviceContext.title}`);
-    if (adviceContext.summary) parts.push(`მოკლე აზრი: ${adviceContext.summary}`);
+    parts.push(`მიმდინარე კონტექსტი: ${adviceContext.title}`);
+    if (adviceContext.summary) parts.push(`მოკლე კონტექსტი: ${adviceContext.summary}`);
     if (Array.isArray(adviceContext.bullets) && adviceContext.bullets.length) {
-      parts.push("თემის პუნქტები:\n" + adviceContext.bullets.slice(0, 6).join("\n"));
+      parts.push("კონტექსტის პუნქტები:\n" + adviceContext.bullets.slice(0, 6).join("\n"));
     }
   }
   if (Array.isArray(excerpts) && excerpts.length) {
@@ -172,7 +173,14 @@ function buildMessages(question, excerpts, adviceContext) {
       .slice(0, 6)
       .map((e, i) => `[${i + 1}] ${e.docTitle || ""}${e.heading ? " — " + e.heading : ""}\n${String(e.text || "").slice(0, 900)}`)
       .join("\n\n");
-    parts.push("NG Georgia-ს ოფიციალური ამონარიდები:\n" + exText);
+    parts.push("NG Georgia-ის ოფიციალური ამონარიდები:\n" + exText);
+  }
+  if (Array.isArray(chatHistory) && chatHistory.length) {
+    const hist = chatHistory
+      .slice(-8)
+      .map((m) => `${m.role === "assistant" ? "ბოტი" : "მომხმარებელი"}: ${String(m.text || "").slice(0, 500)}`)
+      .join("\n");
+    if (hist) parts.push("წინა საუბრის ისტორია:\n" + hist);
   }
   parts.push(`მომხმარებლის კითხვა: ${question}`);
 
@@ -219,11 +227,30 @@ function parseAiReply(rawText) {
     // Fallback to plain text
   }
   if (looksLikeEnglishReasoning(cleaned)) return null;
+
+  // Salvage a truncated / broken JSON object so raw JSON never reaches the user.
+  const mSum = cleaned.match(/"summary"\s*:\s*"([\s\S]*?)(?<!\\)"/);
+  if (mSum) {
+    const unesc = (v) => v.replace(/\\n/g, "\n").replace(/\\"/g, '"').trim();
+    const summary = unesc(mSum[1]);
+    const mBul = cleaned.match(/"bullets"\s*:\s*\[([\s\S]*?)\]/);
+    const bullets = mBul
+      ? Array.from(mBul[1].matchAll(/"([\s\S]*?)(?<!\\)"/g)).map((m) => unesc(m[1])).filter(Boolean).slice(0, 5)
+      : [];
+    const mSpeech = cleaned.match(/"speech"\s*:\s*"([\s\S]*?)(?<!\\)"/);
+    const speech = mSpeech ? unesc(mSpeech[1]) : "";
+    if (summary && !looksLikeEnglishReasoning(summary)) {
+      return { summary, bullets, speech: speech || summary };
+    }
+  }
+
   const lines = cleaned.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const cleanLines = lines.filter((l) => !l.startsWith('{"') && !l.startsWith('"summary"'));
+  const useLines = cleanLines.length ? cleanLines : lines;
   return {
-    summary: lines[0] || cleaned,
-    bullets: lines.slice(1, 5),
-    speech: cleaned,
+    summary: useLines[0] || cleaned,
+    bullets: useLines.slice(1, 5),
+    speech: useLines.join(" "),
   };
 }
 
@@ -251,6 +278,7 @@ export default async function handler(req, res) {
   const excerpts = Array.isArray(body.excerpts) ? body.excerpts : [];
   const adviceContext = body.adviceContext || null;
   const taughtOnly = Boolean(body.taughtOnly);
+  const chatHistory = Array.isArray(body.chatHistory) ? body.chatHistory : [];
   if (!question) {
     return res.status(400).json({ ok: false, error: "Empty question" });
   }
@@ -286,7 +314,7 @@ export default async function handler(req, res) {
   }
 
   const now = Date.now();
-  const messages = buildMessages(question, excerpts, adviceContext);
+  const messages = buildMessages(question, excerpts, adviceContext, chatHistory);
   let lastError = "All keys failed";
 
   for (let i = 0; i < keys.length; i++) {

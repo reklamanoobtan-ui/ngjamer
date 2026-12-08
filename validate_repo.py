@@ -213,6 +213,7 @@ def main() -> int:
         "api/_panel_ui.html",
         "admin_backend.py",
         "taught_qa.json",
+        "rp_knowledge.json",
         "netlify.toml",
         "package.json",
         "netlify/functions/tts.mjs",

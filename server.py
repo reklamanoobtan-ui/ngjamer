@@ -128,7 +128,36 @@ def _looks_like_english_reasoning(text: str) -> bool:
     return lat > 40 and ka < 10
 
 
-def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taught_only: bool = False, raw_mode: bool = False) -> dict:
+
+def _salvage_ai_text(cleaned: str) -> dict:
+    """Extract summary/bullets from partially broken JSON or plain text."""
+    text = (cleaned or "").strip()
+    # 1) Try to recover summary/bullets from a truncated JSON object.
+    m_sum = re.search(r'"summary"\s*:\s*"(.*?)(?<!\\)"', text, flags=re.S)
+    m_speech = re.search(r'"speech"\s*:\s*"(.*?)(?<!\\)"', text, flags=re.S)
+    if m_sum:
+        summary = m_sum.group(1).replace('\\n', '\n').replace('\\"', '"').strip()
+        bullets = [
+            b.replace('\\n', '\n').replace('\\"', '"').strip()
+            for b in re.findall(r'"bullets"\s*:\s*\[(.*?)\]', text, flags=re.S)[:1]
+            for b in re.findall(r'"(.*?)(?<!\\)"', text, flags=re.S)
+        ]
+        speech = (m_speech.group(1).replace('\\n', '\n').replace('\\"', '"').strip() if m_speech else "")
+        return {
+            "summary": summary,
+            "bullets": [b for b in bullets if b][:5],
+            "speech": speech or summary,
+        }
+    # 2) Plain text fallback.
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    # Drop obvious JSON noise lines.
+    lines = [l for l in lines if not l.startswith('{"') and not l.startswith('"summary"')]
+    if not lines:
+        lines = [text]
+    return {"summary": lines[0], "bullets": lines[1:5], "speech": " ".join(lines[:6])}
+
+
+def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taught_only: bool = False, raw_mode: bool = False, chat_history: list | None = None) -> dict:
     ctx_id = (advice_context or {}).get("id") or "global"
     if not raw_mode:
         taught = admin_backend.match_taught_qa(ctx_id, question)
@@ -148,7 +177,8 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
             return {"ok": False, "taught": False}
 
     ckey = f"{ctx_id}::{_norm_question(question)}"
-    if not raw_mode:
+    has_chat_history = isinstance(chat_history, list) and len(chat_history) > 0
+    if not raw_mode and not has_chat_history:
         with _ai_lock:
             if ckey in _ai_cache:
                 _ai_cache.move_to_end(ckey)
@@ -167,27 +197,35 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
         ]
     else:
         sys_prompt = "\n".join([
-            "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ქართული ასისტენტი.",
-            "მკაცრი წესები:",
-            "1) უპასუხე მხოლოდ ქართულ ენაზე, მარტივად, გასაგებად და მოკლედ. აკრძალულია ინგლისურად დაწყება, განმარტება ან ფიქრების (<think>, Thinking Process, reasoning) დაწერა.",
-            "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ს ოფიციალურ ამონარიდებს (და არჩეულ „რა ვქნა?“ რჩევას). არ გამოიგონო მუხლები, ჯარიმები, ვადები ან სხვა სერვერის წესები.",
-            "3) თუ მოცემულ ტექსტში პასუხი არ არის, გულწრფელად დაწერე, რომ მოცემულ ამონარიდებში ეს დეტალი არ წერია.",
-            "4) აუცილებლად მიუთითე შესაბამისი დოკუმენტი და მუხლი, თუ ტექსტში ჩანს.",
-            '5) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი სასაუბრო ტექსტი ხმამაღლა წასაკითხად"}',
+            "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ასისტენტი.",
+            "მთავარი წესები:",
+            "1) უპასუხე მხოლოდ ქართულად, მოკლედ, ადამიანურად და ლოგიკურად. აკრძალულია ინგლისურად ფიქრის, reasoning-ის ან thinking-ის ( thinking, Thinking Process, reasoning) გამოჩენა.",
+            "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ის ოფიციალურ ამონარიდებს (და არსებულ კონტექსტს). არ გამოიგონო წესები, ზონები, დრო ან სხვა დეტალები წესებიდან.",
+            "3) თუ პასუხი გაურკვეველია, პირდაპირ თქვი რა აკლია, მაგრამ რაც ამონარიდებიდან ჩანს არ გამოტოვო.",
+            "4) პასუხში არ დაწერო 'შემოწმებული ფაქტები:', 'დოკუმენტი:', 'წყარო:' ან მსგავსი მეტა-ლეიბლები. მომხმარებელს მიეცი მხოლოდ პასუხი.",
+            "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
+            '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი გასაგები ტექსტი ხმამაღლა წასაკითხად"}',
         ])
         parts = []
         if advice_context and advice_context.get("title"):
-            parts.append(f"მიმდინარე „რა ვქნა?“ თემა: {advice_context['title']}")
+            parts.append(f"მიმდინარე კონტექსტი: {advice_context['title']}")
             if advice_context.get("summary"):
-                parts.append(f"მოკლე აზრი: {advice_context['summary']}")
+                parts.append(f"მოკლე კონტექსტი: {advice_context['summary']}")
             if advice_context.get("bullets"):
-                parts.append("თემის პუნქტები:\n" + "\n".join(str(b) for b in advice_context["bullets"][:6]))
+                parts.append("კონტექსტის პუნქტები:\n" + "\n".join(str(b) for b in advice_context["bullets"][:6]))
         if excerpts:
             ex_text = "\n\n".join(
                 f"[{i+1}] {e.get('docTitle','')}{' — ' + e['heading'] if e.get('heading') else ''}\n{str(e.get('text',''))[:900]}"
                 for i, e in enumerate(excerpts[:6])
             )
-            parts.append("NG Georgia-ს ოფიციალური ამონარიდები:\n" + ex_text)
+            parts.append("NG Georgia-ის ოფიციალური ამონარიდები:\n" + ex_text)
+        if isinstance(chat_history, list) and chat_history:
+            hist = "\n".join(
+                f"{'ბოტი' if (m.get('role') == 'assistant') else 'მომხმარებელი'}: {str(m.get('text',''))[:500]}"
+                for m in chat_history[-8:]
+            )
+            if hist:
+                parts.append("წინა საუბრის ისტორია:\n" + hist)
         parts.append(f"მომხმარებლის კითხვა: {question}")
         messages = [{"role": "system", "content": sys_prompt}, {"role": "user", "content": "\n\n".join(parts)}]
 
@@ -241,8 +279,7 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                 if _looks_like_english_reasoning(cleaned):
                     last_err = f"Key #{idx+1} rejected non-Georgian output"
                     continue
-                lines = [l.strip() for l in cleaned.splitlines() if l.strip()]
-                parsed = {"summary": lines[0] if lines else cleaned, "bullets": lines[1:5], "speech": cleaned}
+                parsed = _salvage_ai_text(cleaned)
 
             res = {**parsed, "provider": prov, "model": model, "keyIndex": idx + 1, "ts": int(now * 1000)}
             with _ai_lock:
@@ -427,6 +464,7 @@ class LawAssistantHandler(SimpleHTTPRequestHandler):
                 data.get("excerpts") or [],
                 data.get("adviceContext"),
                 taught_only=bool(data.get("taughtOnly")),
+                chat_history=data.get("chatHistory") or [],
             )
             self._send_json(HTTPStatus.OK, result)
             return

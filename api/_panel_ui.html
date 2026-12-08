@@ -260,6 +260,11 @@
     .alert-err { background: var(--crimson-soft); border-color: rgba(239,68,68,0.4); color: #fecaca; }
     .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; }
     .hidden { display: none !important; }
+
+    .ip-mask {
+      cursor: pointer;
+      user-select: none;
+    }
   </style>
 </head>
 <body>
@@ -286,7 +291,7 @@
       <div class="brand">
         <span>🛡️ NG Georgia Admin</span>
         <span id="hdrUser" class="pill pill-green">unoobi</span>
-        <span id="hdrIp" class="pill pill-cyan">IP</span>
+        <span id="hdrIp" class="pill pill-cyan ip-mask" title="დააკლიკე IP-ის საჩვენებლად">🛡️ IP დამალულია (დააკლიკე)</span>
         <span id="hdrStorage" class="pill">...</span>
       </div>
       <div class="top-actions">
@@ -621,17 +626,39 @@
           $("loginError").textContent = data.error || "IP მისამართი არ არის დაშვებული.";
           return;
         }
-        $("ipBanner").textContent = `🛡️ IP შემოწმება გავლილია: ${data.ip || "?"}`;
+        $("ipBanner").textContent = `🛡️ IP შემოწმება გავლილია (დააკლიკე IP-ის ველზე საჩვენებლად)`;
         if (data.authenticated) {
           showApp(data);
         }
+      }
+
+      function setIpMasked(el, ipText) {
+        if (!el) return;
+        const realIp = ipText || "?";
+        el.dataset.ip = realIp;
+        el.classList.add("ip-mask");
+        el.classList.remove("revealed");
+        const render = () => {
+          const revealed = el.classList.contains("revealed");
+          el.textContent = revealed
+            ? "\u{1F6E1}\uFE0F " + realIp
+            : "\u{1F6E1}\uFE0F IP \u10D3\u10D0\u10DB\u10D0\u10DA\u10E3\u10DA\u10D8\u10D0 (\u10D3\u10D0\u10D0\u10D9\u10DA\u10D8\u10D9\u10D4)";
+          el.title = revealed
+            ? "\u10D3\u10D0\u10D0\u10D9\u10DA\u10D8\u10D9\u10D4 IP-\u10D8\u10E1 \u10D3\u10D0\u10E1\u10D0\u10DB\u10D0\u10DA\u10D0\u10D3"
+            : "\u10D3\u10D0\u10D0\u10D9\u10DA\u10D8\u10D9\u10D4 IP-\u10D8\u10E1 \u10E1\u10D0\u10E9\u10D5\u10D4\u10DC\u10D4\u10D1\u10DA\u10D0\u10D3";
+        };
+        el.onclick = () => {
+          el.classList.toggle("revealed");
+          render();
+        };
+        render();
       }
 
       function showApp(me) {
         $("loginView").classList.add("hidden");
         $("appView").classList.remove("hidden");
         $("hdrUser").textContent = `👤 ${me.user || "unoobi"}`;
-        $("hdrIp").textContent = `🛡️ ${me.ip || "?"}`;
+        setIpMasked($("hdrIp"), me.ip || "?");
         loadAllData();
       }
 

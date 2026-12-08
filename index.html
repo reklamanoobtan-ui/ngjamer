@@ -2028,7 +2028,7 @@
       </div>
 
       <div class="advice-followup-box" id="adviceFollowupBox">
-        <div class="followup-label">💬 ჩაკითხვა ამ სიტუაციაზე („რა ვქნა?“)</div>
+        <div class="followup-label">💬 გააგრძელე ჩათი / დაუსვი დამატებითი კითხვა</div>
         <div class="followup-thread" id="followupThread"></div>
         <form class="followup-form" id="followupForm">
           <input
@@ -2755,7 +2755,8 @@
       const followupThread = document.getElementById("followupThread");
       const followupForm = document.getElementById("followupForm");
       const followupInput = document.getElementById("followupInput");
-      let activeAdviceContext = null;
+      let activeAdviceContext = null; // current chat context for follow-up Q&A
+      let lastUserQuestion = "";
       const detailsToggleRow = document.getElementById("detailsToggleRow");
       const toggleDetailsBtn = document.getElementById("toggleDetailsBtn");
       const detailsDrawer = document.getElementById("detailsDrawer");
@@ -2819,29 +2820,42 @@
         }
       }
 
-      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook }) {
+      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question }) {
         answerPanel.classList.add("visible");
         answerTitle.textContent = title;
         intentBadgeWrap.innerHTML = intentLabel
-          ? `<div class="intent-badge">🧠 გაგებული აზრი: ${escapeHtml(intentLabel)}</div>`
+          ? `<div class="intent-badge">🧠 ნაპოვნი თემა: ${escapeHtml(intentLabel)}</div>`
           : "";
 
-        answerSimpleSummary.textContent = summary || "";
+        const cleanSummary = sanitizeAnswerDisplay(summary || "");
+        const cleanBullets = normalizeAnswerBullets(bullets || []);
+        answerSimpleSummary.textContent = cleanSummary;
         answerSimpleBullets.innerHTML = "";
-        for (const b of bullets || []) {
+        for (const b of cleanBullets) {
           const li = document.createElement("li");
           li.textContent = b;
           answerSimpleBullets.appendChild(li);
         }
-        answerSimpleBullets.style.display = (bullets && bullets.length) ? "grid" : "none";
+        answerSimpleBullets.style.display = cleanBullets.length ? "grid" : "none";
 
-        activeAdviceContext = advicePlaybook || null;
+        const seedQuestion = String(question || lastUserQuestion || "").trim();
+        activeAdviceContext = advicePlaybook ? { ...advicePlaybook, chatHistory: [] } : {
+          id: "general_chat",
+          title: title || "ზოგადი კითხვა",
+          summary: cleanSummary,
+          bullets: cleanBullets,
+          boostDocs: (matches || []).slice(0, 3).map((m) => m.docTitle).filter(Boolean),
+          chatHistory: []
+        };
+        if (seedQuestion) {
+          activeAdviceContext.chatHistory.push({ role: "user", text: seedQuestion });
+          activeAdviceContext.chatHistory.push({ role: "assistant", text: cleanSummary });
+        }
         if (adviceFollowupBox) {
-          adviceFollowupBox.classList.toggle("visible", Boolean(activeAdviceContext));
+          adviceFollowupBox.classList.add("visible");
           if (followupThread) followupThread.innerHTML = "";
           if (followupInput) followupInput.value = "";
         }
-
         currentPrimaryDocId = primaryDocId || (matches && matches[0] ? matches[0].docId : null);
         if (currentPrimaryDocId) {
           openTopDocSimpleBtn.style.display = "inline-flex";
@@ -3108,6 +3122,7 @@
 
       async function handleQuestion(query) {
         const q = (query || "").trim();
+        lastUserQuestion = q;
         if (!q) return;
         const seq = ++activeSearchSeq;
 
@@ -3350,6 +3365,30 @@
           .trim();
       }
 
+      function sanitizeAnswerDisplay(str) {
+        let s = sanitizeAiText(str);
+        if (!s) return "";
+        // If the model leaked raw JSON, show only its summary text.
+        if (s.trim().startsWith("{") && s.includes('"summary"')) {
+          const m = s.match(/"summary"\s*:\s*"([\s\S]*?)(?<!\\)"/);
+          if (m && m[1]) {
+            s = m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"').trim();
+          }
+        }
+        s = s
+          .replace(/^\s*(შემოწმებული ფაქტები|დოკუმენტი|წყარო)\s*:\s*/gim, "")
+          .replace(/\n\s*(შემოწმებული ფაქტები|დოკუმენტი|წყარო)\s*:\s*/gim, "\n")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+        return s;
+      }
+
+      function normalizeAnswerBullets(bullets) {
+        return (bullets || [])
+          .map((b) => sanitizeAnswerDisplay(b))
+          .filter((b) => b && !looksLikeAiReasoning(b));
+      }
+
       function looksLikeAiReasoning(str) {
         const s = String(str || "").trim();
         if (!s) return true;
@@ -3359,9 +3398,10 @@
         return lat > 40 && ka < 10;
       }
 
-      async function askGroundedAI(question, matches, adviceContext, taughtOnly = false) {
+      async function askGroundedAI(question, matches, adviceContext, taughtOnly = false, chatHistory = []) {
         const ctxId = (adviceContext && adviceContext.id) ? adviceContext.id : "global";
-        if (!taughtOnly) {
+        const hasChatHistory = Array.isArray(chatHistory) && chatHistory.length > 0;
+        if (!taughtOnly && !hasChatHistory) {
           const cached = findCachedAiAnswer(ctxId, question);
           if (cached && !looksLikeAiReasoning(cached.summary)) {
             return {
@@ -3389,6 +3429,7 @@
               question,
               excerpts,
               taughtOnly,
+              chatHistory: Array.isArray(chatHistory) ? chatHistory.slice(-8).map((m) => ({ role: m.role, text: String(m.text || "").slice(0, 500) })) : [],
               adviceContext: adviceContext ? {
                 id: adviceContext.id,
                 title: adviceContext.title,
@@ -3427,6 +3468,8 @@
         if (!q || !activeAdviceContext || !followupThread) return;
 
         const pb = activeAdviceContext;
+        if (!Array.isArray(pb.chatHistory)) pb.chatHistory = [];
+
         const qToks = engine.tokenize ? engine.tokenize(q) : q.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
         const pbMatches = (pb.bullets || []).filter((b) => {
           const low = b.toLowerCase();
@@ -3435,78 +3478,72 @@
 
         let res = engine.search(q, { docHints: pb.boostDocs || [], skipAdvice: true });
         if (!res.results.length) {
-          res = engine.search(`${q} ${pb.title}`, { docHints: pb.boostDocs || [], skipAdvice: true });
+          res = engine.search(`${q} ${pb.title || ""}`, { docHints: pb.boostDocs || [], skipAdvice: true });
         }
 
         const turn = document.createElement("div");
         turn.className = "followup-turn";
-        turn.innerHTML = `<div class="followup-q">❓ ${escapeHtml(q)}</div><div class="followup-a">⏳ ვამოწმებ NG Georgia-ს ბაზაში...</div>`;
+        turn.innerHTML = `<div class="followup-q">❓ ${escapeHtml(q)}</div><div class="followup-a">⏳ ვფიქრობ...</div>`;
         followupThread.appendChild(turn);
         turn.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
-        const ai = await askGroundedAI(q, res.results, pb);
+        const historyText = pb.chatHistory.slice(-6).map((m) => `${m.role === "user" ? "მომხმარებელი" : "ბოტი"}: ${m.text}`).join("\n");
+        const pbForAi = {
+          ...pb,
+          summary: [pb.summary, historyText ? "წინა საუბრის კონტექსტი:\n" + historyText : ""].filter(Boolean).join("\n\n")
+        };
+        const ai = await askGroundedAI(q, res.results, pbForAi, false, pb.chatHistory.slice(-8));
 
         let replySummary = "";
         let replyBullets = [];
         let replySpeech = "";
-        let sourceText = "";
         let badgeNote = "";
 
         if (ai && ai.ok) {
-          replySummary = ai.summary;
-          replyBullets = ai.bullets || [];
-          replySpeech = ai.speech || ai.summary;
-          badgeNote = ai.taught
-            ? "🎓 ნასწავლი პასუხი"
-            : (ai.cached ? "⚡ შენახული კეშიდან" : "🤖 AI · NG ბაზა");
+          replySummary = sanitizeAnswerDisplay(ai.summary);
+          replyBullets = normalizeAnswerBullets(ai.bullets || []);
+          replySpeech = sanitizeAnswerDisplay(ai.speech || ai.summary) || replySummary;
+          badgeNote = ai.taught ? "🎓 ნასწავლი პასუხი" : "🤖 პასუხი";
         } else if (pbMatches.length && res.results.length) {
-          replySummary = pbMatches[0];
-          replyBullets = (res.simpleBullets || []).slice(0, 2);
-          replySpeech = `${pbMatches[0]} ${(replyBullets[0] || "")}`.trim();
+          replySummary = sanitizeAnswerDisplay(pbMatches[0]);
+          replyBullets = normalizeAnswerBullets((res.simpleBullets || []).slice(0, 2));
+          replySpeech = `${replySummary} ${(replyBullets[0] || "")}`.trim();
         } else if (res.results.length) {
-          replySummary = res.simpleSummary || "ბაზაში ნაპოვნი შესაბამისი წესი:";
-          replyBullets = (res.simpleBullets || []).slice(0, 3);
-          replySpeech = res.simpleSpeech || replySummary;
+          replySummary = sanitizeAnswerDisplay(res.simpleSummary || "ბაზაში ნაპოვნი შესაბამისი ნაწილი:");
+          replyBullets = normalizeAnswerBullets((res.simpleBullets || []).slice(0, 3));
+          replySpeech = sanitizeAnswerDisplay(res.simpleSpeech || replySummary);
         } else if (pbMatches.length) {
-          replySummary = pbMatches[0];
-          replyBullets = pbMatches.slice(1, 3);
-          replySpeech = pbMatches[0];
+          replySummary = sanitizeAnswerDisplay(pbMatches[0]);
+          replyBullets = normalizeAnswerBullets(pbMatches.slice(1, 3));
+          replySpeech = replySummary;
         } else {
-          replySummary = "ამ დამატებით კითხვაზე ზუსტი პასუხი ამ თემის დოკუმენტებში ვერ მოიძებნა. სცადე უფრო კონკრეტული სიტყვები (მაგ: მუხლი, ვადა, ჯარიმა, ორდერი).";
+          replySummary = "ამ კითხვაზე ზუსტი პასუხი ვერ ვიპოვე ამ კონტექსტში. სცადე უფრო კონკრეტულად მკითხო.";
           replySpeech = replySummary;
         }
 
-        if (res.results && res.results.length) {
-          const top = res.results[0];
-          sourceText = `📜 წყარო: ${top.docTitle}${top.heading ? " — " + top.heading : ""}`;
-          renderMatches(res.results, res.tokens || []);
-          lastSpokenText = replySpeech;
-        }
+        pb.chatHistory.push({ role: "user", text: q });
+        pb.chatHistory.push({ role: "assistant", text: replySummary });
+        if (pb.chatHistory.length > 12) pb.chatHistory = pb.chatHistory.slice(-12);
+
+        if (res.results && res.results.length) renderMatches(res.results, res.tokens || []);
+        lastSpokenText = replySpeech;
 
         const bulletsHtml = replyBullets.length
           ? `<ul class="followup-a-bullets">${replyBullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
           : "";
-        const metaLeft = [badgeNote, sourceText].filter(Boolean).join(" · ");
         turn.innerHTML = `
-          <div class="followup-q">❓ ${escapeHtml(q)}</div>
+          <div class="followup-q">? ${escapeHtml(q)}</div>
           <div class="followup-a">${escapeHtml(replySummary)}</div>
           ${bulletsHtml}
           <div class="followup-meta">
-            <span>${escapeHtml(metaLeft)}</span>
-            <button type="button" class="ctrl-btn" style="padding:4px 10px;font-size:12px;">🔊 მოისმინე</button>
+            <button type="button" class="ctrl-btn" style="padding:4px 10px;font-size:12px;">🔊 მოსმენა</button>
           </div>
         `;
         const speakBtn = turn.querySelector("button");
-        if (speakBtn) {
-          speakBtn.addEventListener("click", () => {
-            lastSpokenText = replySpeech;
-            speakText(replySpeech);
-          });
-        }
+        if (speakBtn) speakBtn.addEventListener("click", () => { lastSpokenText = replySpeech; speakText(replySpeech); });
         turn.scrollIntoView({ behavior: "smooth", block: "nearest" });
         if (autoSpeak && replySpeech) speakText(replySpeech);
       }
-
       if (followupForm) {
         followupForm.addEventListener("submit", (e) => {
           e.preventDefault();
