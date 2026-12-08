@@ -110,7 +110,7 @@ def main() -> int:
         )
 
     # 5. Python syntax check
-    for pyf in ("server.py", "rebuild_db.py", "validate_repo.py", "check_advice_facts.py"):
+    for pyf in ("server.py", "admin_backend.py", "rebuild_db.py", "validate_repo.py", "check_advice_facts.py"):
         try:
             py_compile.compile(str(BASE / pyf), doraise=True)
             print(f"[OK] {pyf} syntax valid")
@@ -208,6 +208,11 @@ def main() -> int:
         "vercel.json",
         "api/tts.js",
         "api/health.js",
+        "api/ask.js",
+        "api/admin.js",
+        "api/_panel_ui.html",
+        "admin_backend.py",
+        "taught_qa.json",
         "netlify.toml",
         "package.json",
         "netlify/functions/tts.mjs",

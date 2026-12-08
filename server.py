@@ -15,6 +15,8 @@ import urllib.request
 
 import edge_tts
 
+import admin_backend
+
 ROOT_DIR = Path(__file__).resolve().parent
 
 
@@ -110,43 +112,85 @@ def _resolve_provider(entry: str) -> tuple[str, str, str, str]:
     )
 
 
-def _ask_ai(question: str, excerpts: list, advice_context: dict | None) -> dict:
+def _strip_thinking(text: str) -> str:
+    s = re.sub(r"<think>[\s\S]*?</think>", "", str(text or ""), flags=re.I)
+    return re.sub(r"</?think>", "", s, flags=re.I).strip()
+
+
+def _looks_like_english_reasoning(text: str) -> bool:
+    s = (text or "").strip()
+    if not s:
+        return True
+    if re.match(r"^(Thinking Process:|The user is asking|Let's check|Step \d+:)", s, flags=re.I):
+        return True
+    ka = len(re.findall(r"[\u10A0-\u10FF]", s))
+    lat = len(re.findall(r"[A-Za-z]", s))
+    return lat > 40 and ka < 10
+
+
+def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taught_only: bool = False, raw_mode: bool = False) -> dict:
     ctx_id = (advice_context or {}).get("id") or "global"
+    if not raw_mode:
+        taught = admin_backend.match_taught_qa(ctx_id, question)
+        if taught:
+            return {
+                "ok": True,
+                "summary": taught.get("summary", ""),
+                "bullets": taught.get("bullets") or [],
+                "speech": taught.get("speech") or taught.get("summary", ""),
+                "docTitle": taught.get("docTitle", ""),
+                "taught": True,
+                "cached": True,
+                "provider": "admin-taught",
+                "model": "taught_qa",
+            }
+        if taught_only:
+            return {"ok": False, "taught": False}
+
     ckey = f"{ctx_id}::{_norm_question(question)}"
-    with _ai_lock:
-        if ckey in _ai_cache:
-            _ai_cache.move_to_end(ckey)
-            return {"ok": True, **_ai_cache[ckey], "cached": True}
+    if not raw_mode:
+        with _ai_lock:
+            if ckey in _ai_cache:
+                _ai_cache.move_to_end(ckey)
+                cached_val = dict(_ai_cache[ckey])
+                if not _looks_like_english_reasoning(cached_val.get("summary", "")):
+                    return {"ok": True, **cached_val, "cached": True}
 
     keys = _get_api_keys()
     if not keys:
         return {"ok": False, "fallback": True, "error": "AI_API_KEYS not configured"}
 
-    sys_prompt = "\n".join([
-        "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ქართული ასისტენტი.",
-        "მკაცრი წესები:",
-        "1) უპასუხე მხოლოდ ქართულ ენაზე, მარტივად, გასაგებად და მოკლედ.",
-        "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ს ოფიციალურ ამონარიდებს (და არჩეულ „რა ვქნა?“ რჩევას). არ გამოიგონო მუხლები, ჯარიმები, ვადები ან სხვა სერვერის წესები.",
-        "3) თუ მოცემულ ტექსტში პასუხი არ არის, გულწრფელად დაწერე, რომ მოცემულ ამონარიდებში ეს დეტალი არ წერია.",
-        "4) აუცილებლად მიუთითე შესაბამისი დოკუმენტი და მუხლი, თუ ტექსტში ჩანს.",
-        '5) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი სასაუბრო ტექსტი ხმამაღლა წასაკითხად"}',
-    ])
-    parts = []
-    if advice_context and advice_context.get("title"):
-        parts.append(f"მიმდინარე „რა ვქნა?“ თემა: {advice_context['title']}")
-        if advice_context.get("summary"):
-            parts.append(f"მოკლე აზრი: {advice_context['summary']}")
-        if advice_context.get("bullets"):
-            parts.append("თემის პუნქტები:\n" + "\n".join(str(b) for b in advice_context["bullets"][:6]))
-    if excerpts:
-        ex_text = "\n\n".join(
-            f"[{i+1}] {e.get('docTitle','')}{' — ' + e['heading'] if e.get('heading') else ''}\n{str(e.get('text',''))[:900]}"
-            for i, e in enumerate(excerpts[:6])
-        )
-        parts.append("NG Georgia-ს ოფიციალური ამონარიდები:\n" + ex_text)
-    parts.append(f"მომხმარებლის კითხვა: {question}")
+    if raw_mode:
+        messages = [
+            {"role": "system", "content": "უპასუხე მხოლოდ ქართულად სუფთა JSON-ით. აკრძალულია ფიქრები (<think>) და ინგლისური ტექსტი."},
+            {"role": "user", "content": question},
+        ]
+    else:
+        sys_prompt = "\n".join([
+            "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ქართული ასისტენტი.",
+            "მკაცრი წესები:",
+            "1) უპასუხე მხოლოდ ქართულ ენაზე, მარტივად, გასაგებად და მოკლედ. აკრძალულია ინგლისურად დაწყება, განმარტება ან ფიქრების (<think>, Thinking Process, reasoning) დაწერა.",
+            "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ს ოფიციალურ ამონარიდებს (და არჩეულ „რა ვქნა?“ რჩევას). არ გამოიგონო მუხლები, ჯარიმები, ვადები ან სხვა სერვერის წესები.",
+            "3) თუ მოცემულ ტექსტში პასუხი არ არის, გულწრფელად დაწერე, რომ მოცემულ ამონარიდებში ეს დეტალი არ წერია.",
+            "4) აუცილებლად მიუთითე შესაბამისი დოკუმენტი და მუხლი, თუ ტექსტში ჩანს.",
+            '5) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი სასაუბრო ტექსტი ხმამაღლა წასაკითხად"}',
+        ])
+        parts = []
+        if advice_context and advice_context.get("title"):
+            parts.append(f"მიმდინარე „რა ვქნა?“ თემა: {advice_context['title']}")
+            if advice_context.get("summary"):
+                parts.append(f"მოკლე აზრი: {advice_context['summary']}")
+            if advice_context.get("bullets"):
+                parts.append("თემის პუნქტები:\n" + "\n".join(str(b) for b in advice_context["bullets"][:6]))
+        if excerpts:
+            ex_text = "\n\n".join(
+                f"[{i+1}] {e.get('docTitle','')}{' — ' + e['heading'] if e.get('heading') else ''}\n{str(e.get('text',''))[:900]}"
+                for i, e in enumerate(excerpts[:6])
+            )
+            parts.append("NG Georgia-ს ოფიციალური ამონარიდები:\n" + ex_text)
+        parts.append(f"მომხმარებლის კითხვა: {question}")
+        messages = [{"role": "system", "content": sys_prompt}, {"role": "user", "content": "\n\n".join(parts)}]
 
-    messages = [{"role": "system", "content": sys_prompt}, {"role": "user", "content": "\n\n".join(parts)}]
     now = time.time()
     last_err = "All keys failed"
 
@@ -154,7 +198,10 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None) -> dict:
         prov, url, model, key = _resolve_provider(entry)
         if _dead_keys.get(key, 0) > now:
             continue
-        payload = json.dumps({"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 2000}).encode("utf-8")
+        body_obj = {"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 1400}
+        if prov != "deepseek":
+            body_obj["chat_template_kwargs"] = {"enable_thinking": False}
+        payload = json.dumps(body_obj).encode("utf-8")
         req = urllib.request.Request(
             url,
             data=payload,
@@ -164,19 +211,36 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None) -> dict:
             with urllib.request.urlopen(req, timeout=22) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             msg = ((data.get("choices") or [{}])[0]).get("message") or {}
-            raw = (msg.get("content") or msg.get("reasoning_content") or "").strip()
+            raw = _strip_thinking(msg.get("content") or "")
             if not raw:
                 last_err = f"Key #{idx+1} empty response"
                 continue
             cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.I).strip()
+            s_idx = cleaned.find("{")
+            e_idx = cleaned.rfind("}")
+            json_cand = cleaned[s_idx : e_idx + 1] if (s_idx != -1 and e_idx > s_idx) else cleaned
+            if raw_mode:
+                try:
+                    draft_obj = json.loads(json_cand)
+                    return {"ok": True, "draft": draft_obj, "model": model}
+                except Exception as exc:
+                    last_err = f"Key #{idx+1} invalid draft JSON: {exc}"
+                    continue
             try:
-                obj = json.loads(cleaned)
+                obj = json.loads(json_cand)
+                summary = _strip_thinking(obj.get("summary", "")) or cleaned
+                if _looks_like_english_reasoning(summary):
+                    last_err = f"Key #{idx+1} rejected non-Georgian reasoning"
+                    continue
                 parsed = {
-                    "summary": str(obj.get("summary", "")).strip() or cleaned,
-                    "bullets": [str(b).strip() for b in (obj.get("bullets") or []) if str(b).strip()][:5],
-                    "speech": str(obj.get("speech", "")).strip() or str(obj.get("summary", "")).strip() or cleaned,
+                    "summary": summary,
+                    "bullets": [_strip_thinking(b) for b in (obj.get("bullets") or []) if _strip_thinking(b) and not _looks_like_english_reasoning(_strip_thinking(b))][:5],
+                    "speech": _strip_thinking(obj.get("speech", "")) or summary,
                 }
             except Exception:
+                if _looks_like_english_reasoning(cleaned):
+                    last_err = f"Key #{idx+1} rejected non-Georgian output"
+                    continue
                 lines = [l.strip() for l in cleaned.splitlines() if l.strip()]
                 parsed = {"summary": lines[0] if lines else cleaned, "bullets": lines[1:5], "speech": cleaned}
 
@@ -292,6 +356,22 @@ class LawAssistantHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/paneloba.html":
+            admin_backend.handle_panel_page(self)
+            return
+
+        if parsed.path == "/api/admin":
+            admin_backend.handle_admin_api(
+                self, "GET", parsed, {},
+                ai_keys_fn=_get_api_keys, ai_direct_fn=_ask_ai,
+                ai_cache=_ai_cache, ai_lock=_ai_lock, save_cache_fn=_save_ai_cache,
+            )
+            return
+
+        if parsed.path.startswith("/api/_"):
+            self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Forbidden"})
+            return
+
         if parsed.path == "/api/health":
             self._send_json(
                 HTTPStatus.OK,
@@ -318,15 +398,23 @@ class LawAssistantHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        if parsed.path not in ("/api/tts", "/api/ask"):
+        if parsed.path not in ("/api/tts", "/api/ask", "/api/admin"):
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(min(length, 131072))
-            data = json.loads(raw.decode("utf-8"))
+            raw = self.rfile.read(min(length, 2097152))
+            data = json.loads(raw.decode("utf-8")) if raw else {}
         except Exception:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON"})
+            return
+
+        if parsed.path == "/api/admin":
+            admin_backend.handle_admin_api(
+                self, "POST", parsed, data,
+                ai_keys_fn=_get_api_keys, ai_direct_fn=_ask_ai,
+                ai_cache=_ai_cache, ai_lock=_ai_lock, save_cache_fn=_save_ai_cache,
+            )
             return
 
         if parsed.path == "/api/ask":
@@ -334,7 +422,12 @@ class LawAssistantHandler(SimpleHTTPRequestHandler):
             if not q:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Empty question"})
                 return
-            result = _ask_ai(q, data.get("excerpts") or [], data.get("adviceContext"))
+            result = _ask_ai(
+                q,
+                data.get("excerpts") or [],
+                data.get("adviceContext"),
+                taught_only=bool(data.get("taughtOnly")),
+            )
             self._send_json(HTTPStatus.OK, result)
             return
 

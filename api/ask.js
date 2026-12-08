@@ -1,9 +1,70 @@
 // Vercel Serverless Function: /api/ask
-// Grounded NG Georgia Q&A with multi-key rotation & in-memory LRU cache.
+// Grounded NG Georgia Q&A with taught Q&A priority, multi-key rotation & in-memory LRU cache.
+
+import fs from "node:fs";
+import path from "node:path";
 
 const MAX_CACHE = 500;
 const answerCache = new Map(); // cacheKey -> { summary, bullets, speech, model, ts }
 const deadKeys = new Map(); // key -> { reason, until }
+
+function loadTaughtQa() {
+  const candidates = [
+    new URL("../taught_qa.json", import.meta.url),
+    path.join(process.cwd(), "taught_qa.json"),
+  ];
+  for (const p of candidates) {
+    try {
+      const raw = fs.readFileSync(p, "utf8");
+      const data = JSON.parse(raw);
+      if (data && Array.isArray(data.items)) return data.items;
+    } catch {
+      // Try next path
+    }
+  }
+  return [];
+}
+
+function tokenizeQa(text) {
+  return normalizeQuestion(text)
+    .split(" ")
+    .filter((t) => t.length >= 3);
+}
+
+function matchTaughtQa(ctxId, question) {
+  const items = loadTaughtQa();
+  if (!items.length) return null;
+  const normQ = normalizeQuestion(question);
+  if (!normQ) return null;
+
+  for (const it of items) {
+    if (it.ctxId && it.ctxId !== "global" && it.ctxId !== ctxId) continue;
+    if (normalizeQuestion(it.question) === normQ) return it;
+    if (Array.isArray(it.aliases)) {
+      for (const al of it.aliases) {
+        if (normalizeQuestion(al) === normQ) return it;
+      }
+    }
+  }
+
+  const qToks = new Set(tokenizeQa(normQ));
+  if (qToks.size < 2) return null;
+  let best = null;
+  let bestScore = 0;
+  for (const it of items) {
+    if (it.ctxId && it.ctxId !== "global" && it.ctxId !== ctxId) continue;
+    const pToks = new Set(tokenizeQa(it.question));
+    if (!pToks.size) continue;
+    let inter = 0;
+    for (const t of qToks) if (pToks.has(t)) inter++;
+    const jaccard = inter / (qToks.size + pToks.size - inter);
+    if (jaccard >= 0.78 && jaccard > bestScore) {
+      bestScore = jaccard;
+      best = it;
+    }
+  }
+  return best;
+}
 
 function getApiKeys() {
   const raw = [
@@ -91,7 +152,7 @@ function buildMessages(question, excerpts, adviceContext) {
   const sys = [
     "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ქართული ასისტენტი.",
     "მკაცრი წესები:",
-    "1) უპასუხე მხოლოდ ქართულ ენაზე, მარტივად, გასაგებად და მოკლედ.",
+    "1) უპასუხე მხოლოდ ქართულ ენაზე, მარტივად, გასაგებად და მოკლედ. აკრძალულია ინგლისურად დაწყება, განმარტება ან ფიქრების (<think>, Thinking Process, reasoning) დაწერა.",
     "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ს ოფიციალურ ამონარიდებს (და არჩეულ „რა ვქნა?“ რჩევას). არ გამოიგონო მუხლები, ჯარიმები, ვადები ან სხვა სერვერის წესები.",
     "3) თუ მოცემულ ტექსტში პასუხი არ არის, გულწრფელად დაწერე, რომ მოცემულ ამონარიდებში ეს დეტალი არ წერია.",
     "4) აუცილებლად მიუთითე შესაბამისი დოკუმენტი და მუხლი, თუ ტექსტში ჩანს.",
@@ -121,20 +182,43 @@ function buildMessages(question, excerpts, adviceContext) {
   ];
 }
 
+function stripThinking(text) {
+  return String(text || "")
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/<\/?think>/gi, "")
+    .trim();
+}
+
+function looksLikeEnglishReasoning(text) {
+  const s = String(text || "").trim();
+  if (!s) return true;
+  if (/^(Thinking Process:|The user is asking|Let's check|Step \d+:)/i.test(s)) return true;
+  const georgianChars = (s.match(/[\u10A0-\u10FF]/g) || []).length;
+  const latinChars = (s.match(/[A-Za-z]/g) || []).length;
+  return latinChars > 40 && georgianChars < 10;
+}
+
 function parseAiReply(rawText) {
-  const cleaned = String(rawText || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const withoutThink = stripThinking(rawText);
+  const cleaned = withoutThink.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+  const jsonStart = cleaned.indexOf("{");
+  const jsonEnd = cleaned.lastIndexOf("}");
+  const jsonCandidate = jsonStart !== -1 && jsonEnd > jsonStart ? cleaned.slice(jsonStart, jsonEnd + 1) : cleaned;
   try {
-    const obj = JSON.parse(cleaned);
+    const obj = JSON.parse(jsonCandidate);
     if (obj && typeof obj.summary === "string") {
+      const summary = stripThinking(obj.summary);
+      if (looksLikeEnglishReasoning(summary)) return null;
       return {
-        summary: obj.summary.trim(),
-        bullets: Array.isArray(obj.bullets) ? obj.bullets.map((b) => String(b).trim()).filter(Boolean).slice(0, 5) : [],
-        speech: (obj.speech && String(obj.speech).trim()) || obj.summary.trim(),
+        summary,
+        bullets: Array.isArray(obj.bullets) ? obj.bullets.map((b) => stripThinking(b)).filter((b) => b && !looksLikeEnglishReasoning(b)).slice(0, 5) : [],
+        speech: stripThinking(obj.speech) || summary,
       };
     }
   } catch {
     // Fallback to plain text
   }
+  if (looksLikeEnglishReasoning(cleaned)) return null;
   const lines = cleaned.split(/\n+/).map((l) => l.trim()).filter(Boolean);
   return {
     summary: lines[0] || cleaned,
@@ -166,11 +250,30 @@ export default async function handler(req, res) {
   const question = String(body.question || "").trim();
   const excerpts = Array.isArray(body.excerpts) ? body.excerpts : [];
   const adviceContext = body.adviceContext || null;
+  const taughtOnly = Boolean(body.taughtOnly);
   if (!question) {
     return res.status(400).json({ ok: false, error: "Empty question" });
   }
 
   const ctxId = (adviceContext && adviceContext.id) ? adviceContext.id : "global";
+  const taught = matchTaughtQa(ctxId, question);
+  if (taught) {
+    return res.status(200).json({
+      ok: true,
+      summary: taught.summary,
+      bullets: Array.isArray(taught.bullets) ? taught.bullets : [],
+      speech: taught.speech || taught.summary,
+      docTitle: taught.docTitle || "",
+      taught: true,
+      cached: true,
+      provider: "admin-taught",
+      model: "taught_qa",
+    });
+  }
+  if (taughtOnly) {
+    return res.status(200).json({ ok: false, taught: false });
+  }
+
   const cKey = `${ctxId}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
@@ -204,7 +307,8 @@ export default async function handler(req, res) {
           model: prov.model,
           messages,
           temperature: 0.2,
-          max_tokens: 2000,
+          max_tokens: 1400,
+          ...(prov.name !== "deepseek" ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         }),
         signal: controller.signal,
       });
@@ -224,13 +328,17 @@ export default async function handler(req, res) {
 
       const data = await r.json();
       const msg = data?.choices?.[0]?.message || {};
-      const rawContent = (msg.content || msg.reasoning_content || "").trim();
+      const rawContent = String(msg.content || "").trim();
       if (!rawContent) {
-        lastError = `Key #${i + 1} empty response`;
+        lastError = `Key #${i + 1} empty content`;
         continue;
       }
 
       const parsed = parseAiReply(rawContent);
+      if (!parsed || !parsed.summary) {
+        lastError = `Key #${i + 1} rejected non-Georgian/reasoning reply`;
+        continue;
+      }
       const result = {
         ...parsed,
         provider: prov.name,

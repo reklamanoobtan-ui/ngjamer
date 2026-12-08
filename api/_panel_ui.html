@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NG Georgia — ადმინ პანელი (/paneloba.html)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080c12;
+      --surface: #0f1621;
+      --surface-2: #151e2c;
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --crimson: #ef4444;
+      --crimson-soft: rgba(239, 68, 68, 0.14);
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans Georgian", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, rgba(239,68,68,0.10), transparent 42%),
+                  radial-gradient(circle at top left, rgba(34,211,238,0.10), transparent 42%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+    }
+    input, select, textarea {
+      width: 100%;
+      background: #0a1019;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.18s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 92px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.16s, border-color 0.16s;
+    }
+    .btn:hover { background: #1c283a; border-color: rgba(255,255,255,0.2); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #0891b2);
+      border-color: rgba(34,211,238,0.45);
+      color: #03151b;
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #22d3ee, #06b6d4); }
+    .btn-gold {
+      background: var(--gold-soft);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+    .btn-danger {
+      background: var(--crimson-soft);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .pill-green { background: var(--green-soft); border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
+    .pill-gold { background: var(--gold-soft); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+    .pill-cyan { background: var(--accent-soft); border-color: rgba(34,211,238,0.4); color: #67e8f9; }
+    .pill-red { background: var(--crimson-soft); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+
+    /* Login Gate */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .login-card h1 {
+      margin: 0 0 6px;
+      font-size: 21px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .login-sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+
+    /* App Shell */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(8, 12, 18, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(34, 211, 238, 0.5);
+      color: #cffafe;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 26px; font-weight: 800; margin-top: 4px; color: var(--accent); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2, .card h3 { margin: 0 0 12px; font-size: 16.5px; }
+    .split {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .split { grid-template-columns: 1fr; } }
+
+    .list-box {
+      max-height: 620px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .list-item {
+      text-align: left;
+      width: 100%;
+      background: #0b111b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .list-item:hover { border-color: rgba(34,211,238,0.4); }
+    .list-item.active { background: var(--accent-soft); border-color: var(--accent); }
+    .list-item-title { font-weight: 700; font-size: 13.5px; margin-bottom: 3px; }
+    .list-item-sub { font-size: 11.5px; color: var(--muted); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .row-2 { grid-template-columns: 1fr; } }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 99;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+      display: none;
+      max-width: 440px;
+    }
+    .toast.show { display: block; }
+    .alert {
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+    }
+    .alert-warn { background: var(--gold-soft); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+    .alert-ok { background: var(--green-soft); border-color: rgba(16,185,129,0.4); color: #a7f3d0; }
+    .alert-err { background: var(--crimson-soft); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <h1>🛡️ NG Georgia ადმინ პანელი</h1>
+      <div class="login-sub">დაცული ზონა (`/paneloba.html`) · წვდომა მხოლოდ ნებადართული IP-დან</div>
+      <div id="ipBanner" class="pill pill-cyan" style="margin-bottom: 14px;">შემოწმება...</div>
+      <div id="loginError" class="alert alert-err hidden"></div>
+      <div class="field">
+        <label for="loginUser">მომხმარებელი (Username)</label>
+        <input id="loginUser" type="text" autocomplete="username" required placeholder="unoobi" />
+      </div>
+      <div class="field">
+        <label for="loginPass">პაროლი (Password)</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">🔓 შესვლა</button>
+    </form>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span>🛡️ NG Georgia Admin</span>
+        <span id="hdrUser" class="pill pill-green">unoobi</span>
+        <span id="hdrIp" class="pill pill-cyan">IP</span>
+        <span id="hdrStorage" class="pill">...</span>
+      </div>
+      <div class="top-actions">
+        <a class="btn btn-sm" href="/ng.html" target="_blank">🌐 მთავარი საიტი</a>
+        <button id="refreshBtn" class="btn btn-sm" type="button">🔄 განახლება</button>
+        <button id="logoutBtn" class="btn btn-sm btn-danger" type="button">🚪 გასვლა</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="storageBanner" class="alert hidden"></div>
+
+      <nav class="tabs" id="adminTabs">
+        <button class="tab-btn active" data-tab="overview">📊 სტატუსი &amp; AI ტესტი</button>
+        <button class="tab-btn" data-tab="taught">🎓 პასუხების სწავლება</button>
+        <button class="tab-btn" data-tab="advice">🧭 „რა ვქნა?“ სიტუაციები</button>
+        <button class="tab-btn" data-tab="docs">📜 წესების რედაქტორი</button>
+        <button class="tab-btn" data-tab="voice">🎙️ ხმა &amp; კონფიგი</button>
+      </nav>
+
+      <!-- TAB 1: OVERVIEW & LIVE AI TEST -->
+      <section id="tab-overview" class="panel active">
+        <div class="grid-cards" id="statsCards"></div>
+
+        <div class="card">
+          <h2>🤖 AI ასისტენტის ცოცხალი ტესტი &amp; სწრაფი სწავლება</h2>
+          <p style="font-size:13px; color:var(--muted); margin-top:0;">
+            გატესტე ბოტის პასუხი (უფიქროდ, სუფთა ქართულად `zai-org/glm-5.3-flash`-ით) და თუ მოგეწონა ან გინდა შეასწორო, 1 კლიკით გადაიტანე „ნასწავლ პასუხებში“.
+          </p>
+          <div class="row-2" style="margin-bottom:10px;">
+            <div class="field" style="margin:0;">
+              <label>კითხვა</label>
+              <input id="testAiQuestion" type="text" placeholder="მაგ: რამდენი წუთით შეუძლია პოლიციას დაკავება?" />
+            </div>
+            <div class="field" style="margin:0;">
+              <label>კონტექსტი (სურვილისამებრ „რა ვქნა?“)</label>
+              <select id="testAiCtx">
+                <option value="">გლობალური ძებნა (ყველა კანონი)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="runTestAiBtn" class="btn btn-primary" type="button">🚀 AI ტესტის გაშვება</button>
+            <button id="promoteTestAiBtn" class="btn btn-gold hidden" type="button">🎓 ამ პასუხის სწავლება ბოტისთვის</button>
+          </div>
+          <div id="testAiOutput" class="card hidden" style="margin-top:14px; background:#090f17;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TAUGHT Q&A -->
+      <section id="tab-taught" class="panel">
+        <div class="split">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h3 style="margin:0;">🎓 ნასწავლი პასუხები</h3>
+              <button id="newTaughtBtn" class="btn btn-sm btn-primary" type="button">+ ახალი</button>
+            </div>
+            <input id="taughtSearch" type="search" placeholder="ძებნა კითხვით..." style="margin-bottom:10px;" />
+            <div id="taughtList" class="list-box"></div>
+            <div id="cacheSection" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="font-size:13px;">⚡ ბოლო AI კეში (ლოკალური)</strong>
+                <button id="clearCacheBtn" class="btn btn-sm btn-danger" type="button">გასუფთავება</button>
+              </div>
+              <div id="cacheList" class="list-box" style="max-height:220px;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <h3 style="margin:0;" id="taughtFormTitle">ახალი პასუხის სწავლება</h3>
+              <button id="aiDraftTaughtBtn" class="btn btn-sm btn-gold" type="button">✨ AI-მ მომიმზადოს პასუხი</button>
+            </div>
+            <input id="taughtId" type="hidden" />
+            <div class="row-2">
+              <div class="field">
+                <label>მთავარი კითხვა</label>
+                <input id="taughtQuestion" type="text" placeholder="მაგ: იარაღის ლიცენზია როგორ ავიღო?" />
+              </div>
+              <div class="field">
+                <label>კონტექსტი (გლობალური ან კონკრეტული სიტუაცია)</label>
+                <select id="taughtCtxId">
+                  <option value="global">global (მთავარი ძებნა &amp; ყველგან)</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>მსგავსი კითხვის ვარიანტები (მძიმით გამოყოფილი)</label>
+                <input id="taughtAliases" type="text" placeholder="მაგ: ლიცენზია იარაღზე, როგორ ავიღო იარაღის საბუთი" />
+              </div>
+              <div class="field">
+                <label>წყარო დოკუმენტი (არასავალდებულო)</label>
+                <input id="taughtDocTitle" type="text" placeholder="მაგ: კანონი იარაღის შესახებ" />
+              </div>
+            </div>
+            <div class="field">
+              <label>მოკლე მთავარი პასუხი (Summary)</label>
+              <textarea id="taughtSummary" placeholder="პასუხი 1-2 მკაფიო წინადადებით..."></textarea>
+            </div>
+            <div class="field">
+              <label>დეტალური პუნქტები (თითო ხაზზე თითო პუნქტი)</label>
+              <textarea id="taughtBullets" placeholder="1) ...&#10;2) ..."></textarea>
+            </div>
+            <div class="field">
+              <label>ხმოვანი ტექსტი (Speech — ბოტი რას წაიკითხავს ხმამაღლა; ცარიელი = მოკლე პასუხი)</label>
+              <textarea id="taughtSpeech" placeholder="ბუნებრივი სასაუბრო ტექსტი ხმოვანი გახმოვანებისთვის..."></textarea>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button id="saveTaughtBtn" class="btn btn-primary" type="button">💾 შენახვა (ბოტს ასწავლე)</button>
+              <button id="deleteTaughtBtn" class="btn btn-danger hidden" type="button">🗑️ წაშლა</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ADVICE PLAYBOOKS -->
+      <section id="tab-advice" class="panel">
+        <div class="split">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h3 style="margin:0;">🧭 სიტუაციები</h3>
+              <button id="newAdviceBtn" class="btn btn-sm btn-primary" type="button">+ ახალი სიტუაცია</button>
+            </div>
+            <input id="adviceSearch" type="search" placeholder="ძებნა სიტუაციით..." style="margin-bottom:10px;" />
+            <div id="adviceList" class="list-box"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <h3 style="margin:0;" id="adviceFormTitle">სიტუაციის რედაქტირება</h3>
+              <button id="aiDraftAdviceBtn" class="btn btn-sm btn-gold" type="button">✨ AI-მ დამიგენერიროს სიტუაცია</button>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>უნიკალური ID (ინგლისურად, მაგ: advice_bank_robbery)</label>
+                <input id="advId" type="text" />
+              </div>
+              <div class="field">
+                <label>როლი (Role)</label>
+                <select id="advRole">
+                  <option value="crime">🏴 კრაიმი (crime)</option>
+                  <option value="police">🚓 პოლიცია / ძალოვანი (police)</option>
+                  <option value="army">🪖 გვარდია (army)</option>
+                  <option value="citizen">👥 მოქალაქე / დაზარალებული (citizen)</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>სათაური (Title)</label>
+                <input id="advTitle" type="text" placeholder="მაგ: ბანკის ძარცვა დავიწყე — რა ვქნა?" />
+              </div>
+              <div class="field">
+                <label>იკონა &amp; ტეგი (Icon / Tag)</label>
+                <div style="display:grid; grid-template-columns:80px 1fr; gap:8px;">
+                  <input id="advIcon" type="text" value="🧭" />
+                  <input id="advTag" type="text" value="რჩევა · NG" />
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>მოკლე აღწერა ბარათზე (Desc)</label>
+              <input id="advDesc" type="text" />
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>Single Triggers (მძიმით გამოყოფილი)</label>
+                <input id="advTriggers" type="text" placeholder="ბანკს ვძარცვავ, ბანკის ძარცვა" />
+              </div>
+              <div class="field">
+                <label>დაკავშირებული დოკუმენტები (BoostDocs — თითო ხაზზე ზუსტი სათაური)</label>
+                <textarea id="advBoostDocs" style="min-height:66px;"></textarea>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>AnyGroups (თითო ხაზზე სიტყვა-ჯგუფი მძიმით)</label>
+                <textarea id="advAnyGroups" style="min-height:66px;" placeholder="ბანკ, საცავ&#10;ძარცვ, გაძარცვ"></textarea>
+              </div>
+              <div class="field">
+                <label>Search Query &amp; Boost Headings (1-ლი ხაზი query, მე-2 მძიმით headings)</label>
+                <textarea id="advQueryMeta" style="min-height:66px;"></textarea>
+              </div>
+            </div>
+            <div class="field">
+              <label>მოკლე პასუხი (Summary)</label>
+              <textarea id="advSummary"></textarea>
+            </div>
+            <div class="field">
+              <label>პუნქტები (Bullets — თითო ხაზზე თითო)</label>
+              <textarea id="advBullets" style="min-height:130px;"></textarea>
+            </div>
+            <div class="field">
+              <label>ხმოვანი წასაკითხი (Speech)</label>
+              <textarea id="advSpeech" style="min-height:100px;"></textarea>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button id="saveAdviceBtn" class="btn btn-primary" type="button">💾 შენახვა (advice_data.js)</button>
+              <button id="deleteAdviceBtn" class="btn btn-danger hidden" type="button">🗑️ წაშლა</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DOCS / RULES EDITOR -->
+      <section id="tab-docs" class="panel">
+        <div class="split">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h3 style="margin:0;">📜 დოკუმენტები</h3>
+              <button id="newDocBtn" class="btn btn-sm btn-primary" type="button">+ ახალი წესი</button>
+            </div>
+            <input id="docSearch" type="search" placeholder="ძებნა სათაურით ან კატეგორიით..." style="margin-bottom:10px;" />
+            <div id="docList" class="list-box"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <h3 style="margin:0;" id="docFormTitle">აირჩიე დოკუმენტი მარცხნიდან</h3>
+              <button id="aiSimplifyDocBtn" class="btn btn-sm btn-gold" type="button">✨ AI-მ შექმნას მარტივი ახსნა</button>
+            </div>
+            <input id="docId" type="hidden" />
+            <div id="newDocFields" class="row-2 hidden">
+              <div class="field">
+                <label>სათაური (ზუსტი სათაური)</label>
+                <input id="newDocTitle" type="text" placeholder="მაგ: ახალი წესდება" />
+              </div>
+              <div class="field">
+                <label>კატეგორიის საქაღალდე (Folder)</label>
+                <select id="newDocFolder"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label>დოკუმენტის გზა &amp; მდგომარეობა</label>
+              <div id="docMetaLine" class="mono" style="color:var(--muted);">—</div>
+            </div>
+            <div class="field">
+              <label>მარტივი ახსნა ბოტისთვის (simplified_data.js → Summary)</label>
+              <textarea id="docSimpleSummary" style="min-height:70px;"></textarea>
+            </div>
+            <div class="field">
+              <label>მარტივი პუნქტები (თითო ხაზზე თითო)</label>
+              <textarea id="docSimpleBullets" style="min-height:95px;"></textarea>
+            </div>
+            <div class="field">
+              <label>სრული `.txt` ტექსტი (მუხლებითა და სათაურით)</label>
+              <textarea id="docRawText" class="mono" style="min-height:310px;"></textarea>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button id="saveDocBtn" class="btn btn-primary" type="button">💾 შენახვა და ბაზის განახლება</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: VOICE & CONFIG -->
+      <section id="tab-voice" class="panel">
+        <div class="card">
+          <h2>🎙️ ქართული TTS ხმის ტესტი</h2>
+          <div class="row-2">
+            <div class="field">
+              <label>ხმა</label>
+              <select id="ttsVoiceSelect">
+                <option value="ka-GE-GiorgiNeural">Giorgi (მამაკაცი)</option>
+                <option value="ka-GE-EkaNeural">Eka (ქალი)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>სიჩქარე</label>
+              <select id="ttsRateSelect">
+                <option value="+0%">ნორმალური (+0%)</option>
+                <option value="+10%">ოდნავ სწრაფი (+10%)</option>
+                <option value="+20%">სწრაფი (+20%)</option>
+                <option value="-10%">ნელი (-10%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>საცდელი ტექსტი</label>
+            <textarea id="ttsSampleText">გამარჯობა! ეს არის NG Georgia-ს ქართული ხმოვანი ასისტენტის ტესტი.</textarea>
+          </div>
+          <button id="playTtsBtn" class="btn btn-primary" type="button">🔊 მოისმინე</button>
+          <audio id="ttsAudio" controls style="display:block; margin-top:12px; width:100%;"></audio>
+        </div>
+
+        <div class="card">
+          <h2>⚙️ AI კლავიშები &amp; გარემოს დიაგნოსტიკა</h2>
+          <div id="diagBox" class="mono" style="white-space:pre-wrap; color:var(--muted);"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      let state = { status: null, docs: [], folders: [], advice: [], taught: [], cache: [] };
+      let lastTestAi = null;
+
+      function toast(msg, isErr) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.style.borderColor = isErr ? "var(--crimson)" : "var(--accent)";
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove("show"), 4200);
+      }
+
+      async function api(action, opts) {
+        const method = (opts && opts.method) || "GET";
+        const url = `/api/admin?action=${encodeURIComponent(action)}` + (opts && opts.qs ? `&${opts.qs}` : "");
+        const fetchOpts = { method, credentials: "same-origin", headers: {} };
+        if (opts && opts.body !== undefined) {
+          fetchOpts.headers["Content-Type"] = "application/json";
+          fetchOpts.body = JSON.stringify(opts.body);
+        }
+        const r = await fetch(url, fetchOpts);
+        const data = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
+        if (!r.ok && !data.error) data.error = `HTTP ${r.status}`;
+        return { status: r.status, data };
+      }
+
+      async function boot() {
+        const { status, data } = await api("me");
+        if (status === 403) {
+          $("ipBanner").className = "pill pill-red";
+          $("ipBanner").textContent = `⛔ წვდომა აკრძალულია IP-დან: ${data.ip || "უცნობი"}`;
+          $("loginError").classList.remove("hidden");
+          $("loginError").textContent = data.error || "IP მისამართი არ არის დაშვებული.";
+          return;
+        }
+        $("ipBanner").textContent = `🛡️ IP შემოწმება გავლილია: ${data.ip || "?"}`;
+        if (data.authenticated) {
+          showApp(data);
+        }
+      }
+
+      function showApp(me) {
+        $("loginView").classList.add("hidden");
+        $("appView").classList.remove("hidden");
+        $("hdrUser").textContent = `👤 ${me.user || "unoobi"}`;
+        $("hdrIp").textContent = `🛡️ ${me.ip || "?"}`;
+        loadAllData();
+      }
+
+      $("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        $("loginError").classList.add("hidden");
+        const username = $("loginUser").value.trim();
+        const password = $("loginPass").value;
+        const { status, data } = await api("login", { method: "POST", body: { username, password } });
+        if (status !== 200 || !data.ok) {
+          $("loginError").classList.remove("hidden");
+          $("loginError").textContent = data.error || "შესვლა ვერ მოხერხდა";
+          return;
+        }
+        showApp(data);
+      });
+
+      $("logoutBtn").addEventListener("click", async () => {
+        await api("logout", { method: "POST", body: {} });
+        location.reload();
+      });
+
+      $("refreshBtn").addEventListener("click", () => loadAllData());
+
+      $("adminTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest(".tab-btn");
+        if (!btn) return;
+        const t = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${t}`));
+      });
+
+      async function loadAllData() {
+        const [stRes, advRes, tRes, dRes] = await Promise.all([
+          api("status"),
+          api("list_advice"),
+          api("list_taught"),
+          api("list_docs"),
+        ]);
+        if (stRes.status === 401 || stRes.status === 403) {
+          location.reload();
+          return;
+        }
+        if (stRes.data.ok) {
+          state.status = stRes.data;
+          renderStatus(stRes.data);
+        }
+        if (advRes.data.ok) {
+          state.advice = advRes.data.items || [];
+          renderAdviceList();
+          populateCtxSelects();
+        }
+        if (tRes.data.ok) {
+          state.taught = tRes.data.items || [];
+          state.cache = tRes.data.cache || [];
+          renderTaughtList();
+          renderCacheList();
+        }
+        if (dRes.data.ok) {
+          state.docs = dRes.data.items || [];
+          state.folders = dRes.data.folders || [];
+          renderDocList();
+          populateFolderSelect();
+        }
+      }
+
+      function renderStatus(st) {
+        const modePill = $("hdrStorage");
+        const banner = $("storageBanner");
+        if (st.storageMode === "local") {
+          modePill.className = "pill pill-green";
+          modePill.textContent = "💾 ლოკალური დისკი + Rebuild";
+          banner.className = "alert alert-ok";
+          banner.innerHTML = "✅ <b>ლოკალური რეჟიმი:</b> ყველა რედაქტირება ინახება პირდაპირ დისკზე და წესების ცვლილებისას ბაზა (`laws_data.js`) ავტომატურად აიწყობა.";
+          banner.classList.remove("hidden");
+        } else if (st.storageMode === "github") {
+          modePill.className = "pill pill-cyan";
+          modePill.textContent = "☁️ Vercel + GitHub Auto-Deploy";
+          banner.className = "alert alert-ok";
+          banner.innerHTML = "✅ <b>GitHub ავტო-შენახვა ჩართულია:</b> ადმინ პანელიდან გაკეთებული ცვლილებები ავტომატურად იქმნება GitHub-ზე (`main`) და ~6 წამში აისახება საიტზე.";
+          banner.classList.remove("hidden");
+        } else {
+          modePill.className = "pill pill-gold";
+          modePill.textContent = "⚠️ Read-Only (GITHUB_TOKEN აკლია)";
+          banner.className = "alert alert-warn";
+          banner.innerHTML = "⚠️ <b>Vercel-ზე მუდმივი შენახვისთვის საჭიროა `GITHUB_TOKEN`:</b> ჩაამატე Vercel-ის Environment Variables-ში Fine-grained GitHub Token (`Contents: Read & Write` რეპოზე `reklamanoobtan-ui/ngjamer`), რომ ადმინ პანელმა ლაივში პირდაპირ დააკომიტოს ცვლილებები.";
+          banner.classList.remove("hidden");
+        }
+
+        const c = st.counts || {};
+        $("statsCards").innerHTML = [
+          { label: "NG კანონი და წესი", val: c.docs ?? "—" },
+          { label: "„რა ვქნა?“ სიტუაცია", val: c.advice ?? "—" },
+          { label: "ნასწავლი პასუხი (0 კრედიტი)", val: c.taught ?? 0 },
+          { label: "AI კეში (ლოკალური)", val: c.cache ?? 0 },
+          { label: "დამაგრებული ფაქტი", val: c.facts ?? "—" },
+          { label: "AI API კლავიში", val: c.aiKeys ?? 0 },
+        ].map((x) => `<div class="stat-card"><div class="stat-label">${x.label}</div><div class="stat-val">${x.val}</div></div>`).join("");
+
+        $("diagBox").textContent = JSON.stringify({
+          storageMode: st.storageMode,
+          githubConfigured: st.githubConfigured,
+          repo: st.repo || "local",
+          allowedIps: st.allowedIps,
+          providers: st.providers || [],
+        }, null, 2);
+      }
+
+      function populateCtxSelects() {
+        const opts = state.advice.map((a) => `<option value="${a.id}">${a.icon || "🧭"} ${a.title} (${a.id})</option>`).join("");
+        $("testAiCtx").innerHTML = `<option value="">გლობალური ძებნა (ყველა კანონი)</option>${opts}`;
+        $("taughtCtxId").innerHTML = `<option value="global">global (მთავარი ძებნა &amp; ყველგან)</option>${opts}`;
+      }
+
+      function populateFolderSelect() {
+        const sel = $("newDocFolder");
+        sel.innerHTML = (state.folders || []).map((f) => `<option value="${f}">${f}</option>`).join("");
+      }
+
+      // Live AI test
+      $("runTestAiBtn").addEventListener("click", async () => {
+        const question = $("testAiQuestion").value.trim();
+        if (!question) return toast("შეიყვანე კითხვა", true);
+        const ctxId = $("testAiCtx").value;
+        const out = $("testAiOutput");
+        out.classList.remove("hidden");
+        out.innerHTML = "⏳ AI ფიქრობს (უფიქროდ ქართულად)...";
+        const { data } = await api("test_ai", { method: "POST", body: { question, ctxId } });
+        if (!data.ok) {
+          out.innerHTML = `<span style="color:#fca5a5;">❌ შეცდომა: ${data.error || "AI ვერ მოპასუხა"}</span>`;
+          $("promoteTestAiBtn").classList.add("hidden");
+          return;
+        }
+        lastTestAi = { question, ctxId: ctxId || "global", ...data };
+        const badge = data.taught ? "🎓 ნასწავლი" : (data.cached ? "⚡ კეში" : `🤖 ${data.model || "AI"}`);
+        out.innerHTML = `
+          <div style="margin-bottom:8px;"><span class="pill pill-cyan">${badge}</span></div>
+          <div style="font-weight:700; margin-bottom:8px;"></div>
+          <ul style="margin:0 0 8px 18px; padding:0;"></ul>
+          <div style="font-size:12.5px; color:var(--muted);"><b>🔊 ხმა:</b> <span class="sp"></span></div>
+        `;
+        out.querySelector("div:nth-child(2)").textContent = data.summary || "";
+        const ul = out.querySelector("ul");
+        for (const b of data.bullets || []) {
+          const li = document.createElement("li");
+          li.textContent = b;
+          ul.appendChild(li);
+        }
+        out.querySelector(".sp").textContent = data.speech || data.summary || "";
+        $("promoteTestAiBtn").classList.remove("hidden");
+      });
+
+      $("promoteTestAiBtn").addEventListener("click", () => {
+        if (!lastTestAi) return;
+        document.querySelector('[data-tab="taught"]').click();
+        fillTaughtForm({
+          id: "",
+          ctxId: lastTestAi.ctxId || "global",
+          question: lastTestAi.question,
+          aliases: [],
+          docTitle: lastTestAi.docTitle || "",
+          summary: lastTestAi.summary || "",
+          bullets: lastTestAi.bullets || [],
+          speech: lastTestAi.speech || "",
+        });
+      });
+
+      // Taught Q&A
+      function renderTaughtList() {
+        const q = ($("taughtSearch").value || "").trim().toLowerCase();
+        const box = $("taughtList");
+        const filtered = state.taught.filter((it) => !q || (it.question + " " + (it.summary || "")).toLowerCase().includes(q));
+        box.innerHTML = filtered.length ? "" : `<div style="color:var(--muted); font-size:13px;">ჯერ ნასწავლი პასუხი არ არის.</div>`;
+        for (const it of filtered) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "list-item" + ($("taughtId").value === it.id ? " active" : "");
+          btn.innerHTML = `<div class="list-item-title"></div><div class="list-item-sub"></div>`;
+          btn.querySelector(".list-item-title").textContent = it.question;
+          btn.querySelector(".list-item-sub").textContent = `${it.ctxId || "global"} · ${(it.summary || "").slice(0, 65)}`;
+          btn.addEventListener("click", () => {
+            fillTaughtForm(it);
+            renderTaughtList();
+          });
+          box.appendChild(btn);
+        }
+      }
+      $("taughtSearch").addEventListener("input", renderTaughtList);
+
+      function renderCacheList() {
+        const wrap = $("cacheSection");
+        const box = $("cacheList");
+        if (!state.cache || !state.cache.length) {
+          wrap.classList.add("hidden");
+          return;
+        }
+        wrap.classList.remove("hidden");
+        box.innerHTML = "";
+        for (const c of state.cache) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "list-item";
+          btn.innerHTML = `<div class="list-item-title"></div><div class="list-item-sub"></div>`;
+          btn.querySelector(".list-item-title").textContent = c.question;
+          btn.querySelector(".list-item-sub").textContent = `${c.ctxId} · ${(c.summary || "").slice(0, 60)}`;
+          btn.addEventListener("click", () => fillTaughtForm({ id: "", ctxId: c.ctxId, question: c.question, aliases: [], docTitle: "", summary: c.summary, bullets: c.bullets || [], speech: c.speech || "" }));
+          box.appendChild(btn);
+        }
+      }
+
+      function fillTaughtForm(it) {
+        $("taughtId").value = it.id || "";
+        $("taughtFormTitle").textContent = it.id ? "ნასწავლი პასუხის რედაქტირება" : "ახალი პასუხის სწავლება";
+        $("taughtQuestion").value = it.question || "";
+        $("taughtCtxId").value = it.ctxId || "global";
+        $("taughtAliases").value = Array.isArray(it.aliases) ? it.aliases.join(", ") : "";
+        $("taughtDocTitle").value = it.docTitle || "";
+        $("taughtSummary").value = it.summary || "";
+        $("taughtBullets").value = Array.isArray(it.bullets) ? it.bullets.join("\n") : "";
+        $("taughtSpeech").value = it.speech || "";
+        $("deleteTaughtBtn").classList.toggle("hidden", !it.id);
+      }
+
+      $("newTaughtBtn").addEventListener("click", () => fillTaughtForm({}));
+
+      $("aiDraftTaughtBtn").addEventListener("click", async () => {
+        const question = $("taughtQuestion").value.trim();
+        if (!question) return toast("ჯერ ჩაწერე კითხვა", true);
+        toast("⏳ AI ამზადებს შავ ვარიანტს...");
+        const { data } = await api("ai_draft", {
+          method: "POST",
+          body: { mode: "qa", question, docTitle: $("taughtDocTitle").value.trim(), ctxId: $("taughtCtxId").value },
+        });
+        if (!data.ok || !data.draft) return toast(data.error || "AI შეცდომა", true);
+        $("taughtSummary").value = data.draft.summary || "";
+        $("taughtBullets").value = (data.draft.bullets || []).join("\n");
+        $("taughtSpeech").value = data.draft.speech || "";
+        toast("✨ AI შავი ვარიანტი შეივსო");
+      });
+
+      $("saveTaughtBtn").addEventListener("click", async () => {
+        const payload = {
+          id: $("taughtId").value.trim() || undefined,
+          ctxId: $("taughtCtxId").value || "global",
+          question: $("taughtQuestion").value.trim(),
+          aliases: $("taughtAliases").value.split(",").map((s) => s.trim()).filter(Boolean),
+          docTitle: $("taughtDocTitle").value.trim(),
+          summary: $("taughtSummary").value.trim(),
+          bullets: $("taughtBullets").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+          speech: $("taughtSpeech").value.trim(),
+        };
+        if (!payload.question || !payload.summary) return toast("კითხვა და პასუხი სავალდებულოა", true);
+        const { data } = await api("save_taught", { method: "POST", body: payload });
+        if (!data.ok) return toast(data.error || "შენახვის შეცდომა", true);
+        toast(data.message || "✅ შენახულია!");
+        fillTaughtForm(data.item || {});
+        loadAllData();
+      });
+
+      $("deleteTaughtBtn").addEventListener("click", async () => {
+        const id = $("taughtId").value.trim();
+        if (!id || !confirm("წავშალო ეს ნასწავლი პასუხი?")) return;
+        const { data } = await api("delete_taught", { method: "POST", body: { id } });
+        if (!data.ok) return toast(data.error || "წაშლის შეცდომა", true);
+        toast(data.message || "🗑️ წაშლილია");
+        fillTaughtForm({});
+        loadAllData();
+      });
+
+      $("clearCacheBtn").addEventListener("click", async () => {
+        if (!confirm("გავასუფთავო ლოკალური AI კეში?")) return;
+        const { data } = await api("clear_cache", { method: "POST", body: {} });
+        if (data.ok) { toast("🧹 კეში გასუფთავდა"); loadAllData(); }
+      });
+
+      // Advice Playbooks
+      function renderAdviceList() {
+        const q = ($("adviceSearch").value || "").trim().toLowerCase();
+        const box = $("adviceList");
+        const filtered = state.advice.filter((a) => !q || (a.title + " " + a.id + " " + a.role).toLowerCase().includes(q));
+        box.innerHTML = "";
+        for (const a of filtered) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "list-item" + ($("advId").value === a.id ? " active" : "");
+          btn.innerHTML = `<div class="list-item-title"></div><div class="list-item-sub"></div>`;
+          btn.querySelector(".list-item-title").textContent = `${a.icon || "🧭"} ${a.title}`;
+          btn.querySelector(".list-item-sub").textContent = `${a.roleLabel || a.role} · ${a.id}`;
+          btn.addEventListener("click", () => {
+            fillAdviceForm(a);
+            renderAdviceList();
+          });
+          box.appendChild(btn);
+        }
+      }
+      $("adviceSearch").addEventListener("input", renderAdviceList);
+
+      function fillAdviceForm(a) {
+        $("advId").value = a.id || "";
+        $("adviceFormTitle").textContent = a.id ? `რედაქტირება: ${a.id}` : "ახალი „რა ვქნა?“ სიტუაცია";
+        $("advRole").value = a.role || "citizen";
+        $("advTitle").value = a.title || "";
+        $("advIcon").value = a.icon || "🧭";
+        $("advTag").value = a.tag || "რჩევა · NG";
+        $("advDesc").value = a.desc || "";
+        $("advTriggers").value = (a.singleTriggers || []).join(", ");
+        $("advBoostDocs").value = (a.boostDocs || []).join("\n");
+        $("advAnyGroups").value = (a.anyGroups || []).map((g) => g.join(", ")).join("\n");
+        $("advQueryMeta").value = [a.searchQuery || "", (a.boostHeadings || []).join(", ")].filter(Boolean).join("\n");
+        $("advSummary").value = a.summary || "";
+        $("advBullets").value = (a.bullets || []).join("\n");
+        $("advSpeech").value = a.speech || "";
+        $("deleteAdviceBtn").classList.toggle("hidden", !a.id);
+      }
+
+      $("newAdviceBtn").addEventListener("click", () => fillAdviceForm({ id: "", role: "citizen", icon: "🧭", tag: "რჩევა · მოქალაქე" }));
+
+      $("aiDraftAdviceBtn").addEventListener("click", async () => {
+        const idea = $("advTitle").value.trim() || $("advDesc").value.trim();
+        if (!idea) return toast("შეიყვანე სიტუაციის სათაური ან აღწერა", true);
+        toast("⏳ AI ამზადებს სიტუაციას...");
+        const { data } = await api("ai_draft", {
+          method: "POST",
+          body: {
+            mode: "advice",
+            question: idea,
+            boostDocs: $("advBoostDocs").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+          },
+        });
+        if (!data.ok || !data.draft) return toast(data.error || "AI შეცდომა", true);
+        const d = data.draft;
+        if (d.title) $("advTitle").value = d.title;
+        if (d.desc) $("advDesc").value = d.desc;
+        if (d.summary) $("advSummary").value = d.summary;
+        if (Array.isArray(d.bullets)) $("advBullets").value = d.bullets.join("\n");
+        if (d.speech) $("advSpeech").value = d.speech;
+        toast("✨ AI სიტუაცია შეივსო");
+      });
+
+      $("saveAdviceBtn").addEventListener("click", async () => {
+        const roleMap = {
+          crime: "🏴 კრაიმი",
+          police: "🚓 პოლიცია / ძალოვანი",
+          army: "🪖 გვარდია",
+          citizen: "👥 მოქალაქე / დაზარალებული",
+        };
+        const role = $("advRole").value;
+        const qLines = $("advQueryMeta").value.split(/\r?\n/);
+        const pb = {
+          id: $("advId").value.trim(),
+          role,
+          roleLabel: roleMap[role] || "👥 მოქალაქე",
+          icon: $("advIcon").value.trim() || "🧭",
+          tag: $("advTag").value.trim() || "რჩევა · NG",
+          title: $("advTitle").value.trim(),
+          desc: $("advDesc").value.trim(),
+          anyGroups: $("advAnyGroups").value.split(/\r?\n/).map((line) => line.split(",").map((s) => s.trim()).filter(Boolean)).filter((g) => g.length),
+          singleTriggers: $("advTriggers").value.split(",").map((s) => s.trim()).filter(Boolean),
+          boostDocs: $("advBoostDocs").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+          boostHeadings: (qLines[1] || "").split(",").map((s) => s.trim()).filter(Boolean),
+          searchQuery: (qLines[0] || $("advTitle").value).trim(),
+          summary: $("advSummary").value.trim(),
+          bullets: $("advBullets").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+          speech: $("advSpeech").value.trim(),
+        };
+        if (!pb.id || !pb.title || !pb.summary) return toast("ID, სათაური და Summary სავალდებულოა", true);
+        const { data } = await api("save_advice", { method: "POST", body: pb });
+        if (!data.ok) return toast(data.error || "შენახვა ვერ მოხერხდა", true);
+        toast(data.message || "✅ სიტუაცია შენახულია!");
+        loadAllData();
+      });
+
+      $("deleteAdviceBtn").addEventListener("click", async () => {
+        const id = $("advId").value.trim();
+        if (!id || !confirm(`წავშალო სიტუაცია ${id}?`)) return;
+        const { data } = await api("delete_advice", { method: "POST", body: { id } });
+        if (!data.ok) return toast(data.error || "წაშლის შეცდომა", true);
+        toast(data.message || "🗑️ წაშლილია");
+        fillAdviceForm({});
+        loadAllData();
+      });
+
+      // Rules / Docs editor
+      function renderDocList() {
+        const q = ($("docSearch").value || "").trim().toLowerCase();
+        const box = $("docList");
+        const filtered = state.docs.filter((d) => !q || (d.title + " " + d.category + " " + d.global_order).toLowerCase().includes(q));
+        box.innerHTML = "";
+        for (const d of filtered) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "list-item" + (String($("docId").value) === String(d.global_order) ? " active" : "");
+          btn.innerHTML = `<div class="list-item-title"></div><div class="list-item-sub"></div>`;
+          btn.querySelector(".list-item-title").textContent = `#${d.global_order} ${d.title}`;
+          btn.querySelector(".list-item-sub").textContent = `${d.category} · ${d.chars} სიმბოლო`;
+          btn.addEventListener("click", () => loadSingleDoc(d.global_order));
+          box.appendChild(btn);
+        }
+      }
+      $("docSearch").addEventListener("input", renderDocList);
+
+      async function loadSingleDoc(id) {
+        const { data } = await api("get_doc", { qs: `id=${encodeURIComponent(id)}` });
+        if (!data.ok) return toast(data.error || "დოკუმენტი ვერ ჩაიტვირთა", true);
+        $("newDocFields").classList.add("hidden");
+        $("docId").value = data.doc.global_order;
+        $("docFormTitle").textContent = `#${data.doc.global_order} ${data.doc.title}`;
+        $("docMetaLine").textContent = `${data.doc.relative_path} · ${data.doc.source_section} · ${data.doc.url}`;
+        $("docSimpleSummary").value = (data.simplified && data.simplified.summary) || "";
+        $("docSimpleBullets").value = (data.simplified && Array.isArray(data.simplified.bullets)) ? data.simplified.bullets.join("\n") : "";
+        $("docRawText").value = data.rawText || "";
+        renderDocList();
+      }
+
+      $("newDocBtn").addEventListener("click", () => {
+        $("docId").value = "";
+        $("newDocFields").classList.remove("hidden");
+        $("docFormTitle").textContent = "+ ახალი წესის/კანონის დამატება";
+        $("docMetaLine").textContent = "შეიქმნება ახალი .txt ფაილი არჩეულ საქაღალდეში";
+        $("newDocTitle").value = "";
+        $("docSimpleSummary").value = "";
+        $("docSimpleBullets").value = "";
+        $("docRawText").value = "========================================================================\nსათაური: ახალი წესი\nწყარო განყოფილება: /rules\nკატეგორია: სხვა\n========================================================================\n\nმუხლი 1. ზოგადი დებულებები\n";
+      });
+
+      $("aiSimplifyDocBtn").addEventListener("click", async () => {
+        const text = $("docRawText").value.trim();
+        if (!text) return toast("ჯერ აირჩიე ან ჩასვი წესის ტექსტი", true);
+        toast("⏳ AI აკეთებს მარტივ ქართულ ახსნას...");
+        const { data } = await api("ai_draft", { method: "POST", body: { mode: "simplify", text: text.slice(0, 6000) } });
+        if (!data.ok || !data.draft) return toast(data.error || "AI შეცდომა", true);
+        $("docSimpleSummary").value = data.draft.summary || "";
+        $("docSimpleBullets").value = (data.draft.bullets || []).join("\n");
+        toast("✨ მარტივი ახსნა მზადაა");
+      });
+
+      $("saveDocBtn").addEventListener("click", async () => {
+        const id = $("docId").value.trim();
+        const payload = {
+          id: id ? Number(id) : null,
+          title: $("newDocTitle").value.trim(),
+          folder: $("newDocFolder").value,
+          rawText: $("docRawText").value,
+          summary: $("docSimpleSummary").value.trim(),
+          bullets: $("docSimpleBullets").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+        };
+        if (!payload.id && !payload.title) return toast("ახალი დოკუმენტისთვის სათაური აუცილებელია", true);
+        if (!payload.rawText.trim()) return toast("ტექსტი ცარიელია", true);
+        toast("⏳ ვინახავ და ვაახლებ ბაზას...");
+        const { data } = await api("save_doc", { method: "POST", body: payload });
+        if (!data.ok) return toast(data.error || "შენახვის შეცდომა", true);
+        toast(data.message || "✅ წესი და ბაზა განახლდა!");
+        await loadAllData();
+        if (data.docId) loadSingleDoc(data.docId);
+      });
+
+      // Voice test
+      $("playTtsBtn").addEventListener("click", async () => {
+        const text = $("ttsSampleText").value.trim();
+        if (!text) return;
+        const r = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, voice: $("ttsVoiceSelect").value, rate: $("ttsRateSelect").value }),
+        });
+        if (!r.ok) return toast("TTS შეცდომა", true);
+        const blob = await r.blob();
+        const audio = $("ttsAudio");
+        audio.src = URL.createObjectURL(blob);
+        audio.play().catch(() => {});
+      });
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

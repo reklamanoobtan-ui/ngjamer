@@ -1,10 +1,25 @@
 {
+  "rewrites": [
+    {
+      "source": "/paneloba.html",
+      "destination": "/api/admin?view=page"
+    },
+    {
+      "source": "/api/_panel_ui.html",
+      "destination": "/api/admin?view=forbidden"
+    }
+  ],
   "functions": {
     "api/tts.js": {
       "maxDuration": 30
     },
     "api/ask.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "taught_qa.json"
+    },
+    "api/admin.js": {
+      "maxDuration": 30,
+      "includeFiles": "{api/_panel_ui.html,taught_qa.json,manifest.json,laws_data.js,advice_data.js,advice_facts.json,simplified_data.js,0*/**/*.txt}"
     }
   }
 }

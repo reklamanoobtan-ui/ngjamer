@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-12-08] AI ფიქრების/ინგლისურის გათიშვა + დაცული ადმინ პანელი (`/paneloba.html`)
+- `api/ask.js`, `server.py`, `index.html`:
+  - დაემატა `chat_template_kwargs: { enable_thinking: false }` (`zai-org/glm-5.3-flash`), მოიხსნა `reasoning_content` fallback, გაიფილტრა `<think>...</think>` და ინგლისური ფიქრების პასუხები — ბოტი აბრუნებს სუფთა ქართულ JSON პასუხს.
+  - `taught_qa.json` პრიორიტეტულად მოწმდება AI-მდე (0 კრედიტით), `index.html`-ში კეშის გასაღები განახლდა `ng_ai_qa_cache_v2`-ზე და დაემატა `🎓 ნასწავლი პასუხი` ბეიჯი.
+- `api/admin.js`, `api/_panel_ui.html`, `admin_backend.py`, `vercel.json`, `taught_qa.json`, `validate_repo.py`:
+  - შეიქმნა IP-ითა (`89.232.6.13` / env `ADMIN_ALLOWED_IPS`) და HMAC-SHA256 HttpOnly cookie-ით (`ADMIN_USER` / `ADMIN_PASS`) დაცული ადმინ პანელი `/paneloba.html`.
+  - შესაძლებლობები: წესების და მარტივი ახსნების რედაქტირება/დამატება, „რა ვქნა?“ სიტუაციების მართვა (`advice_data.js`), AI პასუხების სწავლება (`taught_qa.json`) და ლაივ AI ტესტი + AI შავი ვარიანტების გენერაცია + ქართული TTS ტესტი.
+  - Vercel-ზე GitHub API (`GITHUB_TOKEN` env var) აკეთებს ატომურ კომიტს `main`-ზე (~6 წმ ავტო-დეპლოით), ხოლო ლოკალურად `server.py` პირდაპირ ინახავს დისკზე და უშვებს `rebuild_db.py`-ს.
+
+---
+
 ## [2026-12-08] მთავარ ძებნაში („ჰკითხე ბოტს“) AI პასუხების სრული ჩართვა
 - `index.html`: მთავარი საძიებო ველიდან დასმული ყველა არა-playbook კითხვა (დოკუმენტზე დასმული კითხვების ჩათვლით) ახლა იყენებს `/api/ask`-ს (`⏳ AI ამოწმებს NG ბაზაში...` → `🤖 AI პასუხი · NG ბაზა` ან `⚡ შენახული კეშიდან · NG ბაზა`).
 
