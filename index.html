@@ -599,6 +599,105 @@
       color: #d9f7ea;
     }
 
+    /* Follow-up ("ჩაკითხვა") Box inside "რა ვქნა?" Answers */
+    .advice-followup-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(10, 22, 30, 0.72);
+      border: 1px solid rgba(46, 230, 214, 0.24);
+    }
+    .advice-followup-box.visible { display: block; }
+    .followup-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .followup-thread {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .followup-thread:empty { display: none; margin-bottom: 0; }
+    .followup-turn {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .followup-q {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fde68a;
+      margin-bottom: 6px;
+    }
+    .followup-a {
+      font-size: 13.8px;
+      color: #e6f4f1;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+    .followup-a-bullets {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 4px;
+      font-size: 13.4px;
+      color: #cfe9e4;
+    }
+    .followup-meta {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.8px;
+      color: var(--muted);
+    }
+    .followup-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .followup-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(7, 15, 21, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13.8px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .followup-input:focus {
+      border-color: rgba(46, 230, 214, 0.55);
+    }
+    .followup-btn {
+      background: rgba(46, 230, 214, 0.16);
+      color: #fff;
+      border: 1px solid rgba(46, 230, 214, 0.45);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .followup-btn:hover {
+      background: rgba(46, 230, 214, 0.28);
+    }
+
     /* Toggle Button for Official Complex Specifics */
     .details-toggle-row {
       display: flex;
@@ -1928,6 +2027,21 @@
         <ul class="simple-bullets" id="answerSimpleBullets"></ul>
       </div>
 
+      <div class="advice-followup-box" id="adviceFollowupBox">
+        <div class="followup-label">💬 ჩაკითხვა ამ სიტუაციაზე („რა ვქნა?“)</div>
+        <div class="followup-thread" id="followupThread"></div>
+        <form class="followup-form" id="followupForm">
+          <input
+            type="text"
+            id="followupInput"
+            class="followup-input"
+            placeholder="დაუწერე დამატებითი კითხვა (მაგ: და თუ არ უპასუხა? რა მუხლია?)"
+            autocomplete="off"
+          />
+          <button type="submit" id="followupAskBtn" class="followup-btn">ჩაკითხე</button>
+        </form>
+      </div>
+
       <div class="details-toggle-row" id="detailsToggleRow">
         <button id="toggleDetailsBtn" class="details-toggle-btn" type="button">
           📖 ოფიციალური მუხლების ნახვა
@@ -2637,6 +2751,11 @@
       const intentBadgeWrap = document.getElementById("intentBadgeWrap");
       const answerSimpleSummary = document.getElementById("answerSimpleSummary");
       const answerSimpleBullets = document.getElementById("answerSimpleBullets");
+      const adviceFollowupBox = document.getElementById("adviceFollowupBox");
+      const followupThread = document.getElementById("followupThread");
+      const followupForm = document.getElementById("followupForm");
+      const followupInput = document.getElementById("followupInput");
+      let activeAdviceContext = null;
       const detailsToggleRow = document.getElementById("detailsToggleRow");
       const toggleDetailsBtn = document.getElementById("toggleDetailsBtn");
       const detailsDrawer = document.getElementById("detailsDrawer");
@@ -2700,7 +2819,7 @@
         }
       }
 
-      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId }) {
+      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook }) {
         answerPanel.classList.add("visible");
         answerTitle.textContent = title;
         intentBadgeWrap.innerHTML = intentLabel
@@ -2715,6 +2834,13 @@
           answerSimpleBullets.appendChild(li);
         }
         answerSimpleBullets.style.display = (bullets && bullets.length) ? "grid" : "none";
+
+        activeAdviceContext = advicePlaybook || null;
+        if (adviceFollowupBox) {
+          adviceFollowupBox.classList.toggle("visible", Boolean(activeAdviceContext));
+          if (followupThread) followupThread.innerHTML = "";
+          if (followupInput) followupInput.value = "";
+        }
 
         currentPrimaryDocId = primaryDocId || (matches && matches[0] ? matches[0].docId : null);
         if (currentPrimaryDocId) {
@@ -3033,7 +3159,8 @@
           speech: res.simpleSpeech,
           matches: res.results,
           tokens: res.tokens,
-          primaryDocId: res.matchedDoc ? res.matchedDoc.id : (res.results[0] ? res.results[0].docId : null)
+          primaryDocId: res.matchedDoc ? res.matchedDoc.id : (res.results[0] ? res.results[0].docId : null),
+          advicePlaybook: res.advicePlaybook || null
         });
       }
 
@@ -3078,7 +3205,8 @@
               speech: pb.speech,
               matches: backing.results,
               tokens: backing.tokens,
-              primaryDocId: backing.results[0] ? backing.results[0].docId : null
+              primaryDocId: backing.results[0] ? backing.results[0].docId : null,
+              advicePlaybook: pb
             });
           });
           grid.appendChild(btn);
@@ -3098,6 +3226,89 @@
           btn.classList.add("active");
           activeAdviceRole = btn.dataset.role;
           renderAdviceCards();
+        });
+      }
+
+      // Follow-up ("ჩაკითხვა") handler for "რა ვქნა?" answers
+      function answerAdviceFollowup(rawQ) {
+        const q = (rawQ || "").trim();
+        if (!q || !activeAdviceContext || !followupThread) return;
+
+        const pb = activeAdviceContext;
+        const qToks = engine.tokenize ? engine.tokenize(q) : q.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
+        const pbMatches = (pb.bullets || []).filter((b) => {
+          const low = b.toLowerCase();
+          return qToks.some((t) => low.includes(t.slice(0, Math.max(4, t.length - 1))));
+        });
+
+        let res = engine.search(q, { docHints: pb.boostDocs || [], skipAdvice: true });
+        if (!res.results.length) {
+          res = engine.search(`${q} ${pb.title}`, { docHints: pb.boostDocs || [], skipAdvice: true });
+        }
+
+        let replySummary = "";
+        let replyBullets = [];
+        let replySpeech = "";
+        let sourceText = "";
+
+        if (pbMatches.length && res.results.length) {
+          replySummary = pbMatches[0];
+          replyBullets = (res.simpleBullets || []).slice(0, 2);
+          replySpeech = `${pbMatches[0]} ${(replyBullets[0] || "")}`.trim();
+        } else if (res.results.length) {
+          replySummary = res.simpleSummary || "ბაზაში ნაპოვნი შესაბამისი წესი:";
+          replyBullets = (res.simpleBullets || []).slice(0, 3);
+          replySpeech = res.simpleSpeech || replySummary;
+        } else if (pbMatches.length) {
+          replySummary = pbMatches[0];
+          replyBullets = pbMatches.slice(1, 3);
+          replySpeech = pbMatches[0];
+        } else {
+          replySummary = "ამ დამატებით კითხვაზე ზუსტი პასუხი ამ თემის დოკუმენტებში ვერ მოიძებნა. სცადე უფრო კონკრეტული სიტყვები (მაგ: მუხლი, ვადა, ჯარიმა, ორდერი).";
+          replySpeech = replySummary;
+        }
+
+        if (res.results && res.results.length) {
+          const top = res.results[0];
+          sourceText = `📜 წყარო: ${top.docTitle}${top.heading ? " — " + top.heading : ""}`;
+          renderMatches(res.results, res.tokens || []);
+          lastSpokenText = replySpeech;
+        }
+
+        const turn = document.createElement("div");
+        turn.className = "followup-turn";
+        const bulletsHtml = replyBullets.length
+          ? `<ul class="followup-a-bullets">${replyBullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+          : "";
+        turn.innerHTML = `
+          <div class="followup-q">❓ ${escapeHtml(q)}</div>
+          <div class="followup-a">${escapeHtml(replySummary)}</div>
+          ${bulletsHtml}
+          <div class="followup-meta">
+            <span>${escapeHtml(sourceText)}</span>
+            <button type="button" class="ctrl-btn" style="padding:4px 10px;font-size:12px;">🔊 მოისმინე</button>
+          </div>
+        `;
+        const speakBtn = turn.querySelector("button");
+        if (speakBtn) {
+          speakBtn.addEventListener("click", () => {
+            lastSpokenText = replySpeech;
+            speakText(replySpeech);
+          });
+        }
+        followupThread.appendChild(turn);
+        turn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (autoSpeak && replySpeech) speakText(replySpeech);
+      }
+
+      if (followupForm) {
+        followupForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          if (!followupInput) return;
+          const q = followupInput.value.trim();
+          if (!q) return;
+          followupInput.value = "";
+          answerAdviceFollowup(q);
         });
       }
 
