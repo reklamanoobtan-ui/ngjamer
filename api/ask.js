@@ -204,7 +204,7 @@ export default async function handler(req, res) {
           model: prov.model,
           messages,
           temperature: 0.2,
-          max_tokens: 700,
+          max_tokens: 2000,
         }),
         signal: controller.signal,
       });
@@ -223,8 +223,9 @@ export default async function handler(req, res) {
       }
 
       const data = await r.json();
-      const rawContent = data?.choices?.[0]?.message?.content || "";
-      if (!rawContent.trim()) {
+      const msg = data?.choices?.[0]?.message || {};
+      const rawContent = (msg.content || msg.reasoning_content || "").trim();
+      if (!rawContent) {
         lastError = `Key #${i + 1} empty response`;
         continue;
       }

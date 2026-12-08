@@ -4,6 +4,11 @@
 
 ---
 
+## [2026-12-08] `zai-org/glm-5.3-flash` (`api.deploy.com`) მხარდაჭერა `/api/ask`-ში
+- `api/ask.js`, `server.py`: გაიზარდა `max_tokens` (700 -> 2000) და დაემატა `reasoning_content` fallback, რომ reasoning მოდელებმა (`zai-org/glm-5.3-flash`) სრულად დააბრუნონ ქართული პასუხი.
+
+---
+
 ## [2026-12-08] მულტი-პროვაიდერის მხარდაჭერა `/api/ask`-ში (`URL|MODEL|KEY`)
 - `api/ask.js`, `server.py`, `.env.example`: `AI_API_KEYS`-ში დაემატა `URL|MODEL|KEY` ფორმატის მხარდაჭერა (მაგ: `https://.../chat/completions|glm-5.3-flash|KEY1, sk-...`), რომ სხვადასხვა პროვაიდერისა და მოდელის (DeepSeek, GLM-5.3-Flash და სხვ.) გასაღებები ავტომატურად გადაერთოს ლიმიტის ამოწურვისას.
 

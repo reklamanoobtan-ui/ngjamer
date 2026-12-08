@@ -154,7 +154,7 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None) -> dict:
         prov, url, model, key = _resolve_provider(entry)
         if _dead_keys.get(key, 0) > now:
             continue
-        payload = json.dumps({"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 700}).encode("utf-8")
+        payload = json.dumps({"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 2000}).encode("utf-8")
         req = urllib.request.Request(
             url,
             data=payload,
@@ -163,7 +163,8 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None) -> dict:
         try:
             with urllib.request.urlopen(req, timeout=22) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            raw = (((data.get("choices") or [{}])[0]).get("message") or {}).get("content", "").strip()
+            msg = ((data.get("choices") or [{}])[0]).get("message") or {}
+            raw = (msg.get("content") or msg.get("reasoning_content") or "").strip()
             if not raw:
                 last_err = f"Key #{idx+1} empty response"
                 continue
