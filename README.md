@@ -16,12 +16,17 @@ python server.py
 ```
 ან უბრალოდ გაუშვი `start_assistant.bat` და გახსენი: `http://127.0.0.1:8765/`
 
-## 🌐 ონლაინ გაშვება (Render.com — უფასო)
-პროექტი უკვე მზადაა **Render.com**-ისთვის (`render.yaml` + `requirements.txt`):
-1. შედი [render.com](https://render.com)-ზე GitHub-ით.
-2. **New + → Web Service** → აირჩიე ეს რეპოზიტორი.
-3. Build Command: `pip install -r requirements.txt` · Start Command: `python server.py` · Plan: `Free`.
-4. ყოველ `git push`-ზე საიტი ავტომატურად განახლდება.
+## 🌐 ონლაინ გაშვება (Netlify — რეკომენდებული · უფასო · არ იძინებს)
+პროექტი მზადაა **Netlify**-სთვის (`netlify.toml` + `netlify/functions/tts.mjs`):
+1. შედი [app.netlify.com](https://app.netlify.com)-ზე GitHub-ით → **Add new site → Import an existing project**.
+2. აირჩიე ეს რეპოზიტორი და დააჭირე **Deploy** — გიორგის ხმა (`/api/tts`) იმუშავებს ყველა ბრაუზერსა და ტელეფონზე.
+
+*(ალტერნატივა: **Render.com** Python Web Service — `render.yaml` უკვე დამატებულია.)*
+
+## 🤖 AI აგენტებისთვის და გუნდური მუშაობისთვის
+- **[AGENTS.md](AGENTS.md)** — პროექტის სრული არქიტექტურა, მკაცრი წესები და ინსტრუქცია სხვა AI-ებისთვის.
+- **[CHANGELOG.md](CHANGELOG.md)** — ყველა შეტანილი ცვლილების სრული ისტორია (ყოველ `git push`-ამდე განაახლე!).
+- **ვალიდაცია ატვირთვამდე:** `python validate_repo.py`
 
 ## 📁 სად რა შეცვალო (მეგობრებისთვის)
 - `advice_data.js` — RP სიტუაციების რჩევები („რა ვქნა?“)
