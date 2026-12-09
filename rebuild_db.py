@@ -33,7 +33,7 @@ HEADING_PATTERNS = [
     re.compile(r"^(კარი\s+[IVXLC\d]+\.?.*)$", re.I),
     re.compile(r"^(თავი\s+[IVXLC\d]+\.?.*)$", re.I),
     re.compile(r"^(\d+(?:\.\d+){1,2}\.?\s+\S.*)$"),
-    re.compile(r"^(\d+\.\s+[А-ЯA-Zა-ჰ][^\n]{2,110})$"),
+    re.compile(r"^(\d+\.\s+[A-ZA-Zა-ჰ][^\n]{2,110})$"),
 ]
 
 
