@@ -310,8 +310,8 @@
         <button class="tab-btn" data-tab="advice">🧭 „რა ვქნა?“ სიტუაციები</button>
         <button class="tab-btn" data-tab="docs">📜 წესების რედაქტორი</button>
         <button class="tab-btn" data-tab="voice">🎙️ ხმა &amp; კონფიგი</button>
-        <button class="tab-btn" data-tab="users" id="usersTabBtn" style="display:none;">?? ?????????????</button>
-        <button class="tab-btn" data-tab="pending" id="pendingTabBtn" style="display:none;">? ???????????????</button>
+        <button class="tab-btn" data-tab="users" id="usersTabBtn" style="display:none;">👥 მომხმარებლები</button>
+        <button class="tab-btn" data-tab="pending" id="pendingTabBtn" style="display:none;">⏳ დასადასტურებელი</button>
       </nav>
 
       <!-- TAB 1: OVERVIEW & LIVE AI TEST -->
@@ -589,18 +589,18 @@
       <section id="tab-pending" class="panel">
         <div class="panel-head">
           <div>
-            <h2>? ??????????????? ??????????</h2>
-            <p>??????????? ???? ???????????? ????????/?????????? ? ?????? ?????????? ?? ???????.</p>
+            <h2>⏳ დასადასტურებელი ცვლილებები</h2>
+            <p>მოდერატორის მიერ დამატებული პასუხები/სიტუაციები აქ ჩანს და ადმინმა უნდა დაადასტუროს.</p>
           </div>
-          <button id="refreshPendingBtn" class="btn btn-sm" type="button">? ?????????</button>
+          <button id="refreshPendingBtn" class="btn btn-sm" type="button">↻ განახლება</button>
         </div>
         <div class="split" style="grid-template-columns:1fr 1fr;">
           <div class="card">
-            <h3 style="margin:0 0 10px;font-size:15px;">?? ???????? ???????? (pending)</h3>
+            <h3 style="margin:0 0 10px;font-size:15px;">🎓 ნასწავლი პასუხები (pending)</h3>
             <div id="pendingTaughtList" class="list"></div>
           </div>
           <div class="card">
-            <h3 style="margin:0 0 10px;font-size:15px;">?? ??? ?????? ?????????? (pending)</h3>
+            <h3 style="margin:0 0 10px;font-size:15px;">🧭 „რა ვქნა?“ სიტუაციები (pending)</h3>
             <div id="pendingAdviceList" class="list"></div>
           </div>
         </div>
@@ -609,39 +609,39 @@
       <section id="tab-users" class="panel">
         <div class="panel-head">
           <div>
-            <h2>?? ?????????????? ??????</h2>
-            <p>????? ????????? ??????, ????? ???????? ?? ????????? IP-?? ????????/??????.</p>
+            <h2>👥 მომხმარებლების მართვა</h2>
+            <p>შექმენი მოდერატორი/ლიდერი, მიუთითე როლი და საჭიროების შემთხვევაში IP-ებიც (წინასწარ/შემდგომ).</p>
           </div>
-          <button id="refreshUsersBtn" class="btn btn-sm" type="button">? ?????????</button>
+          <button id="refreshUsersBtn" class="btn btn-sm" type="button">↻ განახლება</button>
         </div>
         <div class="split">
           <div class="card">
-            <h3 style="margin:0 0 10px;font-size:15px;">? ????? / ???????????</h3>
-            <div class="field"><label>Username</label><input id="userNameInput" type="text" placeholder="???: moderator1" /></div>
+            <h3 id="userFormTitle" style="margin:0 0 10px;font-size:15px;">➕ ახალი მომხმარებელი</h3>
+            <div class="field"><label>მომხმარებელი (Username)</label><input id="userNameInput" type="text" placeholder="მაგ: moderator1" /></div>
             <div class="row" style="margin-top:10px;">
-              <div class="field"><label>?????? (????????? ???????????)</label><input id="userPassInput" type="text" placeholder="??????" /></div>
-              <div class="field"><label>????</label>
+              <div class="field"><label>პაროლი (რედაქტირებისას ცარიელი = არ შეიცვლება)</label><input id="userPassInput" type="text" placeholder="ახალი პაროლი" /></div>
+              <div class="field"><label>როლი</label>
                 <select id="userRoleInput">
-                  <option value="moderator">??????????</option>
-                  <option value="leader">??????</option>
-                  <option value="admin">??????</option>
+                  <option value="moderator">მოდერატორი</option>
+                  <option value="leader">ლიდერი</option>
+                  <option value="admin">ადმინი</option>
                 </select>
               </div>
             </div>
-            <div class="field" style="margin-top:10px;"><label>????????? IP-??? (??????/space-?? ??????????). ??????? = ??????? ????????? ????????</label><input id="userIpsInput" type="text" placeholder="???: 89.232.6.13" /></div>
+            <div class="field" style="margin-top:10px;"><label>დაშვებული IP-ები (მძიმით/space-ით გამოყოფა). ცარიელი = პირველ შესვლაზე მიებმება</label><input id="userIpsInput" type="text" placeholder="მაგ: 89.232.6.13, 1.2.3.4" /></div>
             <input id="userIdInput" type="hidden" />
             <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-              <button id="saveUserBtn" class="btn btn-primary" type="button">?? ???????????? ???????</button>
-              <button id="resetUserFormBtn" class="btn btn-sm" type="button">???????????</button>
+              <button id="saveUserBtn" class="btn btn-primary" type="button">💾 მომხმარებლის შენახვა</button>
+              <button id="resetUserFormBtn" class="btn btn-sm" type="button">ახალი / გასუფთავება</button>
             </div>
             <div class="muted" style="margin-top:10px;font-size:12px;line-height:1.6;">
-              <b>??????????:</b> ????????? ???????? + ??? ?????? ????????, ?????? ????????????? ?????? ??????? ???????????? ??????.<br>
-              <b>??????:</b> ?????, ?????? ??????????? ?? ???????? (???????? ?????????).<br>
-              <b>??????:</b> ????? ?????? + ?????????????/???????????.
+              <b>მოდერატორი:</b> პასუხების სწავლება + „რა ვქნა?“ შექმნა, მაგრამ გამოქვეყნება მხოლოდ ადმინის დადასტურების შემდეგ.<br>
+              <b>ლიდერი:</b> იგივე, მაგრამ დადასტურება არ სჭირდება (პირდაპირ ქვეყნდება).<br>
+              <b>ადმინი:</b> სრული წვდომა + მომხმარებლები/დადასტურება.
             </div>
           </div>
           <div class="card">
-            <h3 style="margin:0 0 10px;font-size:15px;">???????? ?????????????</h3>
+            <h3 style="margin:0 0 10px;font-size:15px;">არსებული მომხმარებლები</h3>
             <div id="usersList" class="list"></div>
           </div>
         </div>
@@ -722,7 +722,7 @@
         $("appView").classList.remove("hidden");
         state.me = me || {};
         state.role = (me && me.role) || "admin";
-        $("hdrUser").textContent = `?? ${me.user || "unoobi"} (${state.role})`;
+        $("hdrUser").textContent = `👤 ${me.user || "unoobi"} (${state.role})`;
         setIpMasked($("hdrIp"), me.ip || "?");
         applyRoleUi();
         loadAllData();
@@ -1207,19 +1207,19 @@
         if (!box) return;
         box.innerHTML = "";
         const items = state.users || [];
-        if (!items.length) { box.innerHTML = '<div class="muted">????????????? ?? ????.</div>'; return; }
+        if (!items.length) { box.innerHTML = '<div class="muted">მომხმარებლები არ არის.</div>'; return; }
         for (const u of items) {
           const row = document.createElement("div");
           row.className = "list-item";
-          const ips = (u.allowedIps || []).join(", ") || "(?????? ???????? ????????)";
+          const ips = (u.allowedIps || []).join(", ") || "(პირველ შესვლაზე მიებმება)";
           row.innerHTML = `
             <div style="min-width:0;">
               <div class="t">${escapeHtml(u.username)} <span class="pill ${u.role==='admin'?'pill-gold':u.role==='leader'?'pill-cyan':'pill-green'}" style="margin-left:6px;">${escapeHtml(u.role)}</span></div>
               <div class="s">IP: ${escapeHtml(ips)}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-sm" data-act="edit">Edit</button>
-              <button class="btn btn-sm btn-danger" data-act="del">?????</button>
+              <button class="btn btn-sm" data-act="edit">✏️ რედაქტირება</button>
+              <button class="btn btn-sm btn-danger" data-act="del">🗑️ წაშლა</button>
             </div>`;
           row.querySelector('[data-act="edit"]').onclick = () => {
             $("userIdInput").value = u.id || "";
@@ -1227,10 +1227,12 @@
             $("userPassInput").value = "";
             $("userRoleInput").value = u.role || "moderator";
             $("userIpsInput").value = (u.allowedIps || []).join(", ");
-            toast("???????????? ??????????? ????????????????");
+            const t = $("userFormTitle"); if (t) t.textContent = "✏️ მომხმარებლის რედაქტირება";
+            const sb = $("saveUserBtn"); if (sb) sb.textContent = "💾 ცვლილების შენახვა";
+            toast("მომხმარებელი ჩატვირთულია რედაქტირებისთვის");
           };
           row.querySelector('[data-act="del"]').onclick = async () => {
-            if (!confirm(`??????? ???????????? ${u.username}?`)) return;
+            if (!confirm(`წავშალო მომხმარებელი ${u.username}?`)) return;
             const { data } = await api("delete_user", { method:"POST", body:{ id: u.id } });
             toast(data.message || data.error || "ok", !data.ok);
             if (data.ok) loadAllData();
@@ -1245,7 +1247,7 @@
         if (tBox) {
           tBox.innerHTML = "";
           const items = state.pendingTaught || [];
-          if (!items.length) tBox.innerHTML = '<div class="muted">??????????????? ???????? ?? ????.</div>';
+          if (!items.length) tBox.innerHTML = '<div class="muted">დასადასტურებელი პასუხები არ არის.</div>';
           for (const it of items) {
             const row = document.createElement("div");
             row.className = "list-item";
@@ -1253,11 +1255,11 @@
               <div style="min-width:0;">
                 <div class="t">${escapeHtml(it.question || "")}</div>
                 <div class="s">${escapeHtml((it.summary||"").slice(0,120))}</div>
-                <div class="s">???????????: ${escapeHtml(it.submittedBy||"?")} ? ${escapeHtml(it.ctxId||"global")}</div>
+                <div class="s">გამგზავნი: ${escapeHtml(it.submittedBy||"?")} · ${escapeHtml(it.ctxId||"global")}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn btn-sm btn-primary" data-act="approve">???????????</button>
-                <button class="btn btn-sm btn-danger" data-act="reject">???????</button>
+                <button class="btn btn-sm btn-primary" data-act="approve">✅ დადასტურება</button>
+                <button class="btn btn-sm btn-danger" data-act="reject">❌ უარყოფა</button>
               </div>`;
             row.querySelector('[data-act="approve"]').onclick = () => approvePending("taught", it.id);
             row.querySelector('[data-act="reject"]').onclick = () => rejectPending("taught", it.id);
@@ -1267,7 +1269,7 @@
         if (aBox) {
           aBox.innerHTML = "";
           const items = state.pendingAdvice || [];
-          if (!items.length) aBox.innerHTML = '<div class="muted">??????????????? ?????????? ?? ????.</div>';
+          if (!items.length) aBox.innerHTML = '<div class="muted">დასადასტურებელი სიტუაციები არ არის.</div>';
           for (const it of items) {
             const row = document.createElement("div");
             row.className = "list-item";
@@ -1275,11 +1277,11 @@
               <div style="min-width:0;">
                 <div class="t">${escapeHtml(it.title || it.id || "")}</div>
                 <div class="s">${escapeHtml((it.summary||"").slice(0,120))}</div>
-                <div class="s">???????????: ${escapeHtml(it.submittedBy||"?")} ? ${escapeHtml(it.id||"")}</div>
+                <div class="s">გამგზავნი: ${escapeHtml(it.submittedBy||"?")} · ${escapeHtml(it.id||"")}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn btn-sm btn-primary" data-act="approve">???????????</button>
-                <button class="btn btn-sm btn-danger" data-act="reject">???????</button>
+                <button class="btn btn-sm btn-primary" data-act="approve">✅ დადასტურება</button>
+                <button class="btn btn-sm btn-danger" data-act="reject">❌ უარყოფა</button>
               </div>`;
             row.querySelector('[data-act="approve"]').onclick = () => approvePending("advice", it.id);
             row.querySelector('[data-act="reject"]').onclick = () => rejectPending("advice", it.id);
@@ -1294,7 +1296,7 @@
         if (data.ok) loadAllData();
       }
       async function rejectPending(kind, id) {
-        if (!confirm("??????? ?? ?????????")) return;
+        if (!confirm("უარყოფ ეს ჩანაწერი?")) return;
         const { data } = await api("reject_pending", { method:"POST", body:{ kind, id } });
         toast(data.message || data.error || "ok", !data.ok);
         if (data.ok) loadAllData();
@@ -1311,11 +1313,19 @@
         };
         const { data } = await api("save_user", { method:"POST", body: payload });
         toast(data.message || data.error || "ok", !data.ok);
-        if (data.ok) { $("userPassInput").value = ""; $("userIdInput").value = data.item?.id || ""; loadAllData(); }
+        if (data.ok) {
+          $("userPassInput").value = "";
+          $("userIdInput").value = data.item?.id || "";
+          const t = $("userFormTitle"); if (t) t.textContent = data.item?.id ? "✏️ მომხმარებლის რედაქტირება" : "➕ ახალი მომხმარებელი";
+          const sb = $("saveUserBtn"); if (sb) sb.textContent = data.item?.id ? "💾 ცვლილების შენახვა" : "💾 მომხმარებლის შენახვა";
+          loadAllData();
+        }
       });
       const resetUserFormBtn = $("resetUserFormBtn");
       if (resetUserFormBtn) resetUserFormBtn.addEventListener("click", () => {
         $("userIdInput").value = ""; $("userNameInput").value = ""; $("userPassInput").value = ""; $("userRoleInput").value = "moderator"; $("userIpsInput").value = "";
+        const t = $("userFormTitle"); if (t) t.textContent = "➕ ახალი მომხმარებელი";
+        const sb = $("saveUserBtn"); if (sb) sb.textContent = "💾 მომხმარებლის შენახვა";
       });
       const refreshUsersBtn = $("refreshUsersBtn");
       if (refreshUsersBtn) refreshUsersBtn.addEventListener("click", loadAllData);
