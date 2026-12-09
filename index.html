@@ -4062,8 +4062,20 @@
       }
 
       // Preload Luka's intro audio right away so playback starts at 0ms
-      const INTRO_AUDIO_SRC = "assets/intro.mp3";
-      introAudioEl = new Audio(INTRO_AUDIO_SRC);
+      // Every 3rd activation/play uses the quieter intro clip.
+      const INTRO_AUDIO_SRC_DEFAULT = "assets/intro.mp3";
+      const INTRO_AUDIO_SRC_QUIET = "assets/intro_quiet.mp3";
+      const INTRO_PLAY_COUNT_KEY = "rp_intro_play_count_v1";
+      function nextIntroAudioSrc() {
+        let n = 0;
+        try { n = parseInt(localStorage.getItem(INTRO_PLAY_COUNT_KEY) || "0", 10) || 0; } catch (_) { n = 0; }
+        const next = n + 1;
+        return { next, src: (next % 3 === 0) ? INTRO_AUDIO_SRC_QUIET : INTRO_AUDIO_SRC_DEFAULT };
+      }
+      function commitIntroAudioPlay(next) {
+        try { localStorage.setItem(INTRO_PLAY_COUNT_KEY, String(next)); } catch (_) {}
+      }
+      introAudioEl = new Audio(INTRO_AUDIO_SRC_DEFAULT);
       introAudioEl.preload = "auto";
 
       let unlockAttached = false;
@@ -4103,8 +4115,9 @@
         if (introPlaying || introStarting) return;
         if (speechSessionId > 0 && !fromUserGesture) return;
 
-        if (!introAudioEl.getAttribute("src")) {
-          introAudioEl.src = INTRO_AUDIO_SRC;
+        const pick = nextIntroAudioSrc();
+        if (introAudioEl.getAttribute("src") !== pick.src) {
+          introAudioEl.src = pick.src;
         }
 
         // Bind to activeAudio so the right-side floating voice dock controls volume/mute/pause/stop/speed!
@@ -4139,6 +4152,7 @@
             introStarting = false;
             introHasStarted = true;
             introPlaying = true;
+            commitIntroAudioPlay(pick.next); // count only successful starts
             detachIntroUnlock();
             updateHubIntroBtn();
             setSpeakingUI(true, "🔊 მისალმება...");
@@ -4153,6 +4167,7 @@
           introStarting = false;
           introHasStarted = true;
           introPlaying = true;
+          commitIntroAudioPlay(pick.next);
           detachIntroUnlock();
           updateHubIntroBtn();
           setSpeakingUI(true, "🔊 მისალმება...");
