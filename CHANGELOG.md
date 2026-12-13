@@ -4,6 +4,11 @@
 
 ---
 
+## [2026-12-13] Live visitors counter (WAU) public გვერდებზე
+- `index.html`, `shinauri.html`: დაემატა WAU (`whos.amung.us` / `waust.at`) live visitors counter snippet (`_waup41`, `gvkeuw5d8h`) ფიქსირებულ ქვედა კონტეინერში (`#liveVisitors`, „ახლა საიტზე:“). ჩანს ყველა public view-ზე (ჰაბი + NG + Shinauri), ადმინ პანელზე (`api/_panel_ui.html`) არ დამატებულა.
+
+---
+
 ## [2026-12-09] `index.html` სკრიპტის `async function handleQuestion` სინტაქსის გასწორება
 - `index.html`: `handleQuestion(query)` გახდა `async function handleQuestion(query)`, რადგან შიგნით `await askGroundedAI(...)` ეძახებოდა (მანამდე `SyntaxError`-ის გამო ჰაბის ბარათები აღარ იხატებოდა `https://jamerrp.vercel.app/`-ზე).
 

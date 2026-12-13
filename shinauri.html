@@ -824,6 +824,58 @@
       .ask-submit { padding: 13px 18px; }
       .docs-grid { grid-template-columns: 1fr; }
     }
+
+    /* Live visitors counter (WAU / whos.amung.us) — public pages only */
+    #liveVisitors {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: 950;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(7, 9, 13, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #e6edf7;
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    #liveVisitors .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2ee66b;
+      box-shadow: 0 0 8px rgba(46, 230, 107, 0.85);
+      animation: livePulse 1.8s ease-in-out infinite;
+    }
+    #liveVisitors .live-widget {
+      display: inline-flex;
+      align-items: center;
+      height: 15px;
+      overflow: hidden;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    @media (max-width: 820px) {
+      #liveVisitors {
+        left: 10px;
+        bottom: 88px;
+        font-size: 11px;
+        padding: 5px 10px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #liveVisitors .live-dot { animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -1948,5 +2000,14 @@
       detectTTSEngine();
     })();
   </script>
+
+  <!-- Live visitors counter (WAU / whos.amung.us) — visible on all public pages, not in admin -->
+  <div id="liveVisitors" role="status" aria-live="polite" title="საიტზე ახლა მყოფი მომხმარებლების რაოდენობა">
+    <span class="live-dot" aria-hidden="true"></span>
+    <span class="live-label">ახლა საიტზე:</span>
+    <span class="live-widget">
+      <script id="_waup41">var _wau = _wau || []; _wau.push(["small", "gvkeuw5d8h", "p41"]);</script><script async src="//waust.at/s.js"></script>
+    </span>
+  </div>
 </body>
 </html>
