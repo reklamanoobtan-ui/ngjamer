@@ -2147,8 +2147,33 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
+    .tiles-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     @media (max-width: 960px) { .tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .tiles-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .tiles-grid, .tiles-grid.cols-2 { grid-template-columns: 1fr; } }
+    .detail-nav-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .back-home-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(14, 29, 38, 0.85);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .back-home-mini:hover { border-color: var(--accent); color: #fff; background: rgba(46, 230, 214, 0.12); }
 
     .nav-tile {
       --tile-accent: #2ee6d6;
@@ -2518,10 +2543,13 @@
       <div id="ngLibraryTileWrap"></div>
     </section>
 
-    <!-- DETAIL VIEW: Opened Section View -->
+    <!-- DETAIL VIEW: Level 2 (Sub-Tiles) & Level 3 (Standard Content) -->
     <section id="ngDetailView" class="hidden" aria-label="არჩეული განყოფილება">
       <div class="detail-nav-bar">
-        <button id="ngBackToTilesBtn" class="back-tiles-btn" type="button">← ყველა განყოფილება</button>
+        <div class="detail-nav-left">
+          <button id="ngBackToTilesBtn" class="back-tiles-btn" type="button">← ყველა განყოფილება</button>
+          <button id="ngBackHomeMiniBtn" class="back-home-mini hidden" type="button" title="დაბრუნდი მთავარ უჯრებზე">🏠 მთავარი</button>
+        </div>
         <div class="detail-switcher" id="ngDetailSwitcher"></div>
       </div>
       <div id="ngDetailBody"></div>
@@ -3978,17 +4006,241 @@
       const ngDetailSwitcher = document.getElementById("ngDetailSwitcher");
       const ngDetailBody = document.getElementById("ngDetailBody");
       const ngBackToTilesBtn = document.getElementById("ngBackToTilesBtn");
+      const ngBackHomeMiniBtn = document.getElementById("ngBackHomeMiniBtn");
 
       let activeNgSectionId = null;
+      let activeNgSubId = null;
+      let activeForcesAdviceSub = "all";
       const activeSubOrgByTile = {
         crime_group: "crime",
         forces_group: "police",
         civil_group: "gov"
       };
-      let activeLawCat = "ALL";
       let activeLibCat = "ALL";
       let showAllLibDocs = false;
       const DOCS_INITIAL_LIMIT = 14;
+
+      const NG_SECTION_OVERVIEWS = {
+        advice: "აქ თავმოყრილია პრაქტიკული რჩევები რეალური RP სიტუაციებისთვის. აირჩიე მიმართულება — კრაიმი, ძალოვანი სტრუქტურები (პოლიცია და გვარდია ერთად) ან მოქალაქე — და მიიღე ნაბიჯ-ნაბიჯ ინსტრუქცია AI ჩაკითხვით.",
+        crime_group: "ეს განყოფილება აერთიანებს კრიმინალურ სტრუქტურებს: ბანდებს, ბაიკერულ კლუბებს და ოჯახებს. აირჩიე შენი მიმართულება და ნახე გეტოს, ძარცვის, ტერიტორიების ომის და ოჯახური წესები.",
+        forces_group: "ძალოვანი სტრუქტურების განყოფილებაშია პოლიცია, სუსი, სპეციალური საგამოძიებო სამსახური, ეროვნული გვარდია და სპს ციხე. აირჩიე კონკრეტული უწყება შინაგანაწესის, დაკავების წესებისა და მუხლების სანახავად.",
+        civil_group: "აქ არის სახელმწიფო და სამოქალაქო სტრუქტურები: მთავრობა და სასამართლო, სასწრაფო დახმარება სსდ და მედია NG News. აირჩიე სასურველი უწყება წესებისა და უფლებამოსილებების სანახავად.",
+        laws_group: "კონსტიტუციის, კოდექსების და კანონების განყოფილება. შეგიძლია ცალკე შეხვიდე შტატის კონსტიტუციაში, 7 მთავარ კოდექსში ან 18 სპეციალურ კანონში.",
+        rules_group: "NG GTA 5 RP პროექტის ოფიციალური წესები დაყოფილია 5 მიმართულებად: ძირითადი RP წესები, კრიმინალური წესები, სახელმწიფო სტრუქტურები, ოჯახები და სერვერის ღონისძიებები.",
+        library: "სრული კანონმდებლობის ბიბლიოთეკა აერთიანებს ყველა 96 ოფიციალურ დოკუმენტს ge-gta.com-იდან კატეგორიის ფილტრითა და სწრაფი ძებნით."
+      };
+
+      const NG_SUB_ACCENTS = [
+        { accent: "#2ee6d6", bg: "rgba(46, 230, 214, 0.14)" },
+        { accent: "#f87171", bg: "rgba(248, 113, 113, 0.14)" },
+        { accent: "#38bdf8", bg: "rgba(56, 189, 248, 0.14)" },
+        { accent: "#fbbf24", bg: "rgba(251, 191, 36, 0.14)" },
+        { accent: "#c084fc", bg: "rgba(192, 132, 252, 0.14)" },
+        { accent: "#34d399", bg: "rgba(52, 211, 153, 0.14)" }
+      ];
+
+      function speakOverviewBanner(title, intentLabel, speechText, previewDocs = []) {
+        const sentences = String(speechText || "").split(/(?<=[.!?])\s+/).filter(Boolean);
+        const previewMatches = [];
+        for (const d of previewDocs.slice(0, 3)) {
+          if (!d) continue;
+          const chs = engine.chunksByDoc.get(d.id) || [];
+          if (chs[0]) {
+            previewMatches.push({
+              ...chs[0],
+              docTitle: d.title,
+              docCategory: d.category,
+              docSubcategory: d.subcategory,
+              docUrl: d.url
+            });
+          }
+        }
+        showAnswer({
+          title,
+          intentLabel,
+          summary: sentences[0] || speechText,
+          bullets: sentences.slice(1),
+          speech: speechText,
+          matches: previewMatches,
+          tokens: [],
+          primaryDocId: previewMatches[0] ? previewMatches[0].docId : null
+        });
+      }
+
+      function getNgSubTiles(sectionId) {
+        if (sectionId === "advice") {
+          const crimeCnt = ADVICE_PLAYBOOKS.filter((p) => p.role === "crime").length;
+          const policeCnt = ADVICE_PLAYBOOKS.filter((p) => p.role === "police").length;
+          const armyCnt = ADVICE_PLAYBOOKS.filter((p) => p.role === "army").length;
+          const citizenCnt = ADVICE_PLAYBOOKS.filter((p) => p.role === "citizen").length;
+          return [
+            {
+              id: "crime",
+              icon: "🏴",
+              title: "კრაიმი — RP რჩევები",
+              shortLabel: "🏴 კრაიმი",
+              desc: "მანქანის გატაცება, ძარცვა, გატაცება, გეტო, პოლიციისგან გაქცევა და კრაიმ სიტუაციები",
+              badge: `${crimeCnt} სიტუაცია`,
+              accent: "#f87171",
+              accentBg: "rgba(248, 113, 113, 0.14)",
+              overviewSpeech: "კრაიმის RP რჩევების განყოფილება. აქ ნახავ პრაქტიკულ პასუხებს მანქანის გატაცებაზე, ძარცვაზე, მძევლებზე, ციხის ვადებსა და პოლიციასთან კონტაქტზე."
+            },
+            {
+              id: "forces",
+              icon: "🚓",
+              title: "ძალოვანი სტრუქტურები",
+              shortLabel: "🚓 ძალოვნები",
+              desc: "პოლიცია, სუსი, სსს და ეროვნული გვარდია — დაკავება, პოსტის დაცვა, ორდერები და ძალის გამოყენება",
+              badge: `${policeCnt + armyCnt} სიტუაცია`,
+              accent: "#38bdf8",
+              accentBg: "rgba(56, 189, 248, 0.14)",
+              overviewSpeech: "ძალოვანი სტრუქტურების RP რჩევები აერთიანებს პოლიციასა და ეროვნულ გვარდიას. შიგნით შეგიძლია გადართო პოლიციის და გვარდიელების კონკრეტულ სიტუაციებზე."
+            },
+            {
+              id: "citizen",
+              icon: "👥",
+              title: "მოქალაქე — უფლებები & რჩევები",
+              shortLabel: "👥 მოქალაქე",
+              desc: "პოლიციის გაჩერება, მირანდას უფლებები, ადვოკატი, ადმინის ჩარევა, მედიკები და იმუნიტეტი",
+              badge: `${citizenCnt} სიტუაცია`,
+              accent: "#2ee6d6",
+              accentBg: "rgba(46, 230, 214, 0.14)",
+              overviewSpeech: "მოქალაქის RP რჩევები. აქ სწრაფად გაიგებ შენს უფლებებს დაკავებისას, საგზაო გაჩერებაზე, ადვოკატისა და ზარის მოთხოვნაზე და ადმინისტრაციასთან გასაჩივრებაზე."
+            }
+          ];
+        }
+
+        const tileDef = NG_TILE_SECTIONS.find((t) => t.id === sectionId);
+        if (tileDef && tileDef.orgIds) {
+          return tileDef.orgIds.map((oid, idx) => {
+            const org = orgById.get(oid);
+            if (!org) return null;
+            const pal = NG_SUB_ACCENTS[idx % NG_SUB_ACCENTS.length];
+            const docCount = (getOrgAllowedDocTitles(org) || []).length;
+            return {
+              id: oid,
+              icon: org.icon,
+              title: org.name,
+              shortLabel: `${org.icon} ${org.shortName}`,
+              desc: org.subtitle,
+              badge: docCount ? `${docCount} დოკუმენტი` : "წესები",
+              accent: pal.accent,
+              accentBg: pal.bg,
+              overviewSpeech: org.overviewSpeech
+            };
+          }).filter(Boolean);
+        }
+
+        if (sectionId === "laws_group") {
+          const constDocs = legislationDocs.filter((d) => d.category === "კონსტიტუცია");
+          const codeDocs = legislationDocs.filter((d) => d.category === "კოდექსები");
+          const lawDocs = legislationDocs.filter((d) => d.category === "კანონები");
+          return [
+            {
+              id: "constitution",
+              icon: "📜",
+              title: "შტატის კონსტიტუცია",
+              shortLabel: "📜 კონსტიტუცია",
+              desc: "უზენაესი კანონი, მოქალაქეთა უფლებები, ხელისუფლების შტოები და სახელმწიფო მოწყობა",
+              badge: `${constDocs.length} დოკუმენტი`,
+              accent: "#fbbf24",
+              accentBg: "rgba(251, 191, 36, 0.14)",
+              docs: constDocs,
+              overviewSpeech: "NG შტატის კონსტიტუცია არის მთავარი უზენაესი კანონი, რომელიც განსაზღვრავს მოქალაქეთა ძირითად უფლებებს, მთავრობისა და სასამართლოს უფლებამოსილებებს."
+            },
+            {
+              id: "codes",
+              icon: "⚖️",
+              title: "კოდექსები",
+              shortLabel: "⚖️ კოდექსები",
+              desc: "სისხლის სამართლის, ადმინისტრაციული, საპროცესო, საგზაო, შრომის, საგადასახადო და სამოქალაქო კოდექსები",
+              badge: `${codeDocs.length} კოდექსი`,
+              accent: "#2ee6d6",
+              accentBg: "rgba(46, 230, 214, 0.14)",
+              docs: codeDocs,
+              overviewSpeech: "აქ თავმოყრილია შტატის 7 მთავარი კოდექსი: სისხლის, ადმინისტრაციული, საპროცესო, საგზაო და შრომის კოდექსები — ჯარიმებით, მუხლებითა და სასჯელის ვადებით."
+            },
+            {
+              id: "laws",
+              icon: "📘",
+              title: "სპეციალური კანონები",
+              shortLabel: "📘 კანონები",
+              desc: "იარაღი, ადვოკატურა, იმუნიტეტი, ორდერები, დახურული ტერიტორიები, პროკურატურა და სახელმწიფო დოკუმენტები",
+              badge: `${lawDocs.length} კანონი`,
+              accent: "#38bdf8",
+              accentBg: "rgba(56, 189, 248, 0.14)",
+              docs: lawDocs,
+              overviewSpeech: "სპეციალური კანონების განყოფილებაშია 18 მნიშვნელოვანი კანონი: იარაღის ლიცენზია, ადვოკატურა, ხელშეუხებლობა, დახურული ზონები და ორდერების წესი."
+            }
+          ];
+        }
+
+        if (sectionId === "rules_group") {
+          const groups = [
+            {
+              id: "core",
+              sub: "პროექტის წესები",
+              icon: "📋",
+              title: "ძირითადი RP წესები",
+              shortLabel: "📋 ძირითადი",
+              desc: "DM/VDM/PG/MG/NRD, Combat Log, მწვანე ზონები, დაკითხვა, ადმინისტრაცია და ლიდერების წესები",
+              accent: "#c084fc",
+              accentBg: "rgba(192, 132, 252, 0.14)",
+              overviewSpeech: "პროექტის ძირითადი RP წესები — ყველა მოთამაშისთვის აუცილებელი საბაზისო წესები, აკრძალვები, დაკითხვისა და ადმინისტრაციის წესები."
+            },
+            {
+              id: "criminal",
+              sub: "კრიმინალური სტრუქტურების წესები",
+              icon: "🏴",
+              title: "კრიმინალური სტრუქტურები",
+              shortLabel: "🏴 კრაიმი",
+              desc: "კრიმინალური ორგანიზაციების ზოგადი წესები, ტერიტორიის ომი, ბენზინგასამართების დაპყრობა და გატაცება",
+              accent: "#f87171",
+              accentBg: "rgba(248, 113, 113, 0.14)",
+              overviewSpeech: "კრიმინალური სტრუქტურების ოფიციალური წესები: ბანდების ფერები, ნიღბები, ტერიტორიების ომი და კრიმინალური ოპერაციების ლიმიტები."
+            },
+            {
+              id: "state",
+              sub: "სახელმწიფო სტრუქტურების წესები",
+              icon: "🏛️",
+              title: "სახელმწიფო სტრუქტურები",
+              shortLabel: "🏛️ სახელმწიფო",
+              desc: "სახელმწიფო ორგანიზაციების ზოგადი წესები, არჩევნები და პოლიტიკური პარტიები",
+              accent: "#38bdf8",
+              accentBg: "rgba(56, 189, 248, 0.14)",
+              overviewSpeech: "სახელმწიფო ორგანიზაციების ზოგადი წესები და არჩევნების რეგლამენტი NG სერვერზე."
+            },
+            {
+              id: "family",
+              sub: "ოჯახების წესები",
+              icon: "🏠",
+              title: "ოჯახების წესები",
+              shortLabel: "🏠 ოჯახები",
+              desc: "საოჯახო ორგანიზაციების სტრუქტურა, უფლებები და ოჯახების ომის წესები",
+              accent: "#fbbf24",
+              accentBg: "rgba(251, 191, 36, 0.14)",
+              overviewSpeech: "საოჯახო ორგანიზაციებისა და ოჯახებს შორის ომის ოფიციალური წესები."
+            },
+            {
+              id: "events",
+              sub: "სერვერის ღონისძიებები და აქტივობები",
+              icon: "🎯",
+              title: "ღონისძიებები & აქტივობები",
+              shortLabel: "🎯 ივენთები",
+              desc: "გრაფიტის ომი, სახიფათო უბანი, ბანკისა და ბიზნესის ძარცვა, კონვოი და მასიური ივენთები",
+              accent: "#34d399",
+              accentBg: "rgba(52, 211, 153, 0.14)",
+              overviewSpeech: "სერვერის ღონისძიებებისა და აქტივობების წესები: ბანკებისა და ბიზნესების ძარცვა, გრაფიტის ომი, სახიფათო უბანი და სხვა ივენთები."
+            }
+          ];
+          return groups.map((g) => {
+            const docs = projectRulesDocs.filter((d) => (d.subcategory || "") === g.sub);
+            return { ...g, badge: `${docs.length} წესი`, docs };
+          }).filter((g) => g.docs.length > 0);
+        }
+
+        return [];
+      }
 
       function renderNgHomeTiles() {
         if (!ngTilesGrid || !ngLibraryTileWrap) return;
@@ -4014,7 +4266,7 @@
               <span class="nav-tile-arrow">→</span>
             </div>
           `;
-          btn.addEventListener("click", () => ngOpenSection(tile.id, true));
+          btn.addEventListener("click", () => ngOpenSection(tile.id, true, null));
           ngTilesGrid.appendChild(btn);
         }
 
@@ -4036,30 +4288,57 @@
             <span class="nav-tile-arrow">→</span>
           </div>
         `;
-        libBtn.addEventListener("click", () => ngOpenSection("library", true));
+        libBtn.addEventListener("click", () => ngOpenSection("library", true, null));
         ngLibraryTileWrap.appendChild(libBtn);
       }
 
-      function renderNgDetailSwitcher() {
+      function renderNgDetailNavBar() {
+        const parentTile = NG_TILE_SECTIONS.find((t) => t.id === activeNgSectionId);
+        if (ngBackToTilesBtn) {
+          if (activeNgSubId && parentTile) {
+            ngBackToTilesBtn.textContent = `← ${parentTile.title}`;
+          } else {
+            ngBackToTilesBtn.textContent = "← ყველა განყოფილება";
+          }
+        }
+        if (ngBackHomeMiniBtn) {
+          ngBackHomeMiniBtn.classList.toggle("hidden", !activeNgSubId);
+        }
         if (!ngDetailSwitcher) return;
         ngDetailSwitcher.innerHTML = "";
-        const allItems = [
-          ...NG_TILE_SECTIONS.map((t) => ({ id: t.id, label: t.shortLabel })),
-          { id: "library", label: `📚 ${DB.docs.length}` }
-        ];
-        for (const it of allItems) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "switch-pill" + (it.id === activeNgSectionId ? " active" : "");
-          b.textContent = it.label;
-          b.addEventListener("click", () => ngOpenSection(it.id, true));
-          ngDetailSwitcher.appendChild(b);
+
+        if (activeNgSubId && activeNgSectionId !== "library") {
+          // Level 3: show sibling sub-tile switcher pills
+          const subs = getNgSubTiles(activeNgSectionId);
+          for (const sub of subs) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "switch-pill" + (sub.id === activeNgSubId ? " active" : "");
+            b.textContent = sub.shortLabel;
+            b.addEventListener("click", () => ngOpenSection(activeNgSectionId, true, sub.id));
+            ngDetailSwitcher.appendChild(b);
+          }
+        } else {
+          // Level 2 (or Library): show Level-1 section switcher pills
+          const allItems = [
+            ...NG_TILE_SECTIONS.map((t) => ({ id: t.id, label: t.shortLabel })),
+            { id: "library", label: `📚 ${DB.docs.length}` }
+          ];
+          for (const it of allItems) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "switch-pill" + (it.id === activeNgSectionId ? " active" : "");
+            b.textContent = it.label;
+            b.addEventListener("click", () => ngOpenSection(it.id, true, null));
+            ngDetailSwitcher.appendChild(b);
+          }
         }
       }
 
       function ngShowHomeTiles(pushHash = false) {
         closeAnswerPanel();
         activeNgSectionId = null;
+        activeNgSubId = null;
         if (ngDetailView) ngDetailView.classList.add("hidden");
         if (ngHomeTilesView) ngHomeTilesView.classList.remove("hidden");
         if (pushHash && window.location.hash !== "#ng") {
@@ -4068,7 +4347,62 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
-      function ngOpenSection(sectionId, pushHash = false) {
+      function renderNgSubTilesMenu(sectionId) {
+        const tileDef = NG_TILE_SECTIONS.find((t) => t.id === sectionId);
+        const subTiles = getNgSubTiles(sectionId);
+        if (!tileDef || !subTiles.length) {
+          ngShowHomeTiles(false);
+          return;
+        }
+        const overviewSpeech = NG_SECTION_OVERVIEWS[sectionId] || tileDef.desc;
+        const gridColsClass = (subTiles.length === 2 || subTiles.length === 4) ? "tiles-grid cols-2" : "tiles-grid";
+
+        ngDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>${tileDef.icon}</span><span>${escapeHtml(tileDef.title)}</span></h2>
+              <p class="section-banner-sub">${escapeHtml(tileDef.desc)}</p>
+            </div>
+            <button id="secGroupOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
+          </div>
+          <div class="home-tiles-head" style="margin-top:6px;">
+            <h1 style="font-size:16px;">აირჩიე ქვე-განყოფილება</h1>
+            <span>დააჭირე სასურველ უჯრას დეტალური მენიუს გასახსნელად</span>
+          </div>
+          <div class="${gridColsClass}" id="ngSubTilesGrid"></div>
+        `;
+
+        ngDetailBody.querySelector("#secGroupOverviewSpeakBtn").addEventListener("click", () => {
+          speakOverviewBanner(`${tileDef.icon} ${tileDef.title}`, "განყოფილების მიმოხილვა", overviewSpeech, []);
+        });
+
+        const grid = ngDetailBody.querySelector("#ngSubTilesGrid");
+        for (const sub of subTiles) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "nav-tile";
+          btn.style.setProperty("--tile-accent", sub.accent);
+          btn.style.setProperty("--tile-bg", sub.accentBg);
+          btn.innerHTML = `
+            <div>
+              <div class="nav-tile-top">
+                <span class="nav-tile-icon">${sub.icon}</span>
+                <span class="nav-tile-badge">${escapeHtml(sub.badge)}</span>
+              </div>
+              <h2 class="nav-tile-title">${escapeHtml(sub.title)}</h2>
+              <p class="nav-tile-desc">${escapeHtml(sub.desc)}</p>
+            </div>
+            <div class="nav-tile-foot">
+              <span>გახსნა</span>
+              <span class="nav-tile-arrow">→</span>
+            </div>
+          `;
+          btn.addEventListener("click", () => ngOpenSection(sectionId, true, sub.id));
+          grid.appendChild(btn);
+        }
+      }
+
+      function ngOpenSection(sectionId, pushHash = false, subId = null) {
         closeAnswerPanel();
         const validIds = new Set([...NG_TILE_SECTIONS.map((t) => t.id), "library"]);
         if (!validIds.has(sectionId)) {
@@ -4076,20 +4410,44 @@
           return;
         }
         activeNgSectionId = sectionId;
+        const subTiles = sectionId === "library" ? [] : getNgSubTiles(sectionId);
+        const validSub = subId && subTiles.some((s) => s.id === subId) ? subId : null;
+        activeNgSubId = validSub;
+
         if (ngHomeTilesView) ngHomeTilesView.classList.add("hidden");
         if (ngDetailView) ngDetailView.classList.remove("hidden");
-        renderNgDetailSwitcher();
+        renderNgDetailNavBar();
 
         const tileDef = NG_TILE_SECTIONS.find((t) => t.id === sectionId);
-        if (sectionId === "advice") renderNgAdviceSection();
-        else if (tileDef && tileDef.orgIds) renderNgOrgGroupSection(tileDef);
-        else if (sectionId === "laws_group") renderNgDocsSubsetSection(tileDef, legislationDocs, true);
-        else if (sectionId === "rules_group") renderNgDocsSubsetSection(tileDef, projectRulesDocs, false);
-        else if (sectionId === "library") renderNgLibrarySection();
+        if (sectionId === "library") {
+          renderNgLibrarySection();
+        } else if (!validSub) {
+          // LEVEL 2: Sub-Tiles Menu + Overview Voice
+          renderNgSubTilesMenu(sectionId);
+        } else {
+          // LEVEL 3: Standard Detail View
+          const subObj = subTiles.find((s) => s.id === validSub);
+          if (sectionId === "advice") {
+            renderNgAdviceSubSection(subObj);
+          } else if (tileDef && tileDef.orgIds) {
+            activeSubOrgByTile[tileDef.id] = validSub;
+            renderNgOrgSingleSection(tileDef, validSub);
+          } else if (sectionId === "laws_group" || sectionId === "rules_group") {
+            renderNgDocsSubGroupSection(subObj);
+          }
+        }
 
         if (pushHash) {
-          rpTrack({ type: "tile_click", server: "ng", category: sectionId });
-          const targetHash = `#ng/${sectionId}`;
+          if (validSub) {
+            if (tileDef && tileDef.orgIds) {
+              rpTrack({ type: "suborg_click", server: "ng", sub: validSub });
+            } else {
+              rpTrack({ type: "suborg_click", server: "ng", sub: `${sectionId}:${validSub}` });
+            }
+          } else {
+            rpTrack({ type: "tile_click", server: "ng", category: sectionId });
+          }
+          const targetHash = validSub ? `#ng/${sectionId}/${validSub}` : `#ng/${sectionId}`;
           if (window.location.hash !== targetHash) {
             try { history.pushState(null, "", targetHash); } catch (_) {}
           }
@@ -4097,46 +4455,64 @@
         }
       }
 
-      function renderNgAdviceSection() {
+      function renderNgAdviceSubSection(subObj) {
+        const isForces = subObj.id === "forces";
+        if (isForces) activeForcesAdviceSub = "all";
+        const policeList = ADVICE_PLAYBOOKS.filter((pb) => pb.role === "police");
+        const armyList = ADVICE_PLAYBOOKS.filter((pb) => pb.role === "army");
+
         ngDetailBody.innerHTML = `
           <div class="section-banner">
             <div>
-              <h2 class="section-banner-title"><span>🧭</span><span>რა ვქნა? — პრაქტიკული RP რჩევები</span></h2>
-              <p class="section-banner-sub">აირჩიე სიტუაცია — ბოტი მარტივად აგიხსნის და შეგიძლია AI-ს იქვე დაუსვა დამატებითი „ჩაკითხვა“.</p>
+              <h2 class="section-banner-title"><span>${subObj.icon}</span><span>${escapeHtml(subObj.title)}</span></h2>
+              <p class="section-banner-sub">${escapeHtml(subObj.desc)}</p>
             </div>
+            <button id="secAdviceOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
           </div>
+          ${isForces ? `
           <div class="explorer-controls" style="margin-bottom:14px;">
             <div class="tabs" id="secNgAdviceTabs">
-              <button class="tab-btn${activeAdviceRole === "all" ? " active" : ""}" data-role="all" type="button">ყველა (${ADVICE_PLAYBOOKS.length})</button>
-              <button class="tab-btn${activeAdviceRole === "crime" ? " active" : ""}" data-role="crime" type="button">🏴 კრაიმი</button>
-              <button class="tab-btn${activeAdviceRole === "police" ? " active" : ""}" data-role="police" type="button">🚓 პოლიცია / ძალოვანი</button>
-              <button class="tab-btn${activeAdviceRole === "army" ? " active" : ""}" data-role="army" type="button">🪖 გვარდიელებისთვის</button>
-              <button class="tab-btn${activeAdviceRole === "citizen" ? " active" : ""}" data-role="citizen" type="button">👥 მოქალაქე</button>
+              <button class="tab-btn active" data-role="all" type="button">ყველა ძალოვანი (${policeList.length + armyList.length})</button>
+              <button class="tab-btn" data-role="police" type="button">🚓 პოლიცია / ძალოვანი (${policeList.length})</button>
+              <button class="tab-btn" data-role="army" type="button">🛡️ გვარდიელებისთვის (${armyList.length})</button>
             </div>
-          </div>
+          </div>` : ""}
           <div class="cards-grid-2" id="secNgAdviceGrid"></div>
         `;
-        const tabs = ngDetailBody.querySelector("#secNgAdviceTabs");
-        const grid = ngDetailBody.querySelector("#secNgAdviceGrid");
-        const fill = () => renderPlaybookGrid(grid, ADVICE_PLAYBOOKS.filter((pb) => activeAdviceRole === "all" || pb.role === activeAdviceRole));
-        tabs.addEventListener("click", (e) => {
-          const btn = e.target.closest(".tab-btn");
-          if (!btn) return;
-          closeAnswerPanel();
-          activeAdviceRole = btn.dataset.role;
-          tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-          fill();
+
+        ngDetailBody.querySelector("#secAdviceOverviewSpeakBtn").addEventListener("click", () => {
+          speakOverviewBanner(`${subObj.icon} ${subObj.title}`, "RP რჩევების მიმოხილვა", subObj.overviewSpeech, []);
         });
+
+        const grid = ngDetailBody.querySelector("#secNgAdviceGrid");
+        const fill = () => {
+          let list;
+          if (isForces) {
+            list = activeForcesAdviceSub === "all"
+              ? [...policeList, ...armyList]
+              : ADVICE_PLAYBOOKS.filter((pb) => pb.role === activeForcesAdviceSub);
+          } else {
+            list = ADVICE_PLAYBOOKS.filter((pb) => pb.role === subObj.id);
+          }
+          renderPlaybookGrid(grid, list);
+        };
+
+        const tabs = ngDetailBody.querySelector("#secNgAdviceTabs");
+        if (tabs) {
+          tabs.addEventListener("click", (e) => {
+            const btn = e.target.closest(".tab-btn");
+            if (!btn) return;
+            closeAnswerPanel();
+            activeForcesAdviceSub = btn.dataset.role;
+            tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            fill();
+          });
+        }
         fill();
       }
 
-      function renderNgOrgGroupSection(tileDef) {
-        const subIds = tileDef.orgIds || [];
-        let curSub = activeSubOrgByTile[tileDef.id];
-        if (!subIds.includes(curSub)) curSub = subIds[0];
-        activeSubOrgByTile[tileDef.id] = curSub;
-
-        const org = orgById.get(curSub) || ORG_MENUS[0];
+      function renderNgOrgSingleSection(tileDef, orgId) {
+        const org = orgById.get(orgId) || ORG_MENUS[0];
         const prioLabels = { 1: "🔴 მთავარი", 2: "🟡 საჭირო", 3: "🟢 დამატებითი" };
         const guideEntries = [];
         const seen = new Set();
@@ -4149,7 +4525,6 @@
         }
 
         ngDetailBody.innerHTML = `
-          <div class="sub-org-tabs" id="secSubOrgTabs"></div>
           <div class="section-banner">
             <div>
               <h2 class="section-banner-title"><span>${org.icon}</span><span>${escapeHtml(org.name)}</span></h2>
@@ -4172,52 +4547,10 @@
           </div>
         `;
 
-        const subTabs = ngDetailBody.querySelector("#secSubOrgTabs");
-        for (const oid of subIds) {
-          const o = orgById.get(oid);
-          if (!o) continue;
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "sub-org-btn" + (oid === curSub ? " active" : "");
-          b.innerHTML = `<span>${o.icon}</span><span>${escapeHtml(o.shortName)}</span>`;
-          b.addEventListener("click", () => {
-            if (activeSubOrgByTile[tileDef.id] === oid) return;
-            rpTrack({ type: "suborg_click", server: "ng", sub: oid });
-            closeAnswerPanel();
-            activeSubOrgByTile[tileDef.id] = oid;
-            renderNgOrgGroupSection(tileDef);
-          });
-          subTabs.appendChild(b);
-        }
-
         ngDetailBody.querySelector("#secOrgOverviewSpeakBtn").addEventListener("click", () => {
-          const sentences = org.overviewSpeech.split(/(?<=[.!?])\s+/).filter(Boolean);
           const allowed = getOrgAllowedDocTitles(org) || [];
-          const previewMatches = [];
-          for (const t of allowed.slice(0, 3)) {
-            const d = docByTitle.get(t);
-            if (!d) continue;
-            const chs = engine.chunksByDoc.get(d.id) || [];
-            if (chs[0]) {
-              previewMatches.push({
-                ...chs[0],
-                docTitle: d.title,
-                docCategory: d.category,
-                docSubcategory: d.subcategory,
-                docUrl: d.url
-              });
-            }
-          }
-          showAnswer({
-            title: `${org.icon} ${org.name}`,
-            intentLabel: "ორგანიზაციის სწრაფი მიმოხილვა",
-            summary: sentences[0] || org.overviewSpeech,
-            bullets: sentences.slice(1),
-            speech: org.overviewSpeech,
-            matches: previewMatches,
-            tokens: [],
-            primaryDocId: previewMatches[0] ? previewMatches[0].docId : null
-          });
+          const previewDocs = allowed.slice(0, 3).map((t) => docByTitle.get(t)).filter(Boolean);
+          speakOverviewBanner(`${org.icon} ${org.name}`, "ორგანიზაციის სწრაფი მიმოხილვა", org.overviewSpeech, previewDocs);
         });
 
         const exWrap = ngDetailBody.querySelector("#secOrgExamples");
@@ -4319,60 +4652,33 @@
         return item;
       }
 
-      function renderNgDocsSubsetSection(tileDef, docsList, showSubCats) {
-        const subCounts = new Map();
-        for (const d of docsList) subCounts.set(d.category, (subCounts.get(d.category) || 0) + 1);
-        if (!showSubCats) activeLawCat = "ALL";
-
+      function renderNgDocsSubGroupSection(subObj) {
+        const docsList = subObj.docs || [];
         ngDetailBody.innerHTML = `
           <div class="section-banner">
             <div>
-              <h2 class="section-banner-title"><span>${tileDef.icon}</span><span>${escapeHtml(tileDef.title)} (${docsList.length})</span></h2>
-              <p class="section-banner-sub">${escapeHtml(tileDef.desc)}</p>
+              <h2 class="section-banner-title"><span>${subObj.icon}</span><span>${escapeHtml(subObj.title)} (${docsList.length})</span></h2>
+              <p class="section-banner-sub">${escapeHtml(subObj.desc)}</p>
             </div>
+            <button id="secDocsOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
           </div>
+          ${docsList.length > 3 ? `
           <div class="explorer-controls" style="margin-bottom:14px;">
-            <div class="tabs" id="secSubsetTabs"></div>
             <input id="secSubsetFilter" class="doc-filter" type="text" placeholder="🔍 გაფილტრე დოკუმენტები..." />
-          </div>
+          </div>` : ""}
           <div class="cards-grid-2" id="secSubsetGrid"></div>
         `;
-        const tabs = ngDetailBody.querySelector("#secSubsetTabs");
+        ngDetailBody.querySelector("#secDocsOverviewSpeakBtn").addEventListener("click", () => {
+          speakOverviewBanner(`${subObj.icon} ${subObj.title}`, "კატეგორიის მიმოხილვა", subObj.overviewSpeech || subObj.desc, docsList.slice(0, 3));
+        });
         const filter = ngDetailBody.querySelector("#secSubsetFilter");
         const grid = ngDetailBody.querySelector("#secSubsetGrid");
-
-        if (showSubCats) {
-          const allB = document.createElement("button");
-          allB.type = "button";
-          allB.className = "tab-btn" + (activeLawCat === "ALL" ? " active" : "");
-          allB.dataset.cat = "ALL";
-          allB.textContent = `ყველა (${docsList.length})`;
-          tabs.appendChild(allB);
-          for (const [cat, cnt] of subCounts.entries()) {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = "tab-btn" + (activeLawCat === cat ? " active" : "");
-            b.dataset.cat = cat;
-            b.textContent = `${cat} (${cnt})`;
-            tabs.appendChild(b);
-          }
-          tabs.addEventListener("click", (e) => {
-            const btn = e.target.closest(".tab-btn");
-            if (!btn) return;
-            closeAnswerPanel();
-            activeLawCat = btn.dataset.cat;
-            tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-            fill();
-          });
-        }
-
         function fill() {
-          const q = filter.value.trim().toLowerCase();
-          const geoQ = engine.latinToGeorgian(q).toLowerCase();
-          const looseQ = engine.looseKa(q + " " + geoQ);
+          const q = filter ? filter.value.trim().toLowerCase() : "";
+          const geoQ = q ? engine.latinToGeorgian(q).toLowerCase() : "";
+          const looseQ = q ? engine.looseKa(q + " " + geoQ) : "";
           grid.innerHTML = "";
           const filtered = docsList.filter((d) => {
-            if (showSubCats && activeLawCat !== "ALL" && d.category !== activeLawCat) return false;
             if (!q) return true;
             const simp = window.getNGSimplifiedDoc(d);
             const hay = (d.title + " " + (d.subcategory || "") + " " + d.category + " " + simp.summary).toLowerCase();
@@ -4381,7 +4687,7 @@
           for (const d of filtered) grid.appendChild(renderDocRectCard(d));
           if (!filtered.length) grid.innerHTML = `<div style="color:var(--muted);padding:14px;">ამ ფილტრით დოკუმენტი ვერ მოიძებნა.</div>`;
         }
-        filter.addEventListener("input", fill);
+        if (filter) filter.addEventListener("input", fill);
         fill();
       }
 
@@ -4396,6 +4702,7 @@
               <h2 class="section-banner-title"><span>📚</span><span>სრული კანონმდებლობის ბიბლიოთეკა (${DB.docs.length})</span></h2>
               <p class="section-banner-sub">ge-gta.com/laws (${lawsTotal}) და ge-gta.com/rules (${rulesTotal}) — ყველა დოკუმენტი ერთ სივრცეში.</p>
             </div>
+            <button id="secLibOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
           </div>
           <div class="explorer-controls" style="margin-bottom:14px;">
             <div class="tabs" id="secLibCatTabs"></div>
@@ -4406,6 +4713,9 @@
             <button id="secLibMoreBtn" class="show-more-btn" type="button">ყველას ჩვენება</button>
           </div>
         `;
+        ngDetailBody.querySelector("#secLibOverviewSpeakBtn").addEventListener("click", () => {
+          speakOverviewBanner("📚 სრული ბიბლიოთეკა", "ბიბლიოთეკის მიმოხილვა", NG_SECTION_OVERVIEWS.library, DB.docs.slice(0, 3));
+        });
         const tabs = ngDetailBody.querySelector("#secLibCatTabs");
         const filter = ngDetailBody.querySelector("#secLibFilter");
         const grid = ngDetailBody.querySelector("#secLibGrid");
@@ -4465,7 +4775,18 @@
         fill();
       }
 
-      if (ngBackToTilesBtn) ngBackToTilesBtn.addEventListener("click", () => ngShowHomeTiles(true));
+      if (ngBackToTilesBtn) {
+        ngBackToTilesBtn.addEventListener("click", () => {
+          if (activeNgSubId && activeNgSectionId) {
+            ngOpenSection(activeNgSectionId, true, null);
+          } else {
+            ngShowHomeTiles(true);
+          }
+        });
+      }
+      if (ngBackHomeMiniBtn) {
+        ngBackHomeMiniBtn.addEventListener("click", () => ngShowHomeTiles(true));
+      }
 
       // =========================================================
       // 6. Document Reader Modal (Simplified Tab + Official Tab)
@@ -4999,7 +5320,8 @@
         renderLeftDiscordDock("ng");
         document.title = "ბოტი — NG Georgia კანონებისა და წესების აუდიო ასისტენტი (v2)";
         if (subSection) {
-          ngOpenSection(subSection, false);
+          const [secId, subId] = String(subSection).split("/");
+          ngOpenSection(secId, false, subId || null);
         } else {
           ngShowHomeTiles(false);
           if (window.location.hash !== "#ng") {

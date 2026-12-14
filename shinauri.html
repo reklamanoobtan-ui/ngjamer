@@ -452,8 +452,33 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
+    .tiles-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     @media (max-width: 960px) { .tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .tiles-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .tiles-grid, .tiles-grid.cols-2 { grid-template-columns: 1fr; } }
+    .detail-nav-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .back-home-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 29, 25, 0.85);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .back-home-mini:hover { border-color: var(--accent); color: #fff; background: rgba(56, 189, 248, 0.12); }
 
     .nav-tile {
       --tile-accent: #38bdf8;
@@ -1123,10 +1148,13 @@
       <div id="homeLibraryTileWrap"></div>
     </section>
 
-    <!-- DETAIL VIEW: Focused Section Opened From Any Tile -->
+    <!-- DETAIL VIEW: Level 2 (Sub-Tiles) & Level 3 (Standard Content) -->
     <section id="sectionDetailView" class="hidden" aria-label="არჩეული განყოფილება">
       <div class="detail-nav-bar">
-        <button id="backToTilesBtn" class="back-tiles-btn" type="button">← ყველა განყოფილება</button>
+        <div class="detail-nav-left">
+          <button id="backToTilesBtn" class="back-tiles-btn" type="button">← ყველა განყოფილება</button>
+          <button id="backHomeMiniBtn" class="back-home-mini hidden" type="button" title="დაბრუნდი მთავარ უჯრებზე">🏠 მთავარი</button>
+        </div>
         <div class="detail-switcher" id="detailSwitcher"></div>
       </div>
       <div id="sectionDetailBody"></div>
@@ -1892,11 +1920,138 @@
       const sectionDetailView = document.getElementById("sectionDetailView");
       const detailSwitcher = document.getElementById("detailSwitcher");
       const sectionDetailBody = document.getElementById("sectionDetailBody");
+      const backToTilesBtn = document.getElementById("backToTilesBtn");
+      const backHomeMiniBtn = document.getElementById("backHomeMiniBtn");
 
       let activeSectionId = null;
-      let activeAdviceRole = "all";
+      let activeSubId = null;
       let activeLibraryCat = "ALL";
       let libraryQuery = "";
+
+      const SH_SUB_ACCENTS = [
+        { accent: "#38bdf8", bg: "rgba(56, 189, 248, 0.14)" },
+        { accent: "#34d399", bg: "rgba(52, 211, 153, 0.14)" },
+        { accent: "#fbbf24", bg: "rgba(251, 191, 36, 0.14)" },
+        { accent: "#c084fc", bg: "rgba(192, 132, 252, 0.14)" },
+        { accent: "#f87171", bg: "rgba(248, 113, 113, 0.14)" },
+        { accent: "#2dd4bf", bg: "rgba(45, 212, 191, 0.14)" }
+      ];
+
+      function speakShOverview(title, intentLabel, speechText, previewDocs = []) {
+        const sents = String(speechText || "").split(/(?<=[.!?])\s+/).filter(Boolean);
+        const preview = [];
+        for (const d of previewDocs.slice(0, 3)) {
+          if (d && (engine.chunksByDoc.get(d.id) || [])[0]) preview.push(engine.chunksByDoc.get(d.id)[0]);
+        }
+        showAnswer({
+          title,
+          intentLabel,
+          summary: sents[0] || speechText,
+          bullets: sents.slice(1),
+          speech: speechText,
+          matches: preview,
+          tokens: [],
+          primaryDocId: preview[0] ? preview[0].docId : null
+        });
+      }
+
+      function extractMenuEntries(org) {
+        const prioLabels = { 1: "🔴 მთავარი", 2: "🟡 საჭირო", 3: "🟢 დამატებითი" };
+        const guideEntries = [];
+        const seen = new Set();
+        for (const tier of (org && org.tiers) || []) {
+          for (const item of tier.items || []) {
+            if (seen.has(item.title)) continue;
+            seen.add(item.title);
+            guideEntries.push({ item, level: tier.level || 2, prioLabel: prioLabels[tier.level] || "📌 გაიდი" });
+          }
+        }
+        return guideEntries;
+      }
+
+      function stripLeadingEmoji(str) {
+        return String(str || "").replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+\s*/u, "").trim();
+      }
+
+      function getLeadingEmoji(str, fallback = "📘") {
+        const m = String(str || "").match(/^([\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D]+)/u);
+        return m ? m[1] : fallback;
+      }
+
+      function getShinauriSubTiles(sectionId) {
+        if (sectionId === "advice") {
+          const roles = [
+            {
+              id: "start",
+              icon: "🌐",
+              title: "დაწყება & წესები",
+              shortLabel: "🌐 დაწყება",
+              desc: "სერვერზე შესვლა PC-დან და ტელეფონიდან, რეგისტრაცია, IP და ძირითადი წესები",
+              accent: "#2dd4bf",
+              accentBg: "rgba(45, 212, 191, 0.14)",
+              overviewSpeech: "აქ არის დამწყებისთვის ყველაზე საჭირო რჩევები: როგორ შემოხვიდე Shinauri.online სერვერზე კომპიუტერით ან ტელეფონით და რა წესები უნდა დაიცვა."
+            },
+            {
+              id: "classes",
+              icon: "⚔️",
+              title: "კლასების არჩევა",
+              shortLabel: "⚔️ კლასები",
+              desc: "როგორ გახსნა კლასი, 15+15+15 პროგრესია და რომელი კლასი შეგეფერება",
+              accent: "#f87171",
+              accentBg: "rgba(248, 113, 113, 0.14)",
+              overviewSpeech: "კლასების არჩევის პრაქტიკული რჩევები: ახლო ბრძოლის, დისტანციური და საპორტ კლასების განსხვავება და გახსნის წესი."
+            },
+            {
+              id: "upgrade",
+              icon: "⚒️",
+              title: "გაძლიერება & რუნები",
+              shortLabel: "⚒️ გაძლიერება",
+              desc: "სამჭედლო /upgrade, ელიასი /elias, რუნების ჩასმა და 100% Pity სისტემა",
+              accent: "#fbbf24",
+              accentBg: "rgba(251, 191, 36, 0.14)",
+              overviewSpeech: "გაძლიერების რჩევები: როგორ აწიო ნივთები +15-მდე უსაფრთხოდ, როგორ მუშაობს Pity ენერგია და რუნების ჩასმა ელიასთან."
+            },
+            {
+              id: "bosses",
+              icon: "👹",
+              title: "ბოსები & დანჯენები",
+              shortLabel: "👹 ბოსები",
+              desc: "Ender Dragon, Boss Kaldor, King Skeleton & King of Zombies — ტაქტიკა და ლუტი",
+              accent: "#c084fc",
+              accentBg: "rgba(192, 132, 252, 0.14)",
+              overviewSpeech: "ბოსებისა და დანჯენების პრაქტიკული ტაქტიკა: როგორ მოემზადო Ender Dragon-ის, Kaldor-ის და ფილდ ბოსების წინააღმდეგ."
+            }
+          ];
+          return roles.map((r) => {
+            const cnt = ADVICE.filter((x) => x.role === r.id).length;
+            return { ...r, badge: `${cnt} რჩევა` };
+          }).filter((r) => ADVICE.some((x) => x.role === r.id));
+        }
+
+        const org = menuById.get(sectionId);
+        if (!org) return [];
+        const entries = extractMenuEntries(org);
+        return entries.map((entry, idx) => {
+          const doc = docByTitle.get(entry.item.title);
+          const simp = doc ? window.getShinauriSimplifiedDoc(doc) : null;
+          const pal = SH_SUB_ACCENTS[idx % SH_SUB_ACCENTS.length];
+          const ic = getLeadingEmoji(entry.item.title, org.icon);
+          const cleanTitle = stripLeadingEmoji(entry.item.title) || entry.item.title;
+          const shortBase = cleanTitle.split(/[—(]/)[0].trim().slice(0, 18);
+          return {
+            id: doc ? `doc_${doc.id}` : `item_${idx}`,
+            icon: ic,
+            title: cleanTitle,
+            shortLabel: `${ic} ${shortBase}`,
+            desc: entry.item.note || (simp ? simp.summary : ""),
+            badge: (doc && doc.article_count_label) || entry.prioLabel,
+            accent: pal.accent,
+            accentBg: pal.bg,
+            entry,
+            doc
+          };
+        });
+      }
 
       function renderHomeTiles() {
         homeTilesGrid.innerHTML = "";
@@ -1921,7 +2076,7 @@
               <span class="nav-tile-arrow">→</span>
             </div>
           `;
-          btn.addEventListener("click", () => openSection(tile.id, true));
+          btn.addEventListener("click", () => openSection(tile.id, true, null));
           homeTilesGrid.appendChild(btn);
         }
 
@@ -1943,29 +2098,51 @@
             <span class="nav-tile-arrow">→</span>
           </div>
         `;
-        libBtn.addEventListener("click", () => openSection("library", true));
+        libBtn.addEventListener("click", () => openSection("library", true, null));
         homeLibraryTileWrap.appendChild(libBtn);
       }
 
-      function renderDetailSwitcher() {
+      function renderDetailNavBar() {
+        const parentTile = TILE_SECTIONS.find((t) => t.id === activeSectionId);
+        if (backToTilesBtn) {
+          backToTilesBtn.textContent = (activeSubId && parentTile)
+            ? `← ${parentTile.title}`
+            : "← ყველა განყოფილება";
+        }
+        if (backHomeMiniBtn) {
+          backHomeMiniBtn.classList.toggle("hidden", !activeSubId);
+        }
         detailSwitcher.innerHTML = "";
-        const allItems = [
-          ...TILE_SECTIONS.map((t) => ({ id: t.id, label: t.shortLabel })),
-          { id: "library", label: `📚 ყველა (${DB.docs.length})` }
-        ];
-        for (const it of allItems) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "switch-pill" + (it.id === activeSectionId ? " active" : "");
-          b.textContent = it.label;
-          b.addEventListener("click", () => openSection(it.id, true));
-          detailSwitcher.appendChild(b);
+        if (activeSubId && activeSectionId !== "library") {
+          const subs = getShinauriSubTiles(activeSectionId);
+          for (const sub of subs) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "switch-pill" + (sub.id === activeSubId ? " active" : "");
+            b.textContent = sub.shortLabel;
+            b.addEventListener("click", () => openSection(activeSectionId, true, sub.id));
+            detailSwitcher.appendChild(b);
+          }
+        } else {
+          const allItems = [
+            ...TILE_SECTIONS.map((t) => ({ id: t.id, label: t.shortLabel })),
+            { id: "library", label: `📚 ყველა (${DB.docs.length})` }
+          ];
+          for (const it of allItems) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "switch-pill" + (it.id === activeSectionId ? " active" : "");
+            b.textContent = it.label;
+            b.addEventListener("click", () => openSection(it.id, true, null));
+            detailSwitcher.appendChild(b);
+          }
         }
       }
 
       function showHomeTiles(pushHash = false) {
         closeAnswerPanel();
         activeSectionId = null;
+        activeSubId = null;
         sectionDetailView.classList.add("hidden");
         homeTilesView.classList.remove("hidden");
         if (pushHash && window.location.hash) {
@@ -1974,7 +2151,81 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
-      function openSection(sectionId, pushHash = false) {
+      function renderShinauriSubTilesMenu(sectionId) {
+        const tileDef = TILE_SECTIONS.find((t) => t.id === sectionId);
+        const subTiles = getShinauriSubTiles(sectionId);
+        const org = menuById.get(sectionId);
+        if (!tileDef || !subTiles.length) {
+          showHomeTiles(false);
+          return;
+        }
+        const overviewSpeech = (org && org.overviewSpeech)
+          || "აქ თავმოყრილია Shinauri-ის პრაქტიკული რჩევები: დაწყება, კლასები, გაძლიერება და ბოსები. აირჩიე სასურველი უჯრა და მოისმინე მარტივი ახსნა.";
+        const gridColsClass = (subTiles.length === 2 || subTiles.length === 4) ? "tiles-grid cols-2" : "tiles-grid";
+
+        sectionDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>${tileDef.icon}</span><span>${escapeHtml(org ? org.name : tileDef.title)}</span></h2>
+              <p class="section-banner-sub">${escapeHtml(org ? org.subtitle : tileDef.desc)}</p>
+            </div>
+            <button id="secGroupOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
+          </div>
+          ${org && org.examples && org.examples.length ? `<div class="quick-chips" id="secGroupExampleChips" style="margin-bottom:16px;"></div>` : ""}
+          <div class="home-tiles-head" style="margin-top:4px;">
+            <h1 style="font-size:16px;">აირჩიე ქვე-განყოფილება</h1>
+            <span>დააჭირე სასურველ უჯრას დეტალური გაიდის გასახსნელად</span>
+          </div>
+          <div class="${gridColsClass}" id="shSubTilesGrid"></div>
+        `;
+
+        sectionDetailBody.querySelector("#secGroupOverviewSpeakBtn").addEventListener("click", () => {
+          const previewDocs = subTiles.map((s) => s.doc).filter(Boolean);
+          speakShOverview(`${tileDef.icon} ${org ? org.name : tileDef.title}`, "განყოფილების სწრაფი მიმოხილვა", overviewSpeech, previewDocs);
+        });
+
+        const chipsEl = sectionDetailBody.querySelector("#secGroupExampleChips");
+        if (chipsEl && org && org.examples) {
+          for (const q of org.examples) {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "chip";
+            chip.textContent = `❓ ${q}`;
+            chip.addEventListener("click", () => {
+              document.getElementById("askInput").value = q;
+              handleQuestion(q);
+            });
+            chipsEl.appendChild(chip);
+          }
+        }
+
+        const grid = sectionDetailBody.querySelector("#shSubTilesGrid");
+        for (const sub of subTiles) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "nav-tile";
+          btn.style.setProperty("--tile-accent", sub.accent);
+          btn.style.setProperty("--tile-bg", sub.accentBg);
+          btn.innerHTML = `
+            <div>
+              <div class="nav-tile-top">
+                <span class="nav-tile-icon">${sub.icon}</span>
+                <span class="nav-tile-badge">${escapeHtml(sub.badge)}</span>
+              </div>
+              <h2 class="nav-tile-title" style="margin-top:12px;">${escapeHtml(sub.title)}</h2>
+              <p class="nav-tile-desc">${escapeHtml(sub.desc)}</p>
+            </div>
+            <div class="nav-tile-foot">
+              <span>გახსნა</span>
+              <span class="nav-tile-arrow">→</span>
+            </div>
+          `;
+          btn.addEventListener("click", () => openSection(sectionId, true, sub.id));
+          grid.appendChild(btn);
+        }
+      }
+
+      function openSection(sectionId, pushHash = false, subId = null) {
         closeAnswerPanel();
         const validIds = new Set([...TILE_SECTIONS.map((t) => t.id), "library"]);
         if (!validIds.has(sectionId)) {
@@ -1982,17 +2233,34 @@
           return;
         }
         activeSectionId = sectionId;
+        const subTiles = sectionId === "library" ? [] : getShinauriSubTiles(sectionId);
+        const validSub = subId && subTiles.some((s) => s.id === subId) ? subId : null;
+        activeSubId = validSub;
+
         homeTilesView.classList.add("hidden");
         sectionDetailView.classList.remove("hidden");
-        renderDetailSwitcher();
+        renderDetailNavBar();
 
-        if (sectionId === "advice") renderAdviceSection();
-        else if (sectionId === "library") renderLibrarySection();
-        else renderMenuSection(sectionId);
+        if (sectionId === "library") {
+          renderLibrarySection();
+        } else if (!validSub) {
+          // LEVEL 2: Sub-Tiles Menu + Overview Voice
+          renderShinauriSubTilesMenu(sectionId);
+        } else {
+          // LEVEL 3: Standard Detail View
+          const subObj = subTiles.find((s) => s.id === validSub);
+          if (sectionId === "advice") renderAdviceSubSection(subObj);
+          else renderMenuItemSection(sectionId, subObj);
+        }
 
         if (pushHash) {
-          rpTrack({ type: "tile_click", server: "shinauri", category: sectionId });
-          const targetHash = `#${sectionId}`;
+          if (validSub) {
+            const subObj = subTiles.find((s) => s.id === validSub);
+            rpTrack({ type: "item_click", server: "shinauri", label: (subObj && subObj.title) || validSub });
+          } else {
+            rpTrack({ type: "tile_click", server: "shinauri", category: sectionId });
+          }
+          const targetHash = validSub ? `#${sectionId}/${validSub}` : `#${sectionId}`;
           if (window.location.hash !== targetHash) {
             try { history.pushState(null, "", targetHash); } catch (_) {}
           }
@@ -2000,102 +2268,75 @@
         }
       }
 
-      function renderAdviceSection() {
+      function renderAdviceSubSection(subObj) {
+        const list = ADVICE.filter((x) => x.role === subObj.id);
         sectionDetailBody.innerHTML = `
           <div class="section-banner">
             <div>
-              <h2 class="section-banner-title"><span>🧭</span><span>რა ვქნა? — სწრაფი პრაქტიკული რჩევები</span></h2>
-              <p class="section-banner-sub">დააკლიკე ნებისმიერ სიტუაციას — ბოტი მარტივად გირჩევს და გაგიხმოვანებს Shinauri-ის ოფიციალური ვიკიდან.</p>
+              <h2 class="section-banner-title"><span>${subObj.icon}</span><span>${escapeHtml(subObj.title)} (${list.length})</span></h2>
+              <p class="section-banner-sub">${escapeHtml(subObj.desc)}</p>
             </div>
-          </div>
-          <div class="filter-bar">
-            <div class="tabs" id="secAdviceTabs">
-              <button class="tab-btn${activeAdviceRole === "all" ? " active" : ""}" data-role="all" type="button">🧭 ყველა (${ADVICE.length})</button>
-              <button class="tab-btn${activeAdviceRole === "start" ? " active" : ""}" data-role="start" type="button">🌐 დაწყება & წესები</button>
-              <button class="tab-btn${activeAdviceRole === "classes" ? " active" : ""}" data-role="classes" type="button">⚔️ კლასები</button>
-              <button class="tab-btn${activeAdviceRole === "upgrade" ? " active" : ""}" data-role="upgrade" type="button">⚒️ გაძლიერება</button>
-              <button class="tab-btn${activeAdviceRole === "bosses" ? " active" : ""}" data-role="bosses" type="button">👹 ბოსები</button>
-            </div>
+            <button id="secAdviceSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
           </div>
           <div class="cards-grid-2" id="secAdviceGrid"></div>
         `;
-
-        const tabs = sectionDetailBody.querySelector("#secAdviceTabs");
-        const grid = sectionDetailBody.querySelector("#secAdviceGrid");
-
-        function fillAdvice() {
-          grid.innerHTML = "";
-          for (const pb of ADVICE.filter((x) => activeAdviceRole === "all" || x.role === activeAdviceRole)) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "topic-card";
-            btn.innerHTML = `
-              <div class="topic-top"><span class="topic-icon">${pb.icon}</span><span class="topic-tag">${escapeHtml(pb.tag)}</span></div>
-              <div class="topic-title">${escapeHtml(pb.title)}</div>
-              <div class="topic-desc">${escapeHtml(pb.desc)}</div>
-            `;
-            btn.addEventListener("click", () => {
-              rpTrack({ type: "item_click", server: "shinauri", label: pb.title || "" });
-              grid.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
-              btn.classList.add("active");
-              const backing = engine.search(pb.searchQuery, { docHints: pb.boostDocs || [], skipAdvice: true });
-              showAnswer({
-                title: `${pb.icon} ${pb.title}`,
-                intentLabel: `🧭 პრაქტიკული რჩევა · ${pb.roleLabel}`,
-                summary: pb.summary,
-                bullets: pb.bullets,
-                speech: pb.speech,
-                matches: backing.results,
-                tokens: backing.tokens,
-                primaryDocId: backing.results[0] ? backing.results[0].docId : null
-              });
-            });
-            grid.appendChild(btn);
-          }
-        }
-
-        tabs.addEventListener("click", (e) => {
-          const btn = e.target.closest(".tab-btn");
-          if (!btn) return;
-          closeAnswerPanel();
-          activeAdviceRole = btn.dataset.role;
-          tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-          fillAdvice();
+        sectionDetailBody.querySelector("#secAdviceSpeakBtn").addEventListener("click", () => {
+          speakShOverview(`${subObj.icon} ${subObj.title}`, "პრაქტიკული რჩევების მიმოხილვა", subObj.overviewSpeech, []);
         });
-        fillAdvice();
+
+        const grid = sectionDetailBody.querySelector("#secAdviceGrid");
+        for (const pb of list) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "topic-card";
+          btn.innerHTML = `
+            <div class="topic-top"><span class="topic-icon">${pb.icon}</span><span class="topic-tag">${escapeHtml(pb.tag)}</span></div>
+            <div class="topic-title">${escapeHtml(pb.title)}</div>
+            <div class="topic-desc">${escapeHtml(pb.desc)}</div>
+          `;
+          btn.addEventListener("click", () => {
+            rpTrack({ type: "item_click", server: "shinauri", label: pb.title || "" });
+            grid.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
+            btn.classList.add("active");
+            const backing = engine.search(pb.searchQuery, { docHints: pb.boostDocs || [], skipAdvice: true });
+            showAnswer({
+              title: `${pb.icon} ${pb.title}`,
+              intentLabel: `🧭 პრაქტიკული რჩევა · ${pb.roleLabel}`,
+              summary: pb.summary,
+              bullets: pb.bullets,
+              speech: pb.speech,
+              matches: backing.results,
+              tokens: backing.tokens,
+              primaryDocId: backing.results[0] ? backing.results[0].docId : null
+            });
+          });
+          grid.appendChild(btn);
+        }
       }
 
-      function renderMenuSection(menuId) {
+      function renderMenuItemSection(menuId, subObj) {
         const org = menuById.get(menuId);
-        if (!org) return;
-
-        const prioLabels = { 1: "🔴 მთავარი", 2: "🟡 საჭირო", 3: "🟢 დამატებითი" };
-        const guideEntries = [];
-        const seen = new Set();
-        for (const tier of org.tiers || []) {
-          for (const item of tier.items || []) {
-            if (seen.has(item.title)) continue;
-            seen.add(item.title);
-            guideEntries.push({ item, level: tier.level || 2, prioLabel: prioLabels[tier.level] || "📌 გაიდი" });
-          }
-        }
+        const doc = subObj.doc;
+        const entry = subObj.entry;
+        const simp = doc ? window.getShinauriSimplifiedDoc(doc) : null;
+        const relQuickCards = (org && org.quickCards || []).filter((c) => {
+          if (!doc) return true;
+          return !c.docHints || !c.docHints.length || c.docHints.includes(doc.title);
+        });
+        const shownQuickCards = relQuickCards.length ? relQuickCards : ((org && org.quickCards) || []);
 
         sectionDetailBody.innerHTML = `
           <div class="section-banner">
             <div>
-              <h2 class="section-banner-title"><span>${org.icon}</span><span>${escapeHtml(org.name)}</span></h2>
-              <p class="section-banner-sub">${escapeHtml(org.subtitle)}</p>
+              <h2 class="section-banner-title"><span>${subObj.icon}</span><span>${escapeHtml(subObj.title)}</span></h2>
+              <p class="section-banner-sub">${escapeHtml(subObj.desc)}</p>
             </div>
-            <button id="secOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
+            <button id="secItemOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
           </div>
 
           <div class="quick-chips" id="secExampleChips" style="margin-bottom:16px;"></div>
 
-          <div class="sub-heading" style="margin-top:8px;">
-            <h3>📌 ოფიციალური გაიდები (${guideEntries.length})</h3>
-            <span>თითოეულს აქვს მარტივი ახსნა და სრული ვიკი</span>
-          </div>
-          <div class="cards-grid-2" id="secGuidesGrid"></div>
+          <div class="cards-grid-2" id="secSingleGuideGrid" style="grid-template-columns:1fr;margin-bottom:16px;"></div>
 
           <div id="secQuickWrap" class="hidden">
             <div class="sub-heading">
@@ -2106,27 +2347,13 @@
           </div>
         `;
 
-        sectionDetailBody.querySelector("#secOverviewSpeakBtn").addEventListener("click", () => {
-          const sents = org.overviewSpeech.split(/(?<=[.!?])\s+/).filter(Boolean);
-          const preview = [];
-          for (const g of guideEntries.slice(0, 3)) {
-            const d = docByTitle.get(g.item.title);
-            if (d && (engine.chunksByDoc.get(d.id) || [])[0]) preview.push(engine.chunksByDoc.get(d.id)[0]);
-          }
-          showAnswer({
-            title: `${org.icon} ${org.name}`,
-            intentLabel: "განყოფილების სწრაფი მიმოხილვა",
-            summary: sents[0] || org.overviewSpeech,
-            bullets: sents.slice(1),
-            speech: org.overviewSpeech,
-            matches: preview,
-            tokens: [],
-            primaryDocId: preview[0] ? preview[0].docId : null
-          });
+        sectionDetailBody.querySelector("#secItemOverviewSpeakBtn").addEventListener("click", () => {
+          if (doc) explainDocSimply(doc);
+          else if (org) speakShOverview(`${org.icon} ${org.name}`, "განყოფილების მიმოხილვა", org.overviewSpeech, []);
         });
 
         const chipsEl = sectionDetailBody.querySelector("#secExampleChips");
-        for (const q of org.examples || []) {
+        for (const q of (org && org.examples) || []) {
           const chip = document.createElement("button");
           chip.type = "button";
           chip.className = "chip";
@@ -2138,40 +2365,39 @@
           chipsEl.appendChild(chip);
         }
 
-        const guidesGrid = sectionDetailBody.querySelector("#secGuidesGrid");
-        for (const { item, level, prioLabel } of guideEntries) {
-          const doc = docByTitle.get(item.title);
-          const simp = doc ? window.getShinauriSimplifiedDoc(doc) : null;
+        const singleGrid = sectionDetailBody.querySelector("#secSingleGuideGrid");
+        if (doc && entry) {
+          const bulletsHtml = (simp && simp.bullets && simp.bullets.length)
+            ? `<ul style="margin:10px 0 0 18px;padding:0;color:#d7efe6;font-size:13.5px;line-height:1.55;">${simp.bullets.map((b) => `<li style="margin-bottom:5px;">${escapeHtml(b)}</li>`).join("")}</ul>`
+            : "";
           const card = document.createElement("div");
           card.className = "guide-rect";
           card.innerHTML = `
             <div>
               <div class="guide-rect-top">
-                <span class="guide-prio p${level}">${escapeHtml(prioLabel)}</span>
-                <span style="font-size:11.5px;color:var(--muted);">${doc ? escapeHtml(doc.article_count_label || "") : ""}</span>
+                <span class="guide-prio p${entry.level}">${escapeHtml(entry.prioLabel)}</span>
+                <span style="font-size:11.5px;color:var(--muted);">${escapeHtml(doc.article_count_label || "")}</span>
               </div>
-              <div class="guide-rect-title">${escapeHtml(item.title)}</div>
-              <div class="guide-rect-summary">🟢 ${escapeHtml(simp ? simp.summary : item.note)}</div>
-              <div class="guide-rect-note">📌 ${escapeHtml(item.note)}</div>
+              <div class="guide-rect-title" style="font-size:16.5px;">${escapeHtml(doc.title)}</div>
+              <div class="guide-rect-summary" style="font-size:14px;">🟢 ${escapeHtml(simp ? simp.summary : entry.item.note)}</div>
+              ${bulletsHtml}
             </div>
-            <div class="guide-rect-actions">
-              <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე</button>
-              <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
-              <button class="mini-btn detail btn-modal-official" type="button">📖 სრული ვიკი</button>
+            <div class="guide-rect-actions" style="margin-top:12px;">
+              <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე მარტივად</button>
+              <button class="mini-btn btn-modal-simple" type="button">🟢 სრული შინაარსი</button>
+              <button class="mini-btn detail btn-modal-official" type="button">📖 სრული ოფიციალური ვიკი</button>
             </div>
           `;
-          if (doc) {
-            card.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
-            card.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
-            card.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
-          }
-          guidesGrid.appendChild(card);
+          card.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
+          card.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
+          card.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
+          singleGrid.appendChild(card);
         }
 
-        if (org.quickCards && org.quickCards.length) {
+        if (shownQuickCards.length) {
           sectionDetailBody.querySelector("#secQuickWrap").classList.remove("hidden");
           const qGrid = sectionDetailBody.querySelector("#secQuickGrid");
-          for (const card of org.quickCards) {
+          for (const card of shownQuickCards) {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "topic-card";
@@ -2187,7 +2413,7 @@
               const sents = card.speech.split(/(?<=[.!?])\s+/).filter(Boolean);
               showAnswer({
                 title: `${card.icon} ${card.title}`,
-                intentLabel: `${org.shortName} · ${card.tag}`,
+                intentLabel: `${org ? org.shortName : "Shinauri"} · ${card.tag}`,
                 summary: sents[0] || card.speech,
                 bullets: sents.slice(1),
                 speech: card.speech,
@@ -2290,11 +2516,23 @@
         fillDocs();
       }
 
-      document.getElementById("backToTilesBtn").addEventListener("click", () => showHomeTiles(true));
+      if (backToTilesBtn) {
+        backToTilesBtn.addEventListener("click", () => {
+          if (activeSubId && activeSectionId) openSection(activeSectionId, true, null);
+          else showHomeTiles(true);
+        });
+      }
+      if (backHomeMiniBtn) {
+        backHomeMiniBtn.addEventListener("click", () => showHomeTiles(true));
+      }
       window.addEventListener("hashchange", () => {
         const h = (window.location.hash || "").replace(/^#/, "").trim();
-        if (h) openSection(h, false);
-        else showHomeTiles(false);
+        if (h) {
+          const [secId, subId] = h.split("/");
+          openSection(secId, false, subId || null);
+        } else {
+          showHomeTiles(false);
+        }
       });
 
       // =========================================================
@@ -2428,7 +2666,10 @@
       syncAudioControlsUI();
       renderHomeTiles();
       const initialHash = (window.location.hash || "").replace(/^#/, "").trim();
-      if (initialHash) openSection(initialHash, false);
+      if (initialHash) {
+        const [secId, subId] = initialHash.split("/");
+        openSection(secId, false, subId || null);
+      }
       detectTTSEngine();
     })();
   </script>
