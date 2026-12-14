@@ -4843,10 +4843,10 @@
       }
 
       // Preload intro audio right away so playback starts at 0ms.
-      // 4-step repeating rotation:
-      //   1st, 3rd (default, most frequent): assets/intro.mp3
-      //   2nd (2, 6, 10...): assets/intro_second.mp3
-      //   4th (4, 8, 12...): assets/intro_quiet.mp3
+      // 7-step repeating rotation:
+      //   1st, 3rd, 5th (8, 10, 12...): assets/intro.mp3
+      //   2nd, 4th, 6th (9, 11, 13...): assets/intro_second.mp3
+      //   7th (7, 14, 21...): assets/intro_quiet.mp3 (ElevenLabs_2026-12-09T20_24_05_Luka)
       const INTRO_AUDIO_SRC_DEFAULT = "assets/intro.mp3";
       const INTRO_AUDIO_SRC_SECOND = "assets/intro_second.mp3";
       const INTRO_AUDIO_SRC_QUIET = "assets/intro_quiet.mp3";
@@ -4855,10 +4855,10 @@
         let n = 0;
         try { n = parseInt(localStorage.getItem(INTRO_PLAY_COUNT_KEY) || "0", 10) || 0; } catch (_) { n = 0; }
         const next = n + 1;
-        const mod = next % 4;
+        const mod = next % 7;
         const src = mod === 0
           ? INTRO_AUDIO_SRC_QUIET
-          : (mod === 2 ? INTRO_AUDIO_SRC_SECOND : INTRO_AUDIO_SRC_DEFAULT);
+          : (mod % 2 === 1 ? INTRO_AUDIO_SRC_DEFAULT : INTRO_AUDIO_SRC_SECOND);
         return { next, src };
       }
       function commitIntroAudioPlay(next) {
