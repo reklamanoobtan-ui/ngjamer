@@ -1,4 +1,29 @@
 {
   "version": 1,
-  "users": []
+  "users": [
+    {
+      "id": "u_1797263863072_zvpy53",
+      "username": "un2",
+      "passwordHash": "ec9d81df6190000ae6c9db1a24d0b306b787d2818bf1c630973c0db908842f86",
+      "role": "admin",
+      "allowedIps": [],
+      "createdAt": "2026-12-14T15:57:43.073Z",
+      "updatedAt": "2026-12-14T15:57:43.073Z",
+      "createdBy": "unoobi"
+    },
+    {
+      "id": "u_admin_default",
+      "username": "unoobi",
+      "passwordHash": "ddd6410122e90f85b15aadbc059557b39b2ce185bbd09f2fbf45e001f02d8a00",
+      "role": "admin",
+      "allowedIps": [
+        "89.232.6.13",
+        "89.232.6.108"
+      ],
+      "createdAt": "2026-12-14T15:57:43.072Z",
+      "updatedAt": "2026-12-14T15:57:43.072Z",
+      "createdBy": "system",
+      "note": "bootstrap-from-env"
+    }
+  ]
 }
