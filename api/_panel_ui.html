@@ -1572,16 +1572,19 @@
         for (const u of items) {
           const row = document.createElement("div");
           row.className = "list-item";
-          const ips = (u.allowedIps || []).join(", ") || "(პირველ შესვლაზე მიებმება)";
+          const ipsList = (u.allowedIps || []).filter(Boolean);
+          const ips = ipsList.join(", ");
           row.innerHTML = `
             <div style="min-width:0;">
               <div class="t">${escapeHtml(u.username)} <span class="pill ${u.role==='admin'?'pill-gold':u.role==='leader'?'pill-cyan':'pill-green'}" style="margin-left:6px;">${escapeHtml(u.role)}</span></div>
-              <div class="s">IP: ${escapeHtml(ips)}</div>
+              <div class="s" style="margin-top:4px;">${ips ? '<span class="pill pill-cyan ip-mask" data-user-ip></span>' : 'IP: (პირველ შესვლაზე მიებმება)'}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm" data-act="edit">✏️ რედაქტირება</button>
               <button class="btn btn-sm btn-danger" data-act="del">🗑️ წაშლა</button>
             </div>`;
+          const ipEl = row.querySelector('[data-user-ip]');
+          if (ipEl && ips) setIpMasked(ipEl, ips);
           row.querySelector('[data-act="edit"]').onclick = () => {
             $("userIdInput").value = u.id || "";
             $("userNameInput").value = u.username || "";
