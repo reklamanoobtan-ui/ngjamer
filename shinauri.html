@@ -57,72 +57,13 @@
     .container {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 16px 18px 76px;
+      padding: 18px 18px 76px;
     }
     @media (min-width: 821px) and (max-width: 1400px) {
-      .container { padding: 16px 104px 76px; }
+      .container { padding: 18px 104px 76px; }
     }
 
-    /* Slim Top Header */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      background: rgba(12, 24, 20, 0.88);
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      backdrop-filter: blur(10px);
-      margin-bottom: 18px;
-    }
-    .brand { display: flex; align-items: center; gap: 11px; }
-    .brand-logo {
-      height: 38px;
-      width: 38px;
-      border-radius: 11px;
-      border: 1.5px solid rgba(56, 189, 248, 0.5);
-      box-shadow: 0 0 16px var(--accent-glow);
-      object-fit: cover;
-      background: #e8eef0;
-    }
-    .brand-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
-    .brand-sub { font-size: 11.8px; color: var(--muted); }
-    .voice-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .ip-pill {
-      cursor: pointer;
-      font-family: inherit;
-      font-weight: 700;
-      background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(74, 222, 128, 0.45);
-      color: #86efac;
-      transition: all 0.16s ease;
-    }
-    .ip-pill:hover { background: rgba(34, 197, 94, 0.24); border-color: #4ade80; color: #fff; }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--ok);
-      box-shadow: 0 0 8px var(--ok);
-    }
-    .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
-
-    .ctrl-btn, .ctrl-select {
+    .ctrl-btn {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
@@ -134,99 +75,148 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .ctrl-btn:hover, .ctrl-select:hover { border-color: var(--border-strong); background: var(--card-hover); }
+    .ctrl-btn:hover { border-color: var(--border-strong); background: var(--card-hover); }
     .ctrl-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #bae6fd; }
     .ctrl-btn.danger:hover { border-color: rgba(248, 113, 113, 0.65); color: var(--danger); }
 
-    /* Compact Ask-the-Bot Hero (Always right above the rectangular tiles) */
-    .hero {
-      max-width: 860px;
-      margin: 0 auto 24px;
-      text-align: center;
-    }
-    .hero-head {
+    /* ============================================================
+       VARIANT 3: SINGLE-ROW UNIFIED HEADER (Brand + Ask Bar + Presets)
+       ============================================================ */
+    .cmd-header {
+      position: relative;
+      z-index: 60;
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 14px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(13, 26, 22, 0.94);
+      border: 1.5px solid rgba(56, 189, 248, 0.36);
+      border-radius: 17px;
+      padding: 9px 12px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.46), 0 0 26px rgba(56, 189, 248, 0.08);
     }
-    .bot-stage { display: inline-flex; align-items: center; justify-content: center; }
-    .bot-orb-wrap { position: relative; width: 66px; height: 66px; display: grid; place-items: center; flex-shrink: 0; }
+
+    .cmd-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+    .cmd-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(10, 20, 17, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .cmd-back-btn:hover { border-color: var(--accent); background: var(--card-hover); text-decoration: none; }
+    .cmd-back-btn img {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(212, 184, 124, 0.65);
+    }
+    .brand-logo {
+      height: 34px;
+      width: 34px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 14px var(--accent-glow);
+      object-fit: cover;
+      background: #e8eef0;
+      flex-shrink: 0;
+    }
+    .brand-meta { line-height: 1.15; }
+    .brand-title { font-size: 14.2px; font-weight: 800; color: #fff; }
+    .brand-sub { font-size: 10.8px; color: var(--muted); }
+
+    /* Center Ask Form with Embedded Live Bot Orb */
+    .cmd-ask-form {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: #07110e;
+      border: 1.2px solid rgba(56, 189, 248, 0.34);
+      border-radius: 13px;
+      padding: 5px 6px 5px 8px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .cmd-ask-form:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    .bot-stage { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .bot-orb-wrap { position: relative; width: 34px; height: 34px; display: grid; place-items: center; }
     .bot-ring {
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      border: 2px solid rgba(56, 189, 248, 0.42);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
     .bot-orb {
-      width: 52px;
-      height: 52px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #7dd3fc, #0ea5e9 52%, #15803d);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      box-shadow: 0 0 26px var(--accent-glow), 0 0 14px var(--emerald-glow), inset 0 2px 8px rgba(255, 255, 255, 0.35);
+      gap: 2.5px;
+      box-shadow: 0 0 16px var(--accent-glow), inset 0 1px 5px rgba(255, 255, 255, 0.35);
       cursor: pointer;
     }
-    .wave-bar { width: 3.5px; height: 11px; border-radius: 99px; background: #031518; transition: height 0.15s ease; }
+    .wave-bar { width: 2.5px; height: 8px; border-radius: 99px; background: #031518; transition: height 0.15s ease; }
     .bot-stage.speaking .bot-ring {
-      animation: pulseRing 1.4s infinite ease-out;
+      animation: pulseRing 1.3s infinite ease-out;
       border-color: var(--accent);
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
     }
-    .bot-stage.speaking .wave-bar { animation: soundWave 0.65s infinite ease-in-out; }
-    .bot-stage.speaking .wave-bar:nth-child(2) { animation-delay: 0.1s; }
-    .bot-stage.speaking .wave-bar:nth-child(3) { animation-delay: 0.2s; }
-    .bot-stage.speaking .wave-bar:nth-child(4) { animation-delay: 0.3s; }
-    .bot-stage.speaking .wave-bar:nth-child(5) { animation-delay: 0.15s; }
+    .bot-stage.speaking .wave-bar { animation: soundWave 0.6s infinite ease-in-out; }
+    .bot-stage.speaking .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .bot-stage.speaking .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .bot-stage.speaking .wave-bar:nth-child(4) { animation-delay: 0.16s; }
     @keyframes pulseRing {
       0% { transform: scale(0.95); opacity: 0.9; }
-      70% { transform: scale(1.22); opacity: 0.15; }
-      100% { transform: scale(1.28); opacity: 0; }
+      70% { transform: scale(1.26); opacity: 0.15; }
+      100% { transform: scale(1.32); opacity: 0; }
     }
     @keyframes soundWave {
-      0%, 100% { height: 8px; }
-      50% { height: 24px; }
+      0%, 100% { height: 6px; }
+      50% { height: 16px; }
     }
 
-    .hero-copy { text-align: left; }
-    @media (max-width: 640px) { .hero-copy { text-align: center; } }
-    h1 { margin: 0; font-size: clamp(20px, 2.7vw, 27px); line-height: 1.25; font-weight: 800; }
-    .lead { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; }
-
-    .ask-box-wrap { max-width: 820px; margin: 0 auto; }
-    .ask-form {
-      display: flex;
-      gap: 8px;
-      background: var(--card);
-      border: 1.5px solid var(--border-strong);
-      border-radius: 16px;
-      padding: 7px;
-      box-shadow: var(--shadow), 0 0 28px rgba(56, 189, 248, 0.10);
-    }
     .ask-input {
       flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
       outline: none;
       color: var(--text);
-      font-size: 15px;
+      font-size: 14px;
       font-family: inherit;
-      padding: 9px 13px;
+      padding: 6px 4px;
     }
     .ask-input::placeholder { color: #7ca396; }
     .ask-submit {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #031510;
       border: none;
-      border-radius: 12px;
-      padding: 0 20px;
-      font-size: 14.5px;
+      border-radius: 9px;
+      padding: 8px 15px;
+      font-size: 13.2px;
       font-weight: 800;
       font-family: inherit;
       cursor: pointer;
@@ -235,42 +225,109 @@
     }
     .ask-submit:hover { transform: translateY(-1px); filter: brightness(1.06); }
 
-    .hero-subbar {
-      display: flex;
-      flex-wrap: wrap;
+    /* Right: "ვარიანტები" Question Suggestions Dropdown */
+    .presets-wrap { position: relative; flex-shrink: 0; }
+    .presets-btn {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; flex: 1; }
-    .chip {
-      background: rgba(15, 29, 25, 0.92);
-      border: 1px solid var(--border);
-      color: #cbe6dc;
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 12.2px;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1.2px solid rgba(56, 189, 248, 0.42);
+      color: #dff5ff;
+      font-size: 13px;
+      font-weight: 800;
       font-family: inherit;
       cursor: pointer;
+      white-space: nowrap;
       transition: all 0.15s ease;
     }
-    .chip:hover { border-color: var(--accent); color: #fff; background: var(--card-hover); }
-
-    .mini-voice-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      margin-top: 10px;
+    .presets-btn:hover, .presets-btn.open {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
     }
-    .mini-voice-row .ctrl-btn, .mini-voice-row .ctrl-select { padding: 5px 10px; font-size: 12px; border-radius: 9px; }
+    .presets-caret { font-size: 10px; transition: transform 0.16s ease; }
+    .presets-btn.open .presets-caret { transform: rotate(180deg); }
+
+    .presets-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(390px, calc(100vw - 28px));
+      background: rgba(11, 24, 20, 0.98);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 28px rgba(56, 189, 248, 0.14);
+      backdrop-filter: blur(14px);
+      display: none;
+      z-index: 90;
+    }
+    .presets-menu.open { display: block; }
+    .presets-menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 9px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.2px;
+      font-weight: 700;
+      color: #bae6fd;
+    }
+    .presets-list {
+      display: grid;
+      gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .preset-item {
+      width: 100%;
+      text-align: left;
+      background: rgba(15, 31, 27, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 11px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.14s ease;
+    }
+    .preset-item:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+      transform: translateX(2px);
+    }
+    .preset-ic {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .preset-q { font-size: 13px; font-weight: 700; color: #eef8f5; line-height: 1.3; }
+    .preset-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    @media (max-width: 780px) {
+      .cmd-header { flex-wrap: wrap; gap: 9px; padding: 9px 10px; }
+      .cmd-left { order: 1; }
+      .presets-wrap { order: 2; margin-left: auto; }
+      .cmd-ask-form { order: 3; flex: 1 1 100%; }
+    }
 
     .notice-bar {
       display: none;
-      margin: 10px auto 0;
-      max-width: 780px;
+      margin: 0 auto 14px;
+      max-width: 820px;
       padding: 9px 13px;
       border-radius: 11px;
       background: rgba(251, 191, 36, 0.1);
@@ -284,8 +341,8 @@
     /* Answer Panel (Simplified-first + Collapsible Official Drawer) */
     .answer-panel {
       display: none;
-      max-width: 960px;
-      margin: 0 auto 24px;
+      max-width: 980px;
+      margin: 0 auto 22px;
       background: rgba(15, 29, 25, 0.96);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
@@ -377,7 +434,7 @@
     .mini-btn.detail:hover { background: rgba(251, 191, 36, 0.2); }
 
     /* ============================================================
-       HOME RECTANGULAR TILES GRID (Main Shinauri Navigation View)
+       HOME RECTANGULAR TILES GRID
        ============================================================ */
     .home-tiles-head {
       display: flex;
@@ -385,9 +442,9 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
-      margin: 4px 0 14px;
+      margin: 0 0 14px;
     }
-    .home-tiles-head h2 { margin: 0; font-size: 17px; font-weight: 800; color: #fff; }
+    .home-tiles-head h1 { margin: 0; font-size: 18px; font-weight: 800; color: #fff; }
     .home-tiles-head span { font-size: 12.5px; color: var(--muted); }
 
     .tiles-grid {
@@ -420,7 +477,7 @@
       justify-content: space-between;
       gap: 12px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
     .nav-tile:hover {
       transform: translateY(-4px);
@@ -429,12 +486,7 @@
     }
     .nav-tile:focus-visible { outline: 2px solid var(--tile-accent); outline-offset: 2px; }
 
-    .nav-tile-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    .nav-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .nav-tile-icon {
       width: 46px;
       height: 46px;
@@ -456,19 +508,8 @@
       color: #d7efe6;
       white-space: nowrap;
     }
-    .nav-tile-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: #ffffff;
-      margin: 0 0 5px;
-      line-height: 1.25;
-    }
-    .nav-tile-desc {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 0;
-      line-height: 1.45;
-    }
+    .nav-tile-title { font-size: 17px; font-weight: 800; color: #ffffff; margin: 0 0 5px; line-height: 1.25; }
+    .nav-tile-desc { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.45; }
     .nav-tile-foot {
       display: flex;
       align-items: center;
@@ -482,7 +523,6 @@
     .nav-tile-arrow { transition: transform 0.16s ease; }
     .nav-tile:hover .nav-tile-arrow { transform: translateX(4px); }
 
-    /* Full-width Library Bar Tile beneath the 3x2 grid */
     .library-tile {
       margin-top: 14px;
       min-height: 76px;
@@ -493,18 +533,11 @@
       border-left: 4px solid var(--accent);
     }
     .library-tile-left { display: flex; align-items: center; gap: 14px; }
-    .library-tile-foot {
-      border-top: none;
-      padding-top: 0;
-      gap: 8px;
-      white-space: nowrap;
-    }
-    @media (max-width: 640px) {
-      .library-tile { flex-direction: column; align-items: flex-start; }
-    }
+    .library-tile-foot { border-top: none; padding-top: 0; gap: 8px; white-space: nowrap; }
+    @media (max-width: 640px) { .library-tile { flex-direction: column; align-items: flex-start; } }
 
     /* ============================================================
-       FOCUSED SECTION DETAIL VIEW (When a Tile is Clicked)
+       FOCUSED SECTION DETAIL VIEW
        ============================================================ */
     .detail-nav-bar {
       display: flex;
@@ -545,12 +578,7 @@
       transition: all 0.14s ease;
     }
     .switch-pill:hover { border-color: var(--border-strong); color: #fff; }
-    .switch-pill.active {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: var(--accent);
-      color: #e0f2fe;
-      font-weight: 700;
-    }
+    .switch-pill.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #e0f2fe; font-weight: 700; }
 
     .section-banner {
       background: linear-gradient(135deg, rgba(16, 36, 31, 0.96), rgba(10, 22, 24, 0.96));
@@ -585,6 +613,20 @@
     }
     .org-speak-btn:hover { filter: brightness(1.07); }
 
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      background: rgba(15, 29, 25, 0.92);
+      border: 1px solid var(--border);
+      color: #cbe6dc;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12.2px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: var(--accent); color: #fff; background: var(--card-hover); }
+
     .sub-heading {
       display: flex;
       align-items: baseline;
@@ -596,12 +638,7 @@
     .sub-heading h3 { margin: 0; font-size: 16px; font-weight: 800; }
     .sub-heading span { font-size: 12px; color: var(--muted); }
 
-    /* Clean Rectangular Sub-Cards (Guides, Advice, Quick Cards) */
-    .cards-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
+    .cards-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     @media (max-width: 760px) { .cards-grid-2 { grid-template-columns: 1fr; } }
 
     .guide-rect {
@@ -655,17 +692,8 @@
       gap: 6px;
       transition: all 0.16s ease;
     }
-    .topic-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent);
-      background: var(--card-hover);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-    }
-    .topic-card.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
-      background: #14302a;
-    }
+    .topic-card:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--card-hover); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35); }
+    .topic-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); background: #14302a; }
     .topic-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .topic-icon { font-size: 20px; }
     .topic-tag {
@@ -680,15 +708,7 @@
     .topic-title { font-size: 15px; font-weight: 700; }
     .topic-desc { font-size: 12.8px; color: var(--muted); line-height: 1.42; }
 
-    /* Filter Tabs & Search inside Advice / Library */
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 7px; }
     .tab-btn {
       background: var(--card);
@@ -801,7 +821,7 @@
 
     footer { margin-top: 38px; text-align: center; font-size: 12.2px; color: var(--muted); border-top: 1px solid rgba(255, 255, 255, 0.07); padding-top: 16px; }
 
-    /* Sticky Left-Edge Shinauri Dock */
+    /* Sticky Left-Edge Shinauri Dock (Preserved) */
     .left-dock {
       position: fixed;
       left: 16px;
@@ -864,14 +884,14 @@
     }
     .left-dock-name { font-size: 11px; font-weight: 800; line-height: 1.2; color: #eef8f5; word-break: break-word; }
 
-    /* Sticky Right-Edge Floating Voice Control Bar */
+    /* Sticky Right-Edge Floating Voice Control Bar (With Giorgi/Eka Switcher Inside) */
     .voice-dock {
       position: fixed;
       right: 16px;
       top: 50%;
       transform: translateY(-50%);
       z-index: 1100;
-      width: 72px;
+      width: 76px;
       background: rgba(11, 24, 20, 0.94);
       border: 1px solid var(--border-strong);
       border-radius: 22px;
@@ -879,7 +899,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.62), 0 0 24px rgba(56, 189, 248, 0.14);
       backdrop-filter: blur(12px);
       transition: width 0.2s ease, padding 0.2s ease, border-color 0.2s ease;
@@ -890,8 +910,8 @@
     .dock-collapse-btn { background: transparent; border: none; color: var(--muted); font-size: 11px; cursor: pointer; padding: 0 4px; line-height: 1; font-family: inherit; }
     .dock-collapse-btn:hover { color: var(--accent); }
     .dock-btn {
-      width: 46px;
-      height: 40px;
+      width: 52px;
+      height: 38px;
       border-radius: 13px;
       background: var(--card);
       border: 1px solid var(--border);
@@ -908,12 +928,35 @@
     .dock-btn.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #bae6fd; }
     .dock-btn.muted { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.55); color: var(--danger); }
     .dock-btn.danger:hover { border-color: rgba(248, 113, 113, 0.7); color: var(--danger); }
-    .dock-btn.speed-btn { font-size: 13.5px; font-weight: 800; color: var(--warn); border-color: rgba(251, 191, 36, 0.38); background: rgba(251, 191, 36, 0.1); }
-    .dock-btn.auto-btn { height: 28px; font-size: 10.5px; font-weight: 700; border-radius: 9px; }
-    .dock-vol-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; }
-    .dock-vol-slider { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 112px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+    .dock-btn.speed-btn { font-size: 13px; font-weight: 800; color: var(--warn); border-color: rgba(251, 191, 36, 0.38); background: rgba(251, 191, 36, 0.1); }
+    .dock-btn.auto-btn { height: 27px; font-size: 10.5px; font-weight: 700; border-radius: 9px; }
+    .dock-btn.voice-switch-btn {
+      height: 30px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border-radius: 10px;
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(74, 222, 128, 0.45);
+      color: #a7f3d0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .dock-btn.voice-switch-btn:hover { border-color: #4ade80; color: #fff; }
+    .dock-tts-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 6px var(--ok);
+      flex-shrink: 0;
+    }
+    .dock-tts-dot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+    .dock-vol-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 3px 0; }
+    .dock-vol-slider { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 104px; accent-color: var(--accent); cursor: pointer; margin: 0; }
     .dock-vol-val { font-size: 10.5px; font-weight: 700; color: var(--accent); }
-    .dock-sep { width: 34px; height: 1px; background: rgba(255, 255, 255, 0.1); }
+    .dock-sep { width: 36px; height: 1px; background: rgba(255, 255, 255, 0.1); }
 
     @media (max-width: 820px) {
       .left-dock { left: 12px; top: 14px; transform: none; flex-direction: row; gap: 6px; }
@@ -933,17 +976,13 @@
         flex-wrap: wrap;
         padding: 8px 12px;
         border-radius: 16px;
-        gap: 8px;
+        gap: 7px;
       }
       .voice-dock.collapsed { left: auto; width: auto; }
       .dock-vol-wrap { flex-direction: row; padding: 0 4px; }
-      .dock-vol-slider { writing-mode: horizontal-tb; direction: ltr; width: 86px; height: 20px; }
+      .dock-vol-slider { writing-mode: horizontal-tb; direction: ltr; width: 82px; height: 20px; }
       .dock-sep { width: 1px; height: 24px; }
-      .container { padding-top: 66px; padding-bottom: 105px; }
-    }
-    @media (max-width: 680px) {
-      .ask-form { flex-direction: column; }
-      .ask-submit { padding: 12px 18px; }
+      .container { padding-top: 66px; padding-bottom: 112px; }
     }
 
     /* Live visitors counter (WAU / whos.amung.us) — public pages only */
@@ -979,7 +1018,7 @@
     #liveVisitors .live-widget { display: inline-flex; align-items: center; height: 15px; overflow: hidden; }
     @keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     @media (max-width: 820px) {
-      #liveVisitors { left: 10px; bottom: 88px; font-size: 11px; padding: 5px 10px; }
+      #liveVisitors { left: 10px; bottom: 92px; font-size: 11px; padding: 5px 10px; }
     }
     @media (prefers-reduced-motion: reduce) {
       #liveVisitors .live-dot { animation: none; }
@@ -988,36 +1027,25 @@
 </head>
 <body>
   <div class="container">
-    <!-- Slim Top Header -->
-    <header class="topbar">
-      <div class="brand">
-        <a href="./" class="ctrl-btn" title="დაბრუნება სერვერების არჩევაზე" style="padding:6px 11px;font-weight:700;display:inline-flex;align-items:center;gap:7px;text-decoration:none;">
-          <img src="assets/site_logo.jpg" alt="" style="width:19px;height:19px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,184,124,0.65);" />
-          <span>← სერვერები</span>
+    <!-- VARIANT 3: Single-Row Unified Header (Brand + Ask Bar + Presets Dropdown) -->
+    <header class="cmd-header" aria-label="Shinauri მთავარი პანელი">
+      <div class="cmd-left">
+        <a href="./" class="cmd-back-btn" title="დაბრუნება სერვერების არჩევაზე">
+          <img src="assets/site_logo.jpg" alt="" />
+          <span>←</span>
         </a>
         <img src="assets/shinauri_logo.png" alt="Shinauri" class="brand-logo" />
-        <div>
-          <div class="brand-title">Shinauri MMORPG Survival</div>
-          <div class="brand-sub" id="dbStatsLabel">იტვირთება ვიკი ბაზა...</div>
+        <div class="brand-meta">
+          <div class="brand-title">Shinauri</div>
+          <div class="brand-sub" id="dbStatsLabel">Java 1.20.4</div>
         </div>
       </div>
-      <div class="voice-status">
-        <button id="topIpBtn" class="pill ip-pill" type="button" title="დააჭირე IP-ის დასაკოპირებლად">📋 Shinauri.online (1.20.4)</button>
-        <div class="pill">
-          <span class="dot" id="ttsDot"></span>
-          <span id="ttsStatusText">ხმა: მოწმდება...</span>
-        </div>
-      </div>
-    </header>
 
-    <!-- Ask-the-Bot Zone (Directly Above the Rectangular Tiles) -->
-    <section class="hero" aria-label="ჰკითხე ბოტს">
-      <div class="hero-head">
+      <form id="askForm" class="cmd-ask-form" autocomplete="off">
         <div class="bot-stage" id="botStage">
           <div class="bot-orb-wrap">
             <div class="bot-ring"></div>
-            <div class="bot-orb" id="botOrb" title="დააჭირე გამეორებისთვის ან გასაჩერებლად">
-              <span class="wave-bar"></span>
+            <div class="bot-orb" id="botOrb" title="დააჭირე მოსასმენად ან გასაჩერებლად">
               <span class="wave-bar"></span>
               <span class="wave-bar"></span>
               <span class="wave-bar"></span>
@@ -1025,48 +1053,31 @@
             </div>
           </div>
         </div>
-        <div class="hero-copy">
-          <h1>მკითხე ნებისმიერი კლასი, გაიდი ან ბოსი</h1>
-          <p class="lead">ბოტი მარტივად აგიხსნის და გაგიხმოვანებს · ოფიციალური ვიკი ცალკე იხსნება</p>
+        <input
+          id="askInput"
+          class="ask-input"
+          type="text"
+          placeholder="ჰკითხე ბოტს: კლასი, რუნები, ბოსი, წესები..."
+        />
+        <button type="submit" class="ask-submit">🎙️ ჰკითხე</button>
+      </form>
+
+      <div class="presets-wrap" id="presetsWrap">
+        <button id="presetsToggleBtn" class="presets-btn" type="button" aria-expanded="false" aria-controls="presetsMenu">
+          <span>✨ ვარიანტები</span>
+          <span class="presets-caret">▾</span>
+        </button>
+        <div id="presetsMenu" class="presets-menu" role="menu" aria-label="კითხვის ვარიანტები">
+          <div class="presets-menu-head">
+            <span>💡 აირჩიე კითხვის ვარიანტი</span>
+            <span style="font-size:11px;color:var(--muted);">1 კლიკით პასუხი</span>
+          </div>
+          <div class="presets-list" id="presetsList"></div>
         </div>
       </div>
+    </header>
 
-      <div class="ask-box-wrap">
-        <form id="askForm" class="ask-form" autocomplete="off">
-          <input
-            id="askInput"
-            class="ask-input"
-            type="text"
-            placeholder="მაგ: რაინდის სკილები · +15 ნივთზე რამდენი რუნაა? · Ender Dragon · ტელეფონით შემოსვლა..."
-          />
-          <button type="submit" class="ask-submit">🎙️ ჰკითხე ბოტს</button>
-        </form>
-
-        <div class="hero-subbar">
-          <div class="quick-chips" id="homeQuickChips"></div>
-        </div>
-
-        <div class="mini-voice-row">
-          <select id="voiceSelect" class="ctrl-select" title="ქართული უფასო ხმა">
-            <option value="ka-GE-GiorgiNeural" selected>🎙️ გიორგი</option>
-            <option value="ka-GE-EkaNeural">🎙️ ეკა</option>
-          </select>
-          <select id="rateSelect" class="ctrl-select" title="საუბრის სიჩქარე">
-            <option value="0.75">0.75x</option>
-            <option value="1" selected>1x</option>
-            <option value="1.25">1.25x</option>
-            <option value="1.5">1.5x</option>
-            <option value="2">2x</option>
-          </select>
-          <button id="autoSpeakBtn" class="ctrl-btn active" type="button">🔊 ავტო-ხმა</button>
-          <button id="replayBtn" class="ctrl-btn" type="button">▶ გამეორება</button>
-          <button id="pauseBtn" class="ctrl-btn" type="button">⏸ პაუზა</button>
-          <button id="stopBtn" class="ctrl-btn danger" type="button">⏹</button>
-        </div>
-
-        <div id="ttsFallbackNotice" class="notice-bar"></div>
-      </div>
-    </section>
+    <div id="ttsFallbackNotice" class="notice-bar"></div>
 
     <!-- Simplified-First Answer Panel (Progressive Disclosure) -->
     <section class="answer-panel" id="answerPanel" aria-live="polite">
@@ -1105,7 +1116,7 @@
     <!-- HOME VIEW: Clean Rectangular Tiles Grid -->
     <section id="homeTilesView" aria-label="Shinauri განყოფილებები">
       <div class="home-tiles-head">
-        <h2>აირჩიე განყოფილება</h2>
+        <h1>აირჩიე განყოფილება</h1>
         <span>დააჭირე ნებისმიერ ოთხკუთხედს შიგთავსის გასახსნელად</span>
       </div>
       <div class="tiles-grid" id="homeTilesGrid"></div>
@@ -1151,7 +1162,7 @@
     </div>
   </div>
 
-  <!-- Sticky Left-Edge Shinauri Dock -->
+  <!-- Sticky Left-Edge Shinauri Dock (Preserved) -->
   <aside class="left-dock" aria-label="Shinauri ბმულები">
     <a class="left-dock-card" href="https://discord.gg/A7pVN395fE" target="_blank" rel="noopener noreferrer" title="Shinauri Discord">
       <div class="left-dock-icon">
@@ -1167,7 +1178,7 @@
     </button>
   </aside>
 
-  <!-- Sticky Right-Edge Floating Voice Control Bar -->
+  <!-- Sticky Right-Edge Floating Voice Control Bar (Includes Giorgi / Eka Voice Switcher) -->
   <aside class="voice-dock" id="floatingVoiceDock" aria-label="ხმის სამართავი პანელი">
     <button id="dockCollapseBtn" class="dock-collapse-btn" type="button" title="ჩაკეცვა / გაშლა">▼</button>
     <button id="dockMuteBtn" class="dock-btn active" type="button" title="ხმის ჩართვა / გამორთვა">🔊</button>
@@ -1176,6 +1187,10 @@
       <span id="dockVolVal" class="dock-vol-val">100%</span>
     </div>
     <div class="dock-sep dock-collapsible"></div>
+    <button id="dockVoiceBtn" class="dock-btn voice-switch-btn dock-collapsible" type="button" title="ბოტის ხმის შეცვლა (გიორგი / ეკა)">
+      <span class="dock-tts-dot" id="ttsDot"></span>
+      <span id="dockVoiceLabel">გიორგი</span>
+    </button>
     <button id="dockSpeedBtn" class="dock-btn speed-btn dock-collapsible" type="button" title="საუბრის სიჩქარე">×1</button>
     <div class="dock-sep dock-collapsible"></div>
     <button id="dockPlayPauseBtn" class="dock-btn dock-collapsible" type="button" title="ჩართვა / პაუზა">▶</button>
@@ -1197,7 +1212,7 @@
       const MENUS = window.SHINAURI_MENUS || [];
       const ADVICE = window.SHINAURI_ADVICE_PLAYBOOKS || [];
       if (!DB || !DB.docs || !window.createShinauriSearchEngine) {
-        document.getElementById("dbStatsLabel").textContent = "შეცდომა: Shinauri-ის ბაზა ვერ ჩაიტვირთა.";
+        document.getElementById("dbStatsLabel").textContent = "შეცდომა";
         return;
       }
 
@@ -1210,22 +1225,18 @@
       }
 
       const updatedLabel = (DB.meta && (DB.meta.updated_date || (DB.meta.updated_at || "").slice(0, 10))) || "";
-      document.getElementById("dbStatsLabel").textContent =
-        `${DB.docs.length} გაიდი · ${ADVICE.length} რჩევა · Java 1.20.4${updatedLabel ? " · " + updatedLabel : ""}`;
+      document.getElementById("dbStatsLabel").textContent = `1.20.4 · ${DB.docs.length} გაიდი`;
       document.getElementById("footerStats").innerHTML =
         `წყარო: მხოლოდ <strong>Shinauri MMORPG</strong>-ის ოფიციალური Discord ვიკი (${DB.docs.length} გაიდი · <code>Shinauri.online · Java 1.20.4</code>${updatedLabel ? ` · განახლება: <strong>${escapeHtml(updatedLabel)}</strong>` : ""}). არაფერი გამოგონილი.` +
         `<div style="margin-top:8px;">⚡ პროექტი შექმნილია <a href="https://discord.gg/YuRspZqZX3" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#8ea1ff;">JamerRp DC</a>-ის წევრების მიერ</div>`;
 
-      // Copy IP helper (Shinauri.online)
+      // Copy IP helper (Left Dock)
       function copyServerIP() {
         const ip = "Shinauri.online";
         const done = () => {
-          const topBtn = document.getElementById("topIpBtn");
           const dockLbl = document.getElementById("dockIpLabel");
-          if (topBtn) topBtn.textContent = "✅ დაკოპირდა: Shinauri.online";
           if (dockLbl) dockLbl.textContent = "✅ კოპირდა!";
           setTimeout(() => {
-            if (topBtn) topBtn.textContent = "📋 Shinauri.online (1.20.4)";
             if (dockLbl) dockLbl.textContent = "IP კოპი";
           }, 1800);
         };
@@ -1235,7 +1246,6 @@
           done();
         }
       }
-      document.getElementById("topIpBtn").addEventListener("click", copyServerIP);
       document.getElementById("dockIpBtn").addEventListener("click", copyServerIP);
 
       // =========================================================
@@ -1303,6 +1313,11 @@
       let isSpeakingNow = false;
 
       const SPEED_STEPS = [0.75, 1, 1.25, 1.5, 2];
+      const VOICES = [
+        { id: "ka-GE-GiorgiNeural", label: "გიორგი" },
+        { id: "ka-GE-EkaNeural", label: "ეკა" }
+      ];
+      let currentVoice = "ka-GE-GiorgiNeural";
       let currentVolume = 1.0;
       let isMuted = false;
       let currentSpeed = 1.0;
@@ -1312,22 +1327,23 @@
         if (Number.isFinite(sv) && sv >= 0 && sv <= 1) currentVolume = sv;
         const ss = parseFloat(localStorage.getItem("ng_bot_speed"));
         if (SPEED_STEPS.includes(ss)) currentSpeed = ss;
+        const savedVoice = localStorage.getItem("ng_bot_voice");
+        if (VOICES.some((v) => v.id === savedVoice)) currentVoice = savedVoice;
         isMuted = localStorage.getItem("ng_bot_muted") === "1";
         readTitles = localStorage.getItem("ng_bot_read_titles") === "1";
       } catch (_) {}
 
       const botStage = document.getElementById("botStage");
       const ttsDot = document.getElementById("ttsDot");
-      const ttsStatusText = document.getElementById("ttsStatusText");
       const speakStatus = document.getElementById("speakStatus");
-      const voiceSelect = document.getElementById("voiceSelect");
-      const rateSelect = document.getElementById("rateSelect");
       const fallbackNotice = document.getElementById("ttsFallbackNotice");
       const floatingVoiceDock = document.getElementById("floatingVoiceDock");
       const dockCollapseBtn = document.getElementById("dockCollapseBtn");
       const dockMuteBtn = document.getElementById("dockMuteBtn");
       const dockVolumeSlider = document.getElementById("dockVolumeSlider");
       const dockVolVal = document.getElementById("dockVolVal");
+      const dockVoiceBtn = document.getElementById("dockVoiceBtn");
+      const dockVoiceLabel = document.getElementById("dockVoiceLabel");
       const dockSpeedBtn = document.getElementById("dockSpeedBtn");
       const dockPlayPauseBtn = document.getElementById("dockPlayPauseBtn");
       const dockStopBtn = document.getElementById("dockStopBtn");
@@ -1359,13 +1375,10 @@
           dockMuteBtn.classList.toggle("muted", mutedNow);
           dockMuteBtn.classList.toggle("active", !mutedNow);
         }
+        const vObj = VOICES.find((v) => v.id === currentVoice) || VOICES[0];
+        if (dockVoiceLabel) dockVoiceLabel.textContent = vObj.label;
+        if (dockVoiceBtn) dockVoiceBtn.title = `აქტიური ხმა: ${vObj.label} (დააჭირე შესაცვლელად)`;
         if (dockSpeedBtn) dockSpeedBtn.textContent = `×${currentSpeed}`;
-        if (rateSelect) rateSelect.value = String(currentSpeed);
-        const autoBtnTop = document.getElementById("autoSpeakBtn");
-        if (autoBtnTop) {
-          autoBtnTop.classList.toggle("active", autoSpeak);
-          autoBtnTop.textContent = autoSpeak ? "🔊 ავტო-ხმა" : "🔇 ავტო-ხმა";
-        }
         if (dockAutoBtn) {
           dockAutoBtn.classList.toggle("active", autoSpeak);
           dockAutoBtn.classList.toggle("muted", !autoSpeak);
@@ -1411,7 +1424,6 @@
       function stopSpeaking() {
         speechSessionId++;
         isPaused = false;
-        document.getElementById("pauseBtn").textContent = "⏸ პაუზა";
         if (activeAbortCtrl) { activeAbortCtrl.abort(); activeAbortCtrl = null; }
         if (activeAudio) { activeAudio.pause(); activeAudio.src = ""; activeAudio = null; }
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -1447,7 +1459,7 @@
         const mySession = speechSessionId;
         const chunks = splitIntoSpeechChunks(text, 400);
         if (!chunks.length) return;
-        const voice = voiceSelect.value;
+        const voice = currentVoice;
         setSpeakingUI(true, "🔊 იტვირთება ხმა...");
         let nextPromise = null;
         for (let i = 0; i < chunks.length; i++) {
@@ -1492,7 +1504,7 @@
         stopSpeaking();
         lastSpokenText = text;
         if (!("speechSynthesis" in window)) { setSpeakingUI(false, "ბრაუზერს Web Speech არ აქვს"); return; }
-        const voice = pickWebSpeechGeorgianVoice(voiceSelect.value.includes("Eka") ? "eka" : "giorgi");
+        const voice = pickWebSpeechGeorgianVoice(currentVoice.includes("Eka") ? "eka" : "giorgi");
         if (!voice) {
           fallbackNotice.classList.add("visible");
           fallbackNotice.textContent = "ლოკალური სერვერი გათიშულია — სრული ხმოვანი ფუნქციისთვის გახსენი საიტი Vercel-ზე ან start_assistant.bat-ით.";
@@ -1532,20 +1544,75 @@
               const info = await res.json();
               if (info && info.ok) {
                 useLocalServerTTS = true;
-                ttsDot.classList.remove("warn");
-                ttsStatusText.textContent = "ხმა: მზადაა";
+                if (ttsDot) ttsDot.classList.remove("warn");
                 return;
               }
             }
           } catch (_) {}
         }
         useLocalServerTTS = false;
-        ttsDot.classList.add("warn");
-        ttsStatusText.textContent = "ხმა: ოფლაინ";
+        if (ttsDot) ttsDot.classList.add("warn");
       }
 
       // =========================================================
-      // 2. Answer Panel (Simplified-First + Official Drawer)
+      // 2. "ვარიანტები" Question Suggestions Dropdown
+      // =========================================================
+      const QUESTION_PRESETS = [
+        { icon: "🌐", q: "რა არის სერვერის IP და ტელეფონით შემოსვლა?", sub: "Shinauri.online · Java 1.20.4 · PojavLauncher" },
+        { icon: "📜", q: "როგორ გავხსნა კლასი და რა ღირს შეცვლა?", sub: "15+15+15 სკილები · $100,000 · 3 დღე CD" },
+        { icon: "⚔️", q: "რაინდის სკილები და ოქროს წესი?", sub: "32 HP · ცალი ხმალი · 8წმ უკვდავება" },
+        { icon: "🗡️", q: "დუელისტის საუკეთესო კომბო რა არის?", sub: "ორი ხმალი · 4.5X ზიანი · Grand Duel" },
+        { icon: "🛡️", q: "ტანკზე ნაჯახის გამოყენება შეიძლება?", sub: "მცველის წესები · 2X Reflect · Taunt" },
+        { icon: "⚒️", q: "+15 ნივთს რამდენი რუნა ეტევა?", sub: "ელიასის რუნები & /upgrade 100% Pity" },
+        { icon: "🐉", q: "როგორ მოვკლათ Ender Dragon?", sub: "250k HP · 14 კრისტალი · $50M ჯილდო" },
+        { icon: "🏰", q: "Boss Kaldor და დაწყევლილი სასახლე", sub: "10k HP · 4 Abyss Key · $1M Last Hit" },
+        { icon: "🚫", q: "რა წესები და აკრძალვებია სერვერზე?", sub: "ჩეთები/X-Ray, დაშვებული მოდები, ბანები" }
+      ];
+
+      const presetsWrap = document.getElementById("presetsWrap");
+      const presetsToggleBtn = document.getElementById("presetsToggleBtn");
+      const presetsMenu = document.getElementById("presetsMenu");
+      const presetsList = document.getElementById("presetsList");
+
+      function setPresetsOpen(open) {
+        presetsMenu.classList.toggle("open", open);
+        presetsToggleBtn.classList.toggle("open", open);
+        presetsToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+
+      for (const p of QUESTION_PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-item";
+        btn.setAttribute("role", "menuitem");
+        btn.innerHTML = `
+          <span class="preset-ic">${p.icon}</span>
+          <div>
+            <div class="preset-q">${escapeHtml(p.q)}</div>
+            <div class="preset-sub">${escapeHtml(p.sub)}</div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          setPresetsOpen(false);
+          document.getElementById("askInput").value = p.q;
+          handleQuestion(p.q);
+        });
+        presetsList.appendChild(btn);
+      }
+
+      presetsToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setPresetsOpen(!presetsMenu.classList.contains("open"));
+      });
+      document.addEventListener("click", (e) => {
+        if (!presetsWrap.contains(e.target)) setPresetsOpen(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") setPresetsOpen(false);
+      });
+
+      // =========================================================
+      // 3. Answer Panel (Simplified-First + Official Drawer)
       // =========================================================
       function highlightText(text, tokens) {
         let html = escapeHtml(text);
@@ -1659,7 +1726,7 @@
             title: `კითხვა: „${q}“`,
             intentLabel: "",
             summary: notFound,
-            bullets: ["სცადე სხვა სიტყვებით: „რაინდი“, „დუელისტი“, „Ender Dragon“, „Kaldor“, „სამჭედლო“, „ელიასი“, „ტელეფონი“, „წესები“."],
+            bullets: ["სცადე „✨ ვარიანტები“ მენიუ ზემოდან ან სიტყვები: „რაინდი“, „დუელისტი“, „Ender Dragon“, „Kaldor“, „სამჭედლო“, „ელიასი“, „ტელეფონი“."],
             speech: notFound,
             matches: [],
             tokens: []
@@ -1679,7 +1746,7 @@
       }
 
       // =========================================================
-      // 3. Tile-First Shinauri Navigation (Rectangular Tiles -> Focused Section)
+      // 4. Tile-First Shinauri Navigation
       // =========================================================
       function countMenuDocs(menu) {
         if (!menu) return 0;
@@ -1751,26 +1818,6 @@
         }
       ];
 
-      const HOME_QUICK_CHIPS = [
-        "რა არის სერვერის IP და ტელეფონით შემოსვლა?",
-        "როგორ გავხსნა კლასი?",
-        "+15 ნივთს რამდენი რუნა ეტევა?",
-        "როგორ მოვკლათ Ender Dragon?"
-      ];
-
-      const homeQuickChips = document.getElementById("homeQuickChips");
-      for (const q of HOME_QUICK_CHIPS) {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "chip";
-        chip.textContent = q;
-        chip.addEventListener("click", () => {
-          document.getElementById("askInput").value = q;
-          handleQuestion(q);
-        });
-        homeQuickChips.appendChild(chip);
-      }
-
       const homeTilesView = document.getElementById("homeTilesView");
       const homeTilesGrid = document.getElementById("homeTilesGrid");
       const homeLibraryTileWrap = document.getElementById("homeLibraryTileWrap");
@@ -1798,7 +1845,7 @@
                 <span class="nav-tile-icon">${tile.icon}</span>
                 <span class="nav-tile-badge">${escapeHtml(tile.badge)}</span>
               </div>
-              <h3 class="nav-tile-title" style="margin-top:12px;">${escapeHtml(tile.title)}</h3>
+              <h2 class="nav-tile-title" style="margin-top:12px;">${escapeHtml(tile.title)}</h2>
               <p class="nav-tile-desc">${escapeHtml(tile.desc)}</p>
             </div>
             <div class="nav-tile-foot">
@@ -1949,7 +1996,6 @@
         const org = menuById.get(menuId);
         if (!org) return;
 
-        // Deduplicated guides preserving priority level from menu tiers
         const prioLabels = { 1: "🔴 მთავარი", 2: "🟡 საჭირო", 3: "🟢 დამატებითი" };
         const guideEntries = [];
         const seen = new Set();
@@ -1970,7 +2016,7 @@
             <button id="secOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
           </div>
 
-          <div class="quick-chips" id="secExampleChips" style="justify-content:flex-start;margin-bottom:16px;"></div>
+          <div class="quick-chips" id="secExampleChips" style="margin-bottom:16px;"></div>
 
           <div class="sub-heading" style="margin-top:8px;">
             <h3>📌 ოფიციალური გაიდები (${guideEntries.length})</h3>
@@ -2178,7 +2224,7 @@
       });
 
       // =========================================================
-      // 4. Document Modal
+      // 5. Document Modal
       // =========================================================
       const docModal = document.getElementById("docModal");
       const modalMeta = document.getElementById("modalMeta");
@@ -2254,26 +2300,40 @@
       document.getElementById("modalCloseBtn").addEventListener("click", () => docModal.classList.remove("open"));
       docModal.addEventListener("click", (e) => { if (e.target === docModal) docModal.classList.remove("open"); });
 
-      // Global Controls
-      document.getElementById("askForm").addEventListener("submit", (e) => { e.preventDefault(); handleQuestion(document.getElementById("askInput").value); });
+      // Global Controls & Right Voice Dock
+      function replayDefault() {
+        speakText(lastSpokenText || "გამარჯობა! მე ვარ Shinauri MMORPG Survival სერვერის ვიკი და აუდიო ბოტი. სერვერის IP არის Shinauri წერტილი online, ვერსია 1.20.4. აირჩიე განყოფილება ან დამისვი კითხვა და მარტივად აგიხსნი.");
+      }
+
       function togglePauseOrPlay() {
-        const pauseBtnTop = document.getElementById("pauseBtn");
         if (activeAudio) {
-          if (!isPaused) { activeAudio.pause(); isPaused = true; setSpeakingUI(false, "დაპაუზებულია"); pauseBtnTop.textContent = "▶ გაგრძელება"; }
-          else { activeAudio.volume = getEffectiveVolume(); activeAudio.playbackRate = currentSpeed; activeAudio.play().catch(() => {}); isPaused = false; setSpeakingUI(true, "🔊 გრძელდება..."); pauseBtnTop.textContent = "⏸ პაუზა"; }
+          if (!isPaused) { activeAudio.pause(); isPaused = true; setSpeakingUI(false, "დაპაუზებულია"); }
+          else { activeAudio.volume = getEffectiveVolume(); activeAudio.playbackRate = currentSpeed; activeAudio.play().catch(() => {}); isPaused = false; setSpeakingUI(true, "🔊 გრძელდება..."); }
         } else {
-          document.getElementById("replayBtn").click();
+          replayDefault();
         }
         syncAudioControlsUI();
       }
-      document.getElementById("autoSpeakBtn").addEventListener("click", () => { autoSpeak = !autoSpeak; syncAudioControlsUI(); });
-      rateSelect.addEventListener("change", () => setSpeed(parseFloat(rateSelect.value)));
-      document.getElementById("speakSummaryBtn").addEventListener("click", () => { if (lastSpokenText) speakText(lastSpokenText); });
-      document.getElementById("replayBtn").addEventListener("click", () => {
-        speakText(lastSpokenText || "გამარჯობა! მე ვარ Shinauri MMORPG Survival სერვერის ვიკი და აუდიო ბოტი. სერვერის IP არის Shinauri წერტილი online, ვერსია 1.20.4. აირჩიე განყოფილება ან დამისვი კითხვა და მარტივად აგიხსნი.");
+
+      document.getElementById("askForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        setPresetsOpen(false);
+        handleQuestion(document.getElementById("askInput").value);
       });
-      document.getElementById("pauseBtn").addEventListener("click", togglePauseOrPlay);
-      document.getElementById("stopBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("speakSummaryBtn").addEventListener("click", () => { if (lastSpokenText) speakText(lastSpokenText); });
+      document.getElementById("botOrb").addEventListener("click", () => {
+        if (botStage.classList.contains("speaking")) stopSpeaking();
+        else replayDefault();
+      });
+
+      dockVoiceBtn.addEventListener("click", () => {
+        const curIdx = VOICES.findIndex((v) => v.id === currentVoice);
+        const next = VOICES[(curIdx + 1) % VOICES.length];
+        currentVoice = next.id;
+        try { localStorage.setItem("ng_bot_voice", currentVoice); } catch (_) {}
+        syncAudioControlsUI();
+        if (isSpeakingNow && lastSpokenText) speakText(lastSpokenText);
+      });
       dockMuteBtn.addEventListener("click", () => {
         if (isMuted || currentVolume <= 0.001) { isMuted = false; if (currentVolume <= 0.001) currentVolume = 1.0; }
         else isMuted = true;
@@ -2287,7 +2347,6 @@
       dockAutoBtn.addEventListener("click", () => { autoSpeak = !autoSpeak; syncAudioControlsUI(); });
       dockTitleBtn.addEventListener("click", () => { readTitles = !readTitles; try { localStorage.setItem("ng_bot_read_titles", readTitles ? "1" : "0"); } catch (_) {} syncAudioControlsUI(); });
       dockCollapseBtn.addEventListener("click", () => { const c = floatingVoiceDock.classList.toggle("collapsed"); dockCollapseBtn.textContent = c ? "▲" : "▼"; });
-      document.getElementById("botOrb").addEventListener("click", () => { if (botStage.classList.contains("speaking")) stopSpeaking(); else document.getElementById("replayBtn").click(); });
 
       // Boot
       syncAudioControlsUI();
