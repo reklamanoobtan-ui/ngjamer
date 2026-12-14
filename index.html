@@ -2420,7 +2420,6 @@
         </div>
         <h1 id="hubHeading">აირჩიე სერვერი</h1>
         <div class="hub-divider"></div>
-        <p id="hubSubtitle">დააჭირე სერვერის ლოგოს წესების, კანონებისა და აუდიო ბოტის გასახსნელად</p>
       </div>
       <section class="servers-grid" id="serversGrid" aria-label="სერვერების სია"></section>
       <div class="hub-footer">მომავალში ამ გვერდზე დაემატება სხვა ქართული GTA 5 RP და Minecraft სერვერებიც.</div>
@@ -5429,7 +5428,6 @@
           </div>
           ${srv.badge ? `<div class="server-badge">${escapeHtml(srv.badge)}</div>` : ""}
           <h2 class="server-name">${escapeHtml(srv.name)}</h2>
-          <p class="server-tagline">${escapeHtml(srv.tagline)}</p>
           <div class="server-enter-btn">${srv.live ? "შესვლა სერვერზე →" : "მალე დაემატება"}</div>
         `;
         serversGrid.appendChild(el);
@@ -5450,7 +5448,6 @@
               <div class="server-logo-frame" style="display:grid;place-items:center;font-size:44px;">${icon}</div>
               ${srv.badge ? `<div class="server-badge">${escapeHtml(srv.badge)}</div>` : ""}
               <h2 class="server-name">${escapeHtml(srv.name)}</h2>
-              <p class="server-tagline">${escapeHtml(srv.tagline || "")}</p>
               <div class="server-enter-btn">შესვლა სერვერზე →</div>
             `;
             serversGrid.appendChild(el);
