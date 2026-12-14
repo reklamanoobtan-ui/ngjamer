@@ -407,7 +407,7 @@
         });
       }
 
-      function openTile(tileId, subName) {
+      function openTile(tileId, subName, autoRead = true) {
         closeAnswerPanel();
         curTileId = tileId; curSub = subName;
         const tile = homeTiles.find((x) => x.id === tileId);
@@ -425,7 +425,7 @@
             const p = document.createElement("button");
             p.type = "button"; p.className = "pill" + (st === subName ? " active" : "");
             p.textContent = st;
-            p.onclick = () => openTile(tileId, st);
+            p.onclick = () => openTile(tileId, st, true);
             sw.appendChild(p);
           });
         } else {
@@ -433,12 +433,13 @@
             const p = document.createElement("button");
             p.type = "button"; p.className = "pill" + (t.id === tileId ? " active" : "");
             p.textContent = `${t.icon} ${t.title.split("—")[0].split("(")[0].trim().slice(0, 18)}`;
-            p.onclick = () => openTile(t.id, null);
+            p.onclick = () => openTile(t.id, null, true);
             sw.appendChild(p);
           });
         }
 
         const body = $("detailBody");
+        const autoTxt = tile.overviewSpeech || tile.desc || "";
         if (tileId === "advice") {
           body.innerHTML = `
             <div class="banner">
@@ -446,7 +447,7 @@
               <button class="speak-btn" id="bnrSpeak" type="button">🔊 მოისმინე მიმოხილვა</button>
             </div>
             <div class="cards-2" id="advGrid"></div>`;
-          $("bnrSpeak").onclick = () => showAnswer("🧭 რა ვქნა?", tile.overviewSpeech || tile.desc, [], "", tile.overviewSpeech || tile.desc);
+          $("bnrSpeak").onclick = () => showAnswer("🧭 რა ვქნა?", autoTxt, [], "", autoTxt);
           const ag = $("advGrid");
           DATA.advice.forEach((a) => {
             const c = document.createElement("div"); c.className = "doc-card";
@@ -454,6 +455,7 @@
             c.onclick = () => showAnswer(`🧭 ${a.title}`, a.summary, a.bullets, "", a.speech || a.summary);
             ag.appendChild(c);
           });
+          if (autoRead && autoSpeak && autoTxt) speakText(autoTxt);
           return;
         }
 
@@ -464,12 +466,12 @@
           const cls = (subs.length === 2 || subs.length === 4) ? "tiles-grid cols-2" : "tiles-grid";
           body.innerHTML = `
             <div class="banner">
-              <div><h2>${tile.icon} ${escapeHtml(tile.title)}</h2><p>${escapeHtml(tile.overviewSpeech || tile.desc)}</p></div>
+              <div><h2>${tile.icon} ${escapeHtml(tile.title)}</h2><p>${escapeHtml(autoTxt)}</p></div>
               <button class="speak-btn" id="bnrSpeak" type="button">🔊 მოისმინე მიმოხილვა</button>
             </div>
             <div class="head-row"><h1>აირჩიე ქვე-განყოფილება</h1><span>დააჭირე სასურველ უჯრას</span></div>
             <div class="${cls}" id="subGrid"></div>`;
-          $("bnrSpeak").onclick = () => showAnswer(`${tile.icon} ${tile.title}`, tile.overviewSpeech || tile.desc, [], "", tile.overviewSpeech || tile.desc);
+          $("bnrSpeak").onclick = () => showAnswer(`${tile.icon} ${tile.title}`, autoTxt, [], "", autoTxt);
           const sg = $("subGrid");
           subs.forEach((st, idx) => {
             const [ac, bg] = ACCENTS[idx % ACCENTS.length];
@@ -483,21 +485,23 @@
                 <p class="nav-tile-desc">${escapeHtml(subDocs[0]?.summary || tile.desc)}</p>
               </div>
               <div class="nav-tile-foot"><span>გახსნა</span><span>→</span></div>`;
-            b.onclick = () => openTile(tileId, st);
+            b.onclick = () => openTile(tileId, st, true);
             sg.appendChild(b);
           });
+          if (autoRead && autoSpeak && autoTxt) speakText(autoTxt);
           return;
         }
 
         const shownDocs = subName ? docs.filter((d) => d.subcategory === subName) : docs;
         const list = shownDocs.length ? shownDocs : docs;
+        const subSpeak = (subName && list[0] && list[0].summary) || autoTxt;
         body.innerHTML = `
           <div class="banner">
-            <div><h2>${tile.icon} ${escapeHtml(subName || tile.title)}</h2><p>${escapeHtml(tile.overviewSpeech || tile.desc)}</p></div>
+            <div><h2>${tile.icon} ${escapeHtml(subName || tile.title)}</h2><p>${escapeHtml(subSpeak)}</p></div>
             <button class="speak-btn" id="bnrSpeak" type="button">🔊 მოისმინე მიმოხილვა</button>
           </div>
           <div class="cards-2" id="docGrid"></div>`;
-        $("bnrSpeak").onclick = () => showAnswer(`${tile.icon} ${subName || tile.title}`, tile.overviewSpeech || tile.desc, [], "", tile.overviewSpeech || tile.desc);
+        $("bnrSpeak").onclick = () => showAnswer(`${tile.icon} ${subName || tile.title}`, subSpeak, [], "", subSpeak);
         const dg = $("docGrid");
         list.forEach((d) => {
           const c = document.createElement("div"); c.className = "doc-card";
@@ -505,9 +509,10 @@
           c.onclick = () => showAnswer(d.title, d.summary, d.bullets, d.body, "");
           dg.appendChild(c);
         });
+        if (autoRead && autoSpeak && subSpeak) speakText(subSpeak);
       }
 
-      $("backBtn").onclick = () => curSub ? openTile(curTileId, null) : renderHome();
+      $("backBtn").onclick = () => curSub ? openTile(curTileId, null, false) : renderHome();
       $("homeBtn").onclick = renderHome;
 
       function isGreetingMessage(raw) {

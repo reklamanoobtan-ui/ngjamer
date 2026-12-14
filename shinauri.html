@@ -2280,7 +2280,7 @@
         }
       }
 
-      function openSection(sectionId, pushHash = false, subId = null) {
+      function openSection(sectionId, pushHash = false, subId = null, autoRead = true) {
         closeAnswerPanel();
         const validIds = new Set([...TILE_SECTIONS.map((t) => t.id), "library"]);
         if (!validIds.has(sectionId)) {
@@ -2296,16 +2296,27 @@
         sectionDetailView.classList.remove("hidden");
         renderDetailNavBar();
 
+        let autoSpeech = "";
         if (sectionId === "library") {
           renderLibrarySection();
+          autoSpeech = "Shinauri MMORPG Survival-ის სრული ვიკი ბიბლიოთეკა. აირჩიე კატეგორია ან მოძებნე გაიდი სათაურით.";
         } else if (!validSub) {
           // LEVEL 2: Sub-Tiles Menu + Overview Voice
           renderShinauriSubTilesMenu(sectionId);
+          const org = menuById.get(sectionId);
+          autoSpeech = (org && org.overviewSpeech)
+            || "აქ თავმოყრილია Shinauri-ის პრაქტიკული რჩევები: დაწყება, კლასები, გაძლიერება და ბოსები. აირჩიე სასურველი უჯრა.";
         } else {
           // LEVEL 3: Standard Detail View
           const subObj = subTiles.find((s) => s.id === validSub);
-          if (sectionId === "advice") renderAdviceSubSection(subObj);
-          else renderMenuItemSection(sectionId, subObj);
+          if (sectionId === "advice") {
+            renderAdviceSubSection(subObj);
+            autoSpeech = (subObj && (subObj.overviewSpeech || subObj.desc)) || "";
+          } else {
+            renderMenuItemSection(sectionId, subObj);
+            const simp = subObj && subObj.doc ? window.getShinauriSimplifiedDoc(subObj.doc) : null;
+            autoSpeech = (simp && simp.summary) || (subObj && subObj.desc) || "";
+          }
         }
 
         if (pushHash) {
@@ -2320,6 +2331,10 @@
             try { history.pushState(null, "", targetHash); } catch (_) {}
           }
           window.scrollTo({ top: 0, behavior: "smooth" });
+          if (autoRead && autoSpeak && autoSpeech) {
+            lastSpokenText = autoSpeech;
+            speakText(autoSpeech);
+          }
         }
       }
 
@@ -2573,7 +2588,7 @@
 
       if (backToTilesBtn) {
         backToTilesBtn.addEventListener("click", () => {
-          if (activeSubId && activeSectionId) openSection(activeSectionId, true, null);
+          if (activeSubId && activeSectionId) openSection(activeSectionId, true, null, false);
           else showHomeTiles(true);
         });
       }

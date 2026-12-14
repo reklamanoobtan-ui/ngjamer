@@ -4457,7 +4457,7 @@
         }
       }
 
-      function ngOpenSection(sectionId, pushHash = false, subId = null) {
+      function ngOpenSection(sectionId, pushHash = false, subId = null, autoRead = true) {
         closeAnswerPanel();
         const validIds = new Set([...NG_TILE_SECTIONS.map((t) => t.id), "library"]);
         if (!validIds.has(sectionId)) {
@@ -4474,14 +4474,18 @@
         renderNgDetailNavBar();
 
         const tileDef = NG_TILE_SECTIONS.find((t) => t.id === sectionId);
+        let autoSpeech = "";
         if (sectionId === "library") {
           renderNgLibrarySection();
+          autoSpeech = NG_SECTION_OVERVIEWS.library || "";
         } else if (!validSub) {
           // LEVEL 2: Sub-Tiles Menu + Overview Voice
           renderNgSubTilesMenu(sectionId);
+          autoSpeech = NG_SECTION_OVERVIEWS[sectionId] || (tileDef && tileDef.desc) || "";
         } else {
           // LEVEL 3: Standard Detail View
           const subObj = subTiles.find((s) => s.id === validSub);
+          autoSpeech = (subObj && (subObj.overviewSpeech || subObj.desc)) || "";
           if (sectionId === "advice") {
             renderNgAdviceSubSection(subObj);
           } else if (tileDef && tileDef.orgIds) {
@@ -4507,6 +4511,10 @@
             try { history.pushState(null, "", targetHash); } catch (_) {}
           }
           window.scrollTo({ top: 0, behavior: "smooth" });
+          if (autoRead && autoSpeak && autoSpeech) {
+            lastSpokenText = autoSpeech;
+            speakText(autoSpeech);
+          }
         }
       }
 
@@ -4833,7 +4841,7 @@
       if (ngBackToTilesBtn) {
         ngBackToTilesBtn.addEventListener("click", () => {
           if (activeNgSubId && activeNgSectionId) {
-            ngOpenSection(activeNgSectionId, true, null);
+            ngOpenSection(activeNgSectionId, true, null, false);
           } else {
             ngShowHomeTiles(true);
           }
