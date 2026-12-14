@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T15:44:16.788Z",
+  "updatedAt": "2026-12-14T15:49:03.666Z",
   "keys": [
+    {
+      "id": "key_mxng6v2n",
+      "prefix": "JMR-46FB••••",
+      "keyHash": "8b74c427262a136df2db9afe16cf1dc143cba58dc9c5b83a6107b94a0e12efcb",
+      "label": "cybersmp",
+      "game": "minecraft",
+      "status": "active",
+      "uses": 0,
+      "maxUses": 3,
+      "createdBy": "unoobi",
+      "createdAt": "2026-12-14T15:49:03.311Z"
+    },
     {
       "id": "key_mxng0nq5",
       "prefix": "JMR-8C99••••",
