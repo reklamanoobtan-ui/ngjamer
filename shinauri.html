@@ -1645,11 +1645,15 @@
           ? `🔼 დამალე ოფიციალური ვიკი (${count} სექცია)`
           : `📖 სრული ოფიციალური ვიკის ნახვა (${count} სექცია)`;
       }
+      function closeAnswerPanel() {
+        if (answerPanel.classList.contains("visible")) {
+          answerPanel.classList.remove("visible");
+          stopSpeaking();
+        }
+      }
+
       toggleDetailsBtn.addEventListener("click", () => setDetailsDrawer(!detailsOpen, lastMatchCount));
-      document.getElementById("closeAnswerBtn").addEventListener("click", () => {
-        answerPanel.classList.remove("visible");
-        stopSpeaking();
-      });
+      document.getElementById("closeAnswerBtn").addEventListener("click", closeAnswerPanel);
 
       function renderMatches(matches, tokens) {
         matchList.innerHTML = "";
@@ -1896,6 +1900,7 @@
       }
 
       function showHomeTiles(pushHash = false) {
+        closeAnswerPanel();
         activeSectionId = null;
         sectionDetailView.classList.add("hidden");
         homeTilesView.classList.remove("hidden");
@@ -1906,6 +1911,7 @@
       }
 
       function openSection(sectionId, pushHash = false) {
+        closeAnswerPanel();
         const validIds = new Set([...TILE_SECTIONS.map((t) => t.id), "library"]);
         if (!validIds.has(sectionId)) {
           showHomeTiles(false);
@@ -1985,6 +1991,7 @@
         tabs.addEventListener("click", (e) => {
           const btn = e.target.closest(".tab-btn");
           if (!btn) return;
+          closeAnswerPanel();
           activeAdviceRole = btn.dataset.role;
           tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
           fillAdvice();
@@ -2205,6 +2212,7 @@
         catTabs.addEventListener("click", (e) => {
           const btn = e.target.closest(".tab-btn");
           if (!btn) return;
+          closeAnswerPanel();
           activeLibraryCat = btn.dataset.cat;
           catTabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
           fillDocs();

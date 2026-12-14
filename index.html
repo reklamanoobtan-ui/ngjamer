@@ -1956,6 +1956,426 @@
     @media (prefers-reduced-motion: reduce) {
       #liveVisitors .live-dot { animation: none; }
     }
+
+    /* ============================================================
+       NG GEORGIA: VARIANT 3 SINGLE-ROW HEADER + 6-TILE SYSTEM
+       ============================================================ */
+    #ngAppRoot .hidden { display: none !important; }
+    .cmd-header {
+      position: relative;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(11, 22, 29, 0.94);
+      border: 1.5px solid rgba(46, 230, 214, 0.36);
+      border-radius: 17px;
+      padding: 9px 12px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.48), 0 0 26px rgba(46, 230, 214, 0.08);
+    }
+    .cmd-left { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+    .cmd-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(8, 17, 23, 0.95);
+      border: 1px solid rgba(46, 230, 214, 0.25);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cmd-back-btn:hover { border-color: var(--accent); background: var(--card-hover); }
+    .cmd-back-btn img {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(212, 184, 124, 0.65);
+    }
+    .cmd-brand-logo {
+      height: 34px;
+      width: auto;
+      border-radius: 10px;
+      border: 1.5px solid rgba(46, 230, 214, 0.5);
+      object-fit: contain;
+      background: #040b0f;
+      padding: 2px 5px;
+      flex-shrink: 0;
+    }
+    .cmd-brand-meta { line-height: 1.15; }
+    .cmd-brand-title { font-size: 14.2px; font-weight: 800; color: #fff; }
+    .cmd-brand-sub { font-size: 10.8px; color: var(--muted); }
+
+    .cmd-ask-form {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: #060f15;
+      border: 1.2px solid rgba(46, 230, 214, 0.34);
+      border-radius: 13px;
+      padding: 5px 6px 5px 8px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .cmd-ask-form:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(46, 230, 214, 0.14);
+    }
+    .cmd-ask-form .bot-stage { margin: 0; gap: 0; flex-direction: row; flex-shrink: 0; }
+    .cmd-ask-form .bot-orb-wrap { width: 34px; height: 34px; }
+    .cmd-ask-form .bot-orb { width: 28px; height: 28px; gap: 2.5px; }
+    .cmd-ask-form .wave-bar { width: 2.5px; height: 8px; }
+    .cmd-ask-form .ask-input { padding: 6px 4px; font-size: 14px; min-width: 0; }
+    .cmd-ask-form .ask-submit {
+      padding: 8px 15px;
+      border-radius: 9px;
+      font-size: 13.2px;
+      white-space: nowrap;
+    }
+
+    .presets-wrap { position: relative; flex-shrink: 0; }
+    .presets-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: rgba(46, 230, 214, 0.12);
+      border: 1.2px solid rgba(46, 230, 214, 0.42);
+      color: #d4fcf8;
+      font-size: 13px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .presets-btn:hover, .presets-btn.open {
+      background: rgba(46, 230, 214, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(46, 230, 214, 0.2);
+    }
+    .presets-caret { font-size: 10px; transition: transform 0.16s ease; }
+    .presets-btn.open .presets-caret { transform: rotate(180deg); }
+
+    .presets-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(400px, calc(100vw - 28px));
+      background: rgba(10, 21, 28, 0.98);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 28px rgba(46, 230, 214, 0.14);
+      backdrop-filter: blur(14px);
+      display: none;
+      z-index: 90;
+    }
+    .presets-menu.open { display: block; }
+    .presets-menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 9px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.2px;
+      font-weight: 700;
+      color: #99f6e4;
+    }
+    .presets-list { display: grid; gap: 6px; max-height: 370px; overflow-y: auto; }
+    .preset-item {
+      width: 100%;
+      text-align: left;
+      background: rgba(14, 29, 38, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 11px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.14s ease;
+    }
+    .preset-item:hover { border-color: var(--accent); background: var(--card-hover); transform: translateX(2px); }
+    .preset-ic {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(46, 230, 214, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .preset-q { font-size: 13px; font-weight: 700; color: #eef6f8; line-height: 1.3; }
+    .preset-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    @media (max-width: 780px) {
+      .cmd-header { flex-wrap: wrap; gap: 9px; padding: 9px 10px; }
+      .cmd-left { order: 1; }
+      .presets-wrap { order: 2; margin-left: auto; }
+      .cmd-ask-form { order: 3; flex: 1 1 100%; }
+    }
+
+    /* NG 6 Rectangular Tiles */
+    .home-tiles-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .home-tiles-head h1 { margin: 0; font-size: 18px; font-weight: 800; color: #fff; }
+    .home-tiles-head span { font-size: 12.5px; color: var(--muted); }
+
+    .tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) { .tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .tiles-grid { grid-template-columns: 1fr; } }
+
+    .nav-tile {
+      --tile-accent: #2ee6d6;
+      --tile-bg: rgba(46, 230, 214, 0.12);
+      position: relative;
+      text-align: left;
+      width: 100%;
+      min-height: 158px;
+      padding: 18px 18px 16px;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at top right, var(--tile-bg), transparent 62%),
+        linear-gradient(165deg, rgba(14, 29, 38, 0.96), rgba(8, 17, 23, 0.98));
+      border: 1.5px solid rgba(255, 255, 255, 0.09);
+      border-top: 3px solid var(--tile-accent);
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .nav-tile:hover {
+      transform: translateY(-4px);
+      border-color: var(--tile-accent);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 26px var(--tile-bg);
+    }
+    .nav-tile:focus-visible { outline: 2px solid var(--tile-accent); outline-offset: 2px; }
+    .nav-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .nav-tile-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--tile-bg);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+      flex-shrink: 0;
+    }
+    .nav-tile-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #d8eef4;
+      white-space: nowrap;
+    }
+    .nav-tile-title { font-size: 16.5px; font-weight: 800; color: #fff; margin: 12px 0 5px; line-height: 1.25; }
+    .nav-tile-desc { font-size: 12.8px; color: var(--muted); margin: 0; line-height: 1.44; }
+    .nav-tile-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--tile-accent);
+    }
+    .nav-tile-arrow { transition: transform 0.16s ease; }
+    .nav-tile:hover .nav-tile-arrow { transform: translateX(4px); }
+
+    .library-tile {
+      margin-top: 14px;
+      min-height: 76px;
+      flex-direction: row;
+      align-items: center;
+      padding: 15px 20px;
+      border-top: 1.5px solid rgba(46, 230, 214, 0.24);
+      border-left: 4px solid var(--accent);
+    }
+    .library-tile-left { display: flex; align-items: center; gap: 14px; }
+    .library-tile-foot { border-top: none; padding-top: 0; gap: 8px; white-space: nowrap; }
+    @media (max-width: 640px) { .library-tile { flex-direction: column; align-items: flex-start; } }
+
+    /* NG Focused Section Detail View */
+    .detail-nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .back-tiles-btn {
+      background: linear-gradient(135deg, rgba(46, 230, 214, 0.2), rgba(20, 184, 166, 0.16));
+      border: 1.5px solid var(--border-strong);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 9px 15px;
+      font-size: 13.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .back-tiles-btn:hover { background: rgba(46, 230, 214, 0.28); transform: translateX(-2px); }
+
+    .detail-switcher { display: flex; flex-wrap: wrap; gap: 6px; }
+    .switch-pill {
+      background: var(--card-2);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .switch-pill:hover { border-color: var(--border-strong); color: #fff; }
+    .switch-pill.active { background: rgba(46, 230, 214, 0.2); border-color: var(--accent); color: #ccfbf1; font-weight: 700; }
+
+    .sub-org-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .sub-org-btn {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #cbe2eb;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 13.2px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+    .sub-org-btn:hover { border-color: var(--border-strong); color: #fff; background: var(--card-hover); }
+    .sub-org-btn.active {
+      background: rgba(46, 230, 214, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(46, 230, 214, 0.18);
+    }
+
+    .section-banner {
+      background: linear-gradient(135deg, rgba(15, 34, 44, 0.96), rgba(9, 20, 27, 0.98));
+      border: 1px solid var(--border-strong);
+      border-radius: 17px;
+      padding: 17px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .section-banner > div { flex: 1 1 420px; min-width: 0; }
+    .section-banner-title { font-size: 19px; font-weight: 800; margin: 0 0 4px; display: flex; align-items: center; gap: 9px; }
+    .section-banner-sub { margin: 0; font-size: 13.2px; color: var(--muted); }
+
+    .cards-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 760px) { .cards-grid-2 { grid-template-columns: 1fr; } }
+
+    .guide-rect {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 15px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    }
+    .guide-rect:hover { border-color: var(--border-strong); background: var(--card-hover); transform: translateY(-2px); }
+    .guide-rect-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .guide-prio {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+    }
+    .guide-prio.p1 { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.1); }
+    .guide-prio.p2 { color: #fde68a; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.1); }
+    .guide-prio.p3 { color: #86efac; border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.1); }
+    .guide-rect-title { font-size: 15px; font-weight: 700; color: #fff; margin: 4px 0; line-height: 1.35; }
+    .guide-rect-summary { font-size: 12.8px; color: #c4e4e8; line-height: 1.45; }
+    .guide-rect-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Right Voice Dock: Giorgi/Eka switcher button */
+    .voice-dock { width: 76px; }
+    .dock-btn { width: 52px; }
+    .dock-btn.voice-switch-btn {
+      height: 30px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border-radius: 10px;
+      background: rgba(46, 230, 214, 0.14);
+      border-color: rgba(46, 230, 214, 0.48);
+      color: #99f6e4;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .dock-btn.voice-switch-btn:hover { border-color: var(--accent); color: #fff; }
+    .dock-tts-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      flex-shrink: 0;
+    }
+    .dock-tts-dot.warn { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
   </style>
 </head>
 <body data-theme="hub">
@@ -1982,82 +2402,62 @@
     </main>
   </div>
 
-  <!-- NG Georgia Audio Bot Workspace (Decluttered 3-Tab Design) -->
+  <!-- NG Georgia Audio Bot Workspace (Single-Row Header + 6 Rectangular Tiles) -->
   <div id="ngAppRoot" class="container app-hidden">
-    <!-- Slim Top Header -->
-    <header class="topbar">
-      <div class="brand">
-        <button id="backToHubBtn" type="button" class="ctrl-btn" title="დაბრუნება სერვერების არჩევაზე" style="padding:6px 11px;font-weight:600;display:inline-flex;align-items:center;gap:7px;">
-          <img src="assets/site_logo.jpg" alt="" style="width:19px;height:19px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,184,124,0.65);" />
-          <span>← სერვერები</span>
+    <!-- Single-Row Unified Header (Brand + AI Ask Bar + Presets Dropdown) -->
+    <header class="cmd-header" aria-label="NG Georgia მთავარი პანელი">
+      <div class="cmd-left">
+        <button id="backToHubBtn" type="button" class="cmd-back-btn" title="დაბრუნება სერვერების არჩევაზე">
+          <img src="assets/site_logo.jpg" alt="" />
+          <span>←</span>
         </button>
-        <img src="assets/ng_logo.png" alt="NG Georgia" style="height:36px;width:auto;border-radius:9px;border:1px solid var(--border);object-fit:contain;background:#03080b;padding:2px 6px;" />
-        <div>
-          <div class="brand-title">NG Georgia</div>
-          <div class="brand-sub" id="dbStatsLabel">96 დოკუმენტი</div>
+        <img src="assets/ng_logo.png" alt="NG Georgia" class="cmd-brand-logo" />
+        <div class="cmd-brand-meta">
+          <div class="cmd-brand-title">NG Georgia</div>
+          <div class="cmd-brand-sub" id="dbStatsLabel">96 დოკუმენტი · AI ბოტი</div>
         </div>
       </div>
-      <div class="voice-status">
-        <select id="voiceSelect" class="ctrl-select" title="ქართული უფასო ხმა" aria-label="ხმის არჩევა">
-          <option value="ka-GE-GiorgiNeural" selected>🎙️ გიორგი (კაცი · უფასო)</option>
-          <option value="ka-GE-EkaNeural">🎙️ ეკა (ქალი · უფასო)</option>
-        </select>
-        <div class="pill">
-          <span class="dot" id="ttsDot"></span>
-          <span id="ttsStatusText">მოწმდება...</span>
+
+      <form id="askForm" class="cmd-ask-form" autocomplete="off">
+        <div class="bot-stage" id="botStage">
+          <div class="bot-orb-wrap">
+            <div class="bot-ring"></div>
+            <div class="bot-orb" id="botOrb" role="button" tabindex="0" aria-label="ხმის გამეორება ან გაჩერება" title="დააჭირე გამეორებისთვის ან გასაჩერებლად">
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+            </div>
+          </div>
+        </div>
+        <input
+          id="askInput"
+          class="ask-input"
+          type="text"
+          aria-label="დაუსვი კითხვა NG AI ბოტს"
+          placeholder="ჰკითხე NG AI ბოტს: მუხლი, ჯარიმა, ციხე, უფლებები..."
+        />
+        <button type="submit" class="ask-submit">🤖 ჰკითხე</button>
+      </form>
+
+      <div class="presets-wrap" id="presetsWrap">
+        <button id="presetsToggleBtn" class="presets-btn" type="button" aria-expanded="false" aria-controls="presetsMenu">
+          <span>✨ ვარიანტები</span>
+          <span class="presets-caret">▾</span>
+        </button>
+        <div id="presetsMenu" class="presets-menu" role="menu" aria-label="კითხვის ვარიანტები">
+          <div class="presets-menu-head">
+            <span>💡 აირჩიე კითხვის ვარიანტი</span>
+            <span style="font-size:11px;color:var(--muted);">1 კლიკით პასუხი</span>
+          </div>
+          <div class="presets-list" id="presetsList"></div>
         </div>
       </div>
     </header>
 
-    <!-- Search-First Airy Hero -->
-    <section class="hero">
-      <div class="bot-stage" id="botStage">
-        <div class="bot-orb-wrap">
-          <div class="bot-ring"></div>
-          <div class="bot-orb" id="botOrb" role="button" tabindex="0" aria-label="ხმის გამეორება ან გაჩერება" title="დააჭირე გამეორებისთვის ან გასაჩერებლად">
-            <span class="wave-bar"></span>
-            <span class="wave-bar"></span>
-            <span class="wave-bar"></span>
-            <span class="wave-bar"></span>
-            <span class="wave-bar"></span>
-          </div>
-        </div>
-        <div>
-          <h1>მკითხე ნებისმიერი წესი</h1>
-          <p class="lead">
-            დაწერე ჩვეულებრივ ქართულად — ბოტი მარტივად აგიხსნის, ოფიციალური მუხლები კი ცალკე იხსნება.
-          </p>
-        </div>
-      </div>
+    <div id="ttsFallbackNotice" class="notice-bar"></div>
 
-      <div class="ask-box-wrap">
-        <form id="askForm" class="ask-form" autocomplete="off">
-          <input
-            id="askInput"
-            class="ask-input"
-            type="text"
-            aria-label="დაუსვი კითხვა ბოტს"
-            placeholder="მაგ: მანქანა გავიტაცე რა ვქნა? · პოლიციამ გამაჩერა · ციხეში 3 წელი..."
-          />
-          <button type="submit" class="ask-submit">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>ჰკითხე ბოტს
-          </button>
-        </form>
-
-        <div class="scope-row" id="scopeRow" style="display:none;">
-          <span>ძებნის არეალი:</span>
-          <div class="scope-pills">
-            <button id="scopeAllBtn" type="button" class="scope-btn active">მთელ ბაზაში (96)</button>
-            <button id="scopeOrgBtn" type="button" class="scope-btn">მხოლოდ არჩეულში</button>
-          </div>
-        </div>
-
-        <div class="quick-chips" id="exampleChips"></div>
-        <div id="ttsFallbackNotice" class="notice-bar"></div>
-      </div>
-    </section>
-
-    <!-- Bot Answer Panel (Simplified First -> Complex Specifics Behind Button) -->
+    <!-- Bot Answer Panel (Simplified First + AI Follow-up + Official Drawer) -->
     <section class="answer-panel" id="answerPanel" aria-live="polite">
       <div class="answer-head">
         <div>
@@ -2066,8 +2466,9 @@
           <div class="speak-badge" id="speakStatus">მზადაა</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="speakSummaryBtn" class="ctrl-btn active" type="button">მოისმინე</button>
-          <button id="openTopDocSimpleBtn" class="ctrl-btn" type="button" style="display:none;">სრული დოკუმენტი</button>
+          <button id="speakSummaryBtn" class="ctrl-btn active" type="button">🔊 მოისმინე</button>
+          <button id="openTopDocSimpleBtn" class="ctrl-btn" type="button" style="display:none;">📄 სრული დოკუმენტი</button>
+          <button id="closeAnswerBtn" class="ctrl-btn danger" type="button" title="დახურე პასუხი">✕</button>
         </div>
       </div>
 
@@ -2107,84 +2508,23 @@
       </div>
     </section>
 
-    <!-- 3 Clean Segmented Workspace Tabs (Only 1 View Shown at a Time!) -->
-    <nav class="workspace-tabs-wrap" aria-label="განყოფილებები">
-      <div class="workspace-tabs" id="ngModeTabs" role="tablist">
-        <button class="ws-tab-btn active" data-panel="advice" role="tab" aria-selected="true" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-          <span>რა ვქნა?</span>
-          <span class="ws-tab-count" id="tabAdviceCount">26</span>
-        </button>
-        <button class="ws-tab-btn" data-panel="orgs" role="tab" aria-selected="false" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-          <span>ორგანიზაციები</span>
-          <span class="ws-tab-count" id="tabOrgsCount">12</span>
-        </button>
-        <button class="ws-tab-btn" data-panel="docs" role="tab" aria-selected="false" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-          <span>ყველა დოკუმენტი</span>
-          <span class="ws-tab-count" id="tabDocsCount">96</span>
-        </button>
+    <!-- HOME VIEW: 6 Rectangular Tiles + Full 96-Doc Library Bar -->
+    <section id="ngHomeTilesView" aria-label="NG Georgia განყოფილებები">
+      <div class="home-tiles-head">
+        <h1>აირჩიე განყოფილება</h1>
+        <span>დააჭირე ნებისმიერ ოთხკუთხედს შიგთავსის გასახსნელად</span>
       </div>
-    </nav>
-
-    <!-- Panel 1 (Default): Practical RP Situations ("რა ვქნა?") -->
-    <section id="panelAdvice" class="ws-panel active" role="tabpanel">
-      <div class="explorer-controls" style="margin-bottom:16px;">
-        <div class="tabs" id="adviceRoleTabs">
-          <button class="tab-btn active" data-role="all" type="button">ყველა (26)</button>
-          <button class="tab-btn" data-role="crime" type="button">კრაიმი</button>
-          <button class="tab-btn" data-role="police" type="button">პოლიცია / ძალოვანი</button>
-          <button class="tab-btn" data-role="army" type="button">გვარდიელებისთვის</button>
-          <button class="tab-btn" data-role="citizen" type="button">მოქალაქე</button>
-        </div>
-      </div>
-      <div class="topics-grid" id="adviceGrid"></div>
+      <div class="tiles-grid" id="ngTilesGrid"></div>
+      <div id="ngLibraryTileWrap"></div>
     </section>
 
-    <!-- Panel 2: 12 Organizations & Priority Accordions -->
-    <section id="panelOrgs" class="ws-panel" role="tabpanel">
-      <div class="org-nav-wrap" aria-label="ორგანიზაციების მენიუ">
-        <div class="org-nav-label">
-          <span>აირჩიე ორგანიზაცია:</span>
-          <span id="activeOrgCount"></span>
-        </div>
-        <div class="org-nav" id="orgNav"></div>
+    <!-- DETAIL VIEW: Opened Section View -->
+    <section id="ngDetailView" class="hidden" aria-label="არჩეული განყოფილება">
+      <div class="detail-nav-bar">
+        <button id="ngBackToTilesBtn" class="back-tiles-btn" type="button">← ყველა განყოფილება</button>
+        <div class="detail-switcher" id="ngDetailSwitcher"></div>
       </div>
-
-      <section class="org-banner" id="orgBanner">
-        <div class="org-banner-main">
-          <h2 class="org-banner-title" id="orgBannerTitle"></h2>
-          <p class="org-banner-sub" id="orgBannerSub"></p>
-        </div>
-        <button id="orgOverviewSpeakBtn" class="org-speak-btn" type="button">
-          მოისმინე მიმოხილვა
-        </button>
-      </section>
-
-      <div class="section-head">
-        <h2 id="quickCardsHeading">სწრაფი ახსნები</h2>
-        <span>დააკლიკე მარტივი ახსნისთვის</span>
-      </div>
-      <section class="topics-grid" id="topicsGrid"></section>
-
-      <div class="section-head">
-        <h2 id="tiersHeading">წესები პრიორიტეტით</h2>
-        <span>დააკლიკე ჯგუფზე გასახსნელად</span>
-      </div>
-      <section class="tiers-wrap" id="tiersWrap"></section>
-    </section>
-
-    <!-- Panel 3: Full 96-Document Explorer (Paginated for zero clutter) -->
-    <section id="panelDocs" class="ws-panel" role="tabpanel">
-      <div class="explorer-controls">
-        <div class="tabs" id="catTabs"></div>
-        <input id="docFilter" class="doc-filter" type="text" aria-label="დოკუმენტების ძებნა" placeholder="გაფილტრე დოკუმენტები..." />
-      </div>
-      <section class="docs-grid" id="docsGrid"></section>
-      <div class="show-more-wrap" id="showMoreDocsWrap" style="display:none;">
-        <button id="showMoreDocsBtn" class="show-more-btn" type="button">ყველას ჩვენება</button>
-      </div>
+      <div id="ngDetailBody"></div>
     </section>
 
     <footer id="footerStats">
@@ -2242,6 +2582,11 @@
 
     <div class="dock-sep dock-collapsible"></div>
 
+    <button id="dockVoiceBtn" class="dock-btn voice-switch-btn dock-collapsible" type="button" title="ბოტის ხმის შეცვლა (გიორგი / ეკა)">
+      <span class="dock-tts-dot" id="ttsDot"></span>
+      <span id="dockVoiceLabel">გიორგი</span>
+    </button>
+
     <button id="dockSpeedBtn" class="dock-btn speed-btn dock-collapsible" type="button" title="საუბრის სიჩქარე (დააჭირე შესაცვლელად: 0.75x · 1x · 1.25x · 1.5x · 2x)">×1</button>
 
     <div class="dock-sep dock-collapsible"></div>
@@ -2278,13 +2623,7 @@
       }
 
       const updatedLabel = (DB.meta && (DB.meta.updated_date || (DB.meta.updated_at || "").slice(0, 10))) || "";
-      document.getElementById("dbStatsLabel").textContent =
-        `${DB.docs.length} დოკუმენტი · ${ORG_MENUS.length} ორგანიზაცია${updatedLabel ? " · " + updatedLabel : ""}`;
-      document.getElementById("scopeAllBtn").textContent = `მთელ ბაზაში (${DB.docs.length})`;
-      const tabOrgsCount = document.getElementById("tabOrgsCount");
-      if (tabOrgsCount) tabOrgsCount.textContent = String(ORG_MENUS.length);
-      const tabDocsCount = document.getElementById("tabDocsCount");
-      if (tabDocsCount) tabDocsCount.textContent = String(DB.docs.length);
+      document.getElementById("dbStatsLabel").textContent = `${DB.docs.length} დოკუმენტი · AI ბოტი`;
 
       const lawsTotal = DB.docs.filter((d) => d.source_section !== "/rules").length;
       const rulesTotal = DB.docs.filter((d) => d.source_section === "/rules").length;
@@ -2411,8 +2750,13 @@
       let introPlaying = false;
       let introStarting = false;
 
-      // Saved user volume & speed settings
+      // Saved user volume, speed & voice settings
       const SPEED_STEPS = [0.75, 1, 1.25, 1.5, 2];
+      const VOICES = [
+        { id: "ka-GE-GiorgiNeural", label: "გიორგი" },
+        { id: "ka-GE-EkaNeural", label: "ეკა" }
+      ];
+      let currentVoice = "ka-GE-GiorgiNeural";
       let currentVolume = 1.0;
       let isMuted = false;
       let currentSpeed = 1.0;
@@ -2422,6 +2766,8 @@
         if (Number.isFinite(sv) && sv >= 0 && sv <= 1) currentVolume = sv;
         const ss = parseFloat(localStorage.getItem("ng_bot_speed"));
         if (SPEED_STEPS.includes(ss)) currentSpeed = ss;
+        const savedVoice = localStorage.getItem("ng_bot_voice");
+        if (VOICES.some((v) => v.id === savedVoice)) currentVoice = savedVoice;
         isMuted = localStorage.getItem("ng_bot_muted") === "1";
         readTitles = localStorage.getItem("ng_bot_read_titles") === "1";
       } catch (_) {}
@@ -2439,6 +2785,8 @@
       const dockMuteBtn = document.getElementById("dockMuteBtn");
       const dockVolumeSlider = document.getElementById("dockVolumeSlider");
       const dockVolVal = document.getElementById("dockVolVal");
+      const dockVoiceBtn = document.getElementById("dockVoiceBtn");
+      const dockVoiceLabel = document.getElementById("dockVoiceLabel");
       const dockSpeedBtn = document.getElementById("dockSpeedBtn");
       const dockPlayPauseBtn = document.getElementById("dockPlayPauseBtn");
       const dockStopBtn = document.getElementById("dockStopBtn");
@@ -2481,6 +2829,11 @@
           dockMuteBtn.classList.toggle("muted", mutedNow);
           dockMuteBtn.classList.toggle("active", !mutedNow);
         }
+
+        const vObj = VOICES.find((v) => v.id === currentVoice) || VOICES[0];
+        if (dockVoiceLabel) dockVoiceLabel.textContent = vObj.label;
+        if (dockVoiceBtn) dockVoiceBtn.title = `აქტიური ხმა: ${vObj.label} (დააჭირე შესაცვლელად)`;
+        if (voiceSelect) voiceSelect.value = currentVoice;
 
         const speedLabel = `×${currentSpeed}`;
         if (dockSpeedBtn) dockSpeedBtn.textContent = speedLabel;
@@ -2612,7 +2965,7 @@
         const chunks = splitIntoSpeechChunks(text, 400);
         if (!chunks.length) return;
 
-        const voice = voiceSelect.value;
+        const voice = currentVoice || (voiceSelect && voiceSelect.value) || "ka-GE-GiorgiNeural";
         const rate = "+0%";
         setSpeakingUI(true, "🔊 იტვირთება ბოტის ხმა...");
 
@@ -2681,7 +3034,7 @@
           setSpeakingUI(false, "ბრაუზერს Web Speech მხარდაჭერა არ აქვს");
           return;
         }
-        const prefer = voiceSelect.value.includes("Eka") ? "eka" : "giorgi";
+        const prefer = (currentVoice || "").includes("Eka") ? "eka" : "giorgi";
         const voice = pickWebSpeechGeorgianVoice(prefer);
         if (!voice) {
           fallbackNotice.classList.add("visible");
@@ -2732,8 +3085,8 @@
               const info = await res.json();
               if (info && info.ok) {
                 useLocalServerTTS = true;
-                ttsDot.classList.remove("warn");
-                ttsStatusText.textContent = "ხმა მზადაა";
+                if (ttsDot) ttsDot.classList.remove("warn");
+                if (ttsStatusText) ttsStatusText.textContent = "ხმა მზადაა";
                 return;
               }
             }
@@ -2744,12 +3097,12 @@
         const refreshWebVoices = () => {
           const v = pickWebSpeechGeorgianVoice("giorgi");
           if (v) {
-            ttsDot.classList.remove("warn");
-            ttsStatusText.textContent = `ხმა: ${v.name}`;
+            if (ttsDot) ttsDot.classList.remove("warn");
+            if (ttsStatusText) ttsStatusText.textContent = `ხმა: ${v.name}`;
             fallbackNotice.classList.remove("visible");
           } else {
-            ttsDot.classList.add("warn");
-            ttsStatusText.textContent = "ლოკალური სერვერი გათიშულია (გაუშვი start_assistant.bat)";
+            if (ttsDot) ttsDot.classList.add("warn");
+            if (ttsStatusText) ttsStatusText.textContent = "ლოკალური სერვერი გათიშულია (გაუშვი start_assistant.bat)";
           }
         };
         if ("speechSynthesis" in window) {
@@ -2931,59 +3284,41 @@
         answerPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
+      function closeAnswerPanel() {
+        if (answerPanel.classList.contains("visible")) {
+          answerPanel.classList.remove("visible");
+          stopSpeaking();
+        }
+      }
+
+      const closeAnswerBtn = document.getElementById("closeAnswerBtn");
+      if (closeAnswerBtn) closeAnswerBtn.addEventListener("click", closeAnswerPanel);
+
       openTopDocSimpleBtn.addEventListener("click", () => {
         if (currentPrimaryDocId) openDocModal(currentPrimaryDocId, "official");
       });
 
       // =========================================================
-      // 3. Organization Menus State & Priority Roadmap Rendering
+      // 3. Presets Dropdown ("ვარიანტები") & Org Helpers
       // =========================================================
       let activeOrgId = "all";
-      let searchScope = "all"; // "all" or "org"
-
-      const orgNav = document.getElementById("orgNav");
-      const activeOrgCount = document.getElementById("activeOrgCount");
-      const orgBannerTitle = document.getElementById("orgBannerTitle");
-      const orgBannerSub = document.getElementById("orgBannerSub");
-      const exampleChips = document.getElementById("exampleChips");
-      const topicsGrid = document.getElementById("topicsGrid");
-      const tiersWrap = document.getElementById("tiersWrap");
-      const scopeAllBtn = document.getElementById("scopeAllBtn");
-      const scopeOrgBtn = document.getElementById("scopeOrgBtn");
+      let searchScope = "all";
+      const orgById = new Map(ORG_MENUS.map((o) => [o.id, o]));
 
       function getActiveOrg() {
-        return ORG_MENUS.find((o) => o.id === activeOrgId) || ORG_MENUS[0];
+        return orgById.get(activeOrgId) || ORG_MENUS[0];
       }
 
       function getOrgAllowedDocTitles(org) {
         if (!org || org.id === "all") return null;
         const set = new Set();
         for (const tier of org.tiers || []) {
-          for (const item of tier.items || []) {
-            set.add(item.title);
-          }
+          for (const item of tier.items || []) set.add(item.title);
         }
         for (const qc of org.quickCards || []) {
           for (const h of qc.docHints || []) set.add(h);
         }
         return Array.from(set);
-      }
-
-      function renderOrgNav() {
-        orgNav.innerHTML = "";
-        for (const org of ORG_MENUS) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "org-btn" + (org.id === activeOrgId ? " active" : "");
-          btn.dataset.org = org.id;
-          btn.innerHTML = `<span>${org.icon}</span><span>${escapeHtml(org.shortName)}</span>`;
-          btn.addEventListener("click", () => {
-            activeOrgId = org.id;
-            renderOrgNav();
-            renderActiveOrg();
-          });
-          orgNav.appendChild(btn);
-        }
       }
 
       function explainDocSimply(doc) {
@@ -3007,169 +3342,63 @@
         });
       }
 
-      function renderActiveOrg() {
-        const org = getActiveOrg();
-        if (!org) return;
+      const NG_QUESTION_PRESETS = [
+        { icon: "🚗", q: "მანქანა გავიტაცე რა ვქნა?", sub: "სსკ 289 · გაქცევის წესები, NRD და სასჯელი" },
+        { icon: "🚓", q: "პოლიციამ გამაჩერა — რა უფლებები მაქვს?", sub: "მირანდა, ადვოკატი, 1 ზარი (3 წთ), მაქს. 60 წთ" },
+        { icon: "⛓️", q: "ციხეში 3 წელი რამდენი წუთია?", sub: "1 წელი = 5 წუთი · მაქსიმალური ვადები" },
+        { icon: "🛡️", q: "ადმინი უმიზეზოდ ჩაერია ან დამსაჯა — რა ვქნა?", sub: "ადმინისტრაციის წესები და გასაჩივრება" },
+        { icon: "🪖", q: "გვარდიის პოსტზე შემოჭრისას როდის ვისროლო?", sub: "წითელი/ყვითელი ზონა და ძალის გამოყენება" },
+        { icon: "🚑", q: "სასწრაფოს (სსდ) გაძარცვა ან გატაცება შეიძლება?", sub: "მედიკების იმუნიტეტი და სერვერის აკრძალვები" },
+        { icon: "🔫", q: "იარაღის ლიცენზია როგორ ავიღო და რა აკრძალულია?", sub: "კანონი იარაღის შესახებ · ტარების წესი" },
+        { icon: "🏴", q: "ბანდების და ოჯახების ძარცვის მთავარი წესები", sub: "ნიღაბი, 70% ფერი, Green Zone, Combat Log" },
+        { icon: "⚖️", q: "ვინ არის ხელშეუხებელი (იმუნიტეტის მქონე პირი)?", sub: "მთავრობა, სასამართლო, პროკურატურა და ორდერები" }
+      ];
 
-        const allowedTitles = getOrgAllowedDocTitles(org);
-        const docCount = allowedTitles ? allowedTitles.length : DB.docs.length;
-        activeOrgCount.textContent = `${org.icon} ${org.shortName} · ${docCount} მთავარი დოკუმენტი`;
+      const presetsWrap = document.getElementById("presetsWrap");
+      const presetsToggleBtn = document.getElementById("presetsToggleBtn");
+      const presetsMenu = document.getElementById("presetsMenu");
+      const presetsList = document.getElementById("presetsList");
 
-        // Update Scope bar (only visible when a specific org is selected)
-        const scopeRow = document.getElementById("scopeRow");
-        if (org.id === "all") {
-          searchScope = "all";
-          scopeAllBtn.classList.add("active");
-          scopeOrgBtn.classList.remove("active");
-          scopeOrgBtn.style.display = "none";
-          if (scopeRow) scopeRow.style.display = "none";
-        } else {
-          if (scopeRow) scopeRow.style.display = "flex";
-          scopeOrgBtn.style.display = "inline-flex";
-          scopeOrgBtn.textContent = `მხოლოდ: ${org.shortName} (${docCount})`;
-        }
-
-        // Banner
-        orgBannerTitle.innerHTML = `<span>${org.icon}</span><span>${escapeHtml(org.name)}</span>`;
-        orgBannerSub.textContent = org.subtitle;
-
-        // Clean 4 quick example chips below search bar
-        exampleChips.innerHTML = "";
-        for (const q of (org.examples || []).slice(0, 4)) {
-          const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "chip";
-          chip.textContent = q;
-          chip.addEventListener("click", () => {
-            document.getElementById("askInput").value = q;
-            handleQuestion(q);
-          });
-          exampleChips.appendChild(chip);
-        }
-
-        // Quick-Explain Cards for this org
-        topicsGrid.innerHTML = "";
-        for (const card of org.quickCards || []) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "topic-card";
-          btn.innerHTML = `
-            <div class="topic-top">
-              <span class="topic-icon">${card.icon}</span>
-              <span class="topic-tag">${escapeHtml(card.tag)}</span>
-            </div>
-            <div class="topic-title">${escapeHtml(card.title)}</div>
-            <div class="topic-desc">${escapeHtml(card.desc)}</div>
-          `;
-          btn.addEventListener("click", () => {
-            document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
-            btn.classList.add("active");
-
-            const searchRes = engine.search(card.searchQuery, { docHints: card.docHints || [] });
-            const sentences = card.speech.split(/(?<=[.!?])\s+/).filter(Boolean);
-            const firstSentence = sentences[0] || card.speech;
-            const restBullets = sentences.slice(1);
-
-            showAnswer({
-              title: `${card.icon} ${card.title}`,
-              intentLabel: `${org.shortName} · ${card.tag}`,
-              summary: firstSentence,
-              bullets: restBullets,
-              speech: card.speech,
-              matches: searchRes.results,
-              tokens: searchRes.tokens,
-              primaryDocId: searchRes.results[0] ? searchRes.results[0].docId : null
-            });
-          });
-          topicsGrid.appendChild(btn);
-        }
-
-        // Collapsible Priority Tiers (Tier 1 open by default; Tiers 2 & 3 expand cleanly on click)
-        tiersWrap.innerHTML = "";
-        for (const tier of org.tiers || []) {
-          const box = document.createElement("details");
-          box.className = `tier-box tier-${tier.level}`;
-          if (tier.level === 1) box.open = true;
-          const items = tier.items || [];
-          box.innerHTML = `
-            <summary class="tier-head">
-              <span>${escapeHtml(tier.label)} <span style="color:var(--muted);font-weight:500;font-size:12.5px;">(${items.length})</span></span>
-              <span class="tier-chevron" aria-hidden="true">▼</span>
-            </summary>
-          `;
-          const list = document.createElement("div");
-          list.className = "tier-list";
-
-          for (const item of items) {
-            const doc = docByTitle.get(item.title);
-            const simp = doc ? window.getNGSimplifiedDoc(doc) : null;
-            const row = document.createElement("div");
-            row.className = "tier-row";
-            row.innerHTML = `
-              <div class="tier-row-info">
-                <div class="tier-row-title">${escapeHtml(item.title)}</div>
-                <div class="tier-row-simple">${escapeHtml(simp ? simp.summary : item.note)}</div>
-              </div>
-              <div class="tier-row-actions">
-                <button class="mini-btn ok btn-speak-simple" type="button">მოისმინე</button>
-                <button class="mini-btn btn-modal-simple" type="button">შინაარსი</button>
-                <button class="mini-btn detail btn-modal-official" type="button">მუხლები</button>
-              </div>
-            `;
-            if (doc) {
-              row.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
-              row.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
-              row.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
-            }
-            list.appendChild(row);
-          }
-
-          box.appendChild(list);
-          tiersWrap.appendChild(box);
-        }
+      function setPresetsOpen(open) {
+        if (!presetsMenu || !presetsToggleBtn) return;
+        presetsMenu.classList.toggle("open", open);
+        presetsToggleBtn.classList.toggle("open", open);
+        presetsToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
       }
 
-      document.getElementById("orgOverviewSpeakBtn").addEventListener("click", () => {
-        const org = getActiveOrg();
-        if (!org) return;
-        const sentences = org.overviewSpeech.split(/(?<=[.!?])\s+/).filter(Boolean);
-        const allowed = getOrgAllowedDocTitles(org) || [];
-        const previewMatches = [];
-        for (const t of allowed.slice(0, 3)) {
-          const d = docByTitle.get(t);
-          if (!d) continue;
-          const chs = engine.chunksByDoc.get(d.id) || [];
-          if (chs[0]) {
-            previewMatches.push({
-              ...chs[0],
-              docTitle: d.title,
-              docCategory: d.category,
-              docSubcategory: d.subcategory,
-              docUrl: d.url
-            });
-          }
+      if (presetsList) {
+        for (const p of NG_QUESTION_PRESETS) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "preset-item";
+          btn.setAttribute("role", "menuitem");
+          btn.innerHTML = `
+            <span class="preset-ic">${p.icon}</span>
+            <div>
+              <div class="preset-q">${escapeHtml(p.q)}</div>
+              <div class="preset-sub">${escapeHtml(p.sub)}</div>
+            </div>
+          `;
+          btn.addEventListener("click", () => {
+            setPresetsOpen(false);
+            const inp = document.getElementById("askInput");
+            if (inp) inp.value = p.q;
+            handleQuestion(p.q);
+          });
+          presetsList.appendChild(btn);
         }
-        showAnswer({
-          title: `${org.icon} ${org.name} — მთავარი წესები მარტივად`,
-          intentLabel: "ორგანიზაციის სწრაფი მიმოხილვა",
-          summary: sentences[0] || org.overviewSpeech,
-          bullets: sentences.slice(1),
-          speech: org.overviewSpeech,
-          matches: previewMatches,
-          tokens: [],
-          primaryDocId: previewMatches[0] ? previewMatches[0].docId : null
+      }
+      if (presetsToggleBtn) {
+        presetsToggleBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setPresetsOpen(!presetsMenu.classList.contains("open"));
         });
+      }
+      document.addEventListener("click", (e) => {
+        if (presetsWrap && !presetsWrap.contains(e.target)) setPresetsOpen(false);
       });
-
-      scopeAllBtn.addEventListener("click", () => {
-        searchScope = "all";
-        scopeAllBtn.classList.add("active");
-        scopeOrgBtn.classList.remove("active");
-      });
-      scopeOrgBtn.addEventListener("click", () => {
-        searchScope = "org";
-        scopeOrgBtn.classList.add("active");
-        scopeAllBtn.classList.remove("active");
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") setPresetsOpen(false);
       });
 
       // =========================================================
@@ -3289,18 +3518,10 @@
       }
 
       // =========================================================
-      // 4b. Practical RP Situation Advice Cards ("რა ვქნა?")
+      // 4b. Practical RP Situation Advice Helper ("რა ვქნა?")
       // =========================================================
       const ADVICE_PLAYBOOKS = window.NG_ADVICE_PLAYBOOKS || [];
       let activeAdviceRole = "all";
-      const adviceGrid = document.getElementById("adviceGrid");
-
-      function renderAdviceCards() {
-        renderPlaybookGrid(
-          adviceGrid,
-          ADVICE_PLAYBOOKS.filter((pb) => activeAdviceRole === "all" || pb.role === activeAdviceRole)
-        );
-      }
 
       function renderPlaybookGrid(grid, list) {
         if (!grid) return;
@@ -3335,22 +3556,6 @@
           });
           grid.appendChild(btn);
         }
-      }
-
-      const adviceRoleTabs = document.getElementById("adviceRoleTabs");
-      const tabAdviceCount = document.getElementById("tabAdviceCount");
-      if (tabAdviceCount) tabAdviceCount.textContent = String(ADVICE_PLAYBOOKS.length);
-      if (adviceRoleTabs) {
-        const allBtn = adviceRoleTabs.querySelector('[data-role="all"]');
-        if (allBtn) allBtn.textContent = `ყველა (${ADVICE_PLAYBOOKS.length})`;
-        adviceRoleTabs.addEventListener("click", (e) => {
-          const btn = e.target.closest(".tab-btn");
-          if (!btn) return;
-          adviceRoleTabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          activeAdviceRole = btn.dataset.role;
-          renderAdviceCards();
-        });
       }
 
       // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
@@ -3621,136 +3826,572 @@
         });
       }
 
-      // 3-Tab Segmented Workspace Switcher (Progressive Disclosure)
-      const ngModeTabs = document.getElementById("ngModeTabs");
-      const wsPanels = {
-        advice: document.getElementById("panelAdvice"),
-        orgs: document.getElementById("panelOrgs"),
-        docs: document.getElementById("panelDocs")
+      // =========================================================
+      // 5. NG Georgia 6-Tile Navigation + Focused Section Views
+      // =========================================================
+      const legislationCats = new Set(["კონსტიტუცია", "კოდექსები", "კანონები"]);
+      const legislationDocs = DB.docs.filter((d) => legislationCats.has(d.category));
+      const projectRulesDocs = DB.docs.filter((d) => d.source_section === "/rules" || d.category === "პროექტის წესები");
+
+      const NG_TILE_SECTIONS = [
+        {
+          id: "advice",
+          icon: "🧭",
+          title: "რა ვქნა? — RP რჩევები",
+          shortLabel: "🧭 რა ვქნა?",
+          desc: "ნაბიჯ-ნაბიჯ რჩევები + AI ჩაკითხვა: დაკავება, გატაცება, ადმინი, გვარდია და მოქალაქე",
+          badge: `${ADVICE_PLAYBOOKS.length} სიტუაცია`,
+          accent: "#2ee6d6",
+          accentBg: "rgba(46, 230, 214, 0.14)"
+        },
+        {
+          id: "crime_group",
+          icon: "🏴",
+          title: "კრაიმი, ბაიკერები & ოჯახები",
+          shortLabel: "🏴 კრაიმი",
+          desc: "4 ბანდა, 2 ბაიკერული კლუბი (MC), კრიმინალური ოჯახები, გეტო და ძარცვის წესები",
+          badge: "3 მიმართულება",
+          accent: "#f87171",
+          accentBg: "rgba(248, 113, 113, 0.14)",
+          orgIds: ["crime", "bikers", "family"]
+        },
+        {
+          id: "forces_group",
+          icon: "🚓",
+          title: "ძალოვანი სტრუქტურები",
+          shortLabel: "🚓 ძალოვნები",
+          desc: "პოლიცია, სუს (SSG), სსს (SIS), ეროვნული გვარდია და სპს (ციხე)",
+          badge: "5 უწყება",
+          accent: "#60a5fa",
+          accentBg: "rgba(96, 165, 250, 0.14)",
+          orgIds: ["police", "ssg", "sis", "guard", "sps"]
+        },
+        {
+          id: "civil_group",
+          icon: "🏛️",
+          title: "მთავრობა, სსდ & მედია",
+          shortLabel: "🏛️ მთავრობა",
+          desc: "მთავრობა, სასამართლო, პროკურატურა, ადვოკატები, სასწრაფო (სსდ) და NG News",
+          badge: "3 სტრუქტურა",
+          accent: "#34d399",
+          accentBg: "rgba(52, 211, 153, 0.14)",
+          orgIds: ["gov", "ems", "news"]
+        },
+        {
+          id: "laws_group",
+          icon: "⚖️",
+          title: "კონსტიტუცია & კოდექსები",
+          shortLabel: "⚖️ კანონები",
+          desc: "კონსტიტუცია, სისხლის, ადმინისტრაციული, საპროცესო, საგზაო და შრომის კოდექსები",
+          badge: `${legislationDocs.length} კანონი`,
+          accent: "#fbbf24",
+          accentBg: "rgba(251, 191, 36, 0.14)"
+        },
+        {
+          id: "rules_group",
+          icon: "📜",
+          title: "პროექტის RP წესები",
+          shortLabel: "📜 წესები",
+          desc: "მწვანე/წითელი ზონები, DM/VDM/PG/NRD, Combat Log, ადმინისტრაცია და სანქციები",
+          badge: `${projectRulesDocs.length} წესი`,
+          accent: "#c084fc",
+          accentBg: "rgba(192, 132, 252, 0.14)"
+        }
+      ];
+
+      const ngHomeTilesView = document.getElementById("ngHomeTilesView");
+      const ngTilesGrid = document.getElementById("ngTilesGrid");
+      const ngLibraryTileWrap = document.getElementById("ngLibraryTileWrap");
+      const ngDetailView = document.getElementById("ngDetailView");
+      const ngDetailSwitcher = document.getElementById("ngDetailSwitcher");
+      const ngDetailBody = document.getElementById("ngDetailBody");
+      const ngBackToTilesBtn = document.getElementById("ngBackToTilesBtn");
+
+      let activeNgSectionId = null;
+      const activeSubOrgByTile = {
+        crime_group: "crime",
+        forces_group: "police",
+        civil_group: "gov"
       };
-      function setActiveWorkspaceTab(panelKey) {
-        if (!wsPanels[panelKey]) return;
-        if (ngModeTabs) {
-          ngModeTabs.querySelectorAll(".ws-tab-btn").forEach((b) => {
-            const on = b.dataset.panel === panelKey;
-            b.classList.toggle("active", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-          });
-        }
-        for (const [k, el] of Object.entries(wsPanels)) {
-          if (el) el.classList.toggle("active", k === panelKey);
-        }
-      }
-      if (ngModeTabs) {
-        ngModeTabs.addEventListener("click", (e) => {
-          const btn = e.target.closest(".ws-tab-btn");
-          if (btn && btn.dataset.panel) setActiveWorkspaceTab(btn.dataset.panel);
-        });
-      }
+      let activeLawCat = "ALL";
+      let activeLibCat = "ALL";
+      let showAllLibDocs = false;
+      const DOCS_INITIAL_LIMIT = 14;
 
-      // =========================================================
-      // 5. Full Dynamic Document Explorer (Auto-adapts to new docs/categories)
-      // =========================================================
-      let activeCat = "ALL";
-      let showAllDocs = false;
-      const DOCS_INITIAL_LIMIT = 12;
-      const catTabsEl = document.getElementById("catTabs");
-      const docsGrid = document.getElementById("docsGrid");
-      const docFilter = document.getElementById("docFilter");
-      const showMoreDocsWrap = document.getElementById("showMoreDocsWrap");
-      const showMoreDocsBtn = document.getElementById("showMoreDocsBtn");
-
-      function renderCatTabs() {
-        const counts = new Map();
-        for (const d of DB.docs) {
-          counts.set(d.category, (counts.get(d.category) || 0) + 1);
-        }
-        catTabsEl.innerHTML = "";
-        const allTab = document.createElement("button");
-        allTab.className = "tab-btn" + (activeCat === "ALL" ? " active" : "");
-        allTab.dataset.cat = "ALL";
-        allTab.type = "button";
-        allTab.textContent = `ყველა (${DB.docs.length})`;
-        catTabsEl.appendChild(allTab);
-
-        for (const [cat, cnt] of counts.entries()) {
+      function renderNgHomeTiles() {
+        if (!ngTilesGrid || !ngLibraryTileWrap) return;
+        ngTilesGrid.innerHTML = "";
+        for (const tile of NG_TILE_SECTIONS) {
           const btn = document.createElement("button");
-          btn.className = "tab-btn" + (activeCat === cat ? " active" : "");
-          btn.dataset.cat = cat;
           btn.type = "button";
-          btn.textContent = `${cat} (${cnt})`;
-          catTabsEl.appendChild(btn);
-        }
-      }
-
-      function renderDocs() {
-        const q = docFilter.value.trim().toLowerCase();
-        const geoQ = engine.latinToGeorgian(q).toLowerCase();
-        const looseQ = engine.looseKa(q + " " + geoQ);
-        docsGrid.innerHTML = "";
-
-        const filtered = DB.docs.filter((d) => {
-          if (activeCat !== "ALL" && d.category !== activeCat) return false;
-          if (!q) return true;
-          const simp = window.getNGSimplifiedDoc(d);
-          const hay = (d.title + " " + (d.subcategory || "") + " " + d.category + " " + simp.summary).toLowerCase();
-          return hay.includes(q) || (geoQ && hay.includes(geoQ)) || engine.looseKa(hay).includes(looseQ);
-        });
-
-        const shouldLimit = !q && !showAllDocs && filtered.length > DOCS_INITIAL_LIMIT;
-        const visibleDocs = shouldLimit ? filtered.slice(0, DOCS_INITIAL_LIMIT) : filtered;
-
-        for (const d of visibleDocs) {
-          const simp = window.getNGSimplifiedDoc(d);
-          const item = document.createElement("div");
-          item.className = "doc-item";
-          const catTxt = d.subcategory ? `${d.category} › ${d.subcategory}` : d.category;
-          const artTxt = d.article_count_label ? ` · ${d.article_count_label}` : "";
-          item.innerHTML = `
+          btn.className = "nav-tile";
+          btn.dataset.section = tile.id;
+          btn.style.setProperty("--tile-accent", tile.accent);
+          btn.style.setProperty("--tile-bg", tile.accentBg);
+          btn.innerHTML = `
             <div>
-              <div class="doc-item-cat">${escapeHtml(catTxt)}${escapeHtml(artTxt)}</div>
-              <div class="doc-item-title">${escapeHtml(d.title)}</div>
-              <div class="doc-item-summary">${escapeHtml(simp.summary)}</div>
+              <div class="nav-tile-top">
+                <span class="nav-tile-icon">${tile.icon}</span>
+                <span class="nav-tile-badge">${escapeHtml(tile.badge)}</span>
+              </div>
+              <h2 class="nav-tile-title">${escapeHtml(tile.title)}</h2>
+              <p class="nav-tile-desc">${escapeHtml(tile.desc)}</p>
             </div>
-            <div class="doc-item-actions">
-              <button class="mini-btn ok btn-exp-speak" type="button">მოისმინე</button>
-              <button class="mini-btn btn-exp-simple" type="button">შინაარსი</button>
-              <button class="mini-btn detail btn-exp-official" type="button">მუხლები</button>
+            <div class="nav-tile-foot">
+              <span>გახსნა</span>
+              <span class="nav-tile-arrow">→</span>
             </div>
           `;
-          item.querySelector(".btn-exp-speak").addEventListener("click", () => explainDocSimply(d));
-          item.querySelector(".btn-exp-simple").addEventListener("click", () => openDocModal(d.id, "simple"));
-          item.querySelector(".btn-exp-official").addEventListener("click", () => openDocModal(d.id, "official"));
-          docsGrid.appendChild(item);
+          btn.addEventListener("click", () => ngOpenSection(tile.id, true));
+          ngTilesGrid.appendChild(btn);
         }
 
-        if (showMoreDocsWrap && showMoreDocsBtn) {
-          if (shouldLimit) {
-            showMoreDocsWrap.style.display = "flex";
-            showMoreDocsBtn.textContent = `ყველას ჩვენება (${filtered.length} დოკუმენტი)`;
-          } else {
-            showMoreDocsWrap.style.display = "none";
+        ngLibraryTileWrap.innerHTML = "";
+        const libBtn = document.createElement("button");
+        libBtn.type = "button";
+        libBtn.className = "nav-tile library-tile";
+        libBtn.dataset.section = "library";
+        libBtn.innerHTML = `
+          <div class="library-tile-left">
+            <span class="nav-tile-icon" style="width:42px;height:42px;font-size:21px;">📚</span>
+            <div>
+              <div class="nav-tile-title" style="margin:0 0 2px;font-size:15.5px;">სრული კანონმდებლობის ბიბლიოთეკა — ყველა ${DB.docs.length} დოკუმენტი</div>
+              <div class="nav-tile-desc">კანონები (${lawsTotal}) · პროექტის წესები (${rulesTotal}) · ფილტრი კატეგორიით და სწრაფი ძებნა</div>
+            </div>
+          </div>
+          <div class="nav-tile-foot library-tile-foot">
+            <span>ბიბლიოთეკის გახსნა</span>
+            <span class="nav-tile-arrow">→</span>
+          </div>
+        `;
+        libBtn.addEventListener("click", () => ngOpenSection("library", true));
+        ngLibraryTileWrap.appendChild(libBtn);
+      }
+
+      function renderNgDetailSwitcher() {
+        if (!ngDetailSwitcher) return;
+        ngDetailSwitcher.innerHTML = "";
+        const allItems = [
+          ...NG_TILE_SECTIONS.map((t) => ({ id: t.id, label: t.shortLabel })),
+          { id: "library", label: `📚 ${DB.docs.length}` }
+        ];
+        for (const it of allItems) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "switch-pill" + (it.id === activeNgSectionId ? " active" : "");
+          b.textContent = it.label;
+          b.addEventListener("click", () => ngOpenSection(it.id, true));
+          ngDetailSwitcher.appendChild(b);
+        }
+      }
+
+      function ngShowHomeTiles(pushHash = false) {
+        closeAnswerPanel();
+        activeNgSectionId = null;
+        if (ngDetailView) ngDetailView.classList.add("hidden");
+        if (ngHomeTilesView) ngHomeTilesView.classList.remove("hidden");
+        if (pushHash && window.location.hash !== "#ng") {
+          try { history.pushState(null, "", "#ng"); } catch (_) {}
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function ngOpenSection(sectionId, pushHash = false) {
+        closeAnswerPanel();
+        const validIds = new Set([...NG_TILE_SECTIONS.map((t) => t.id), "library"]);
+        if (!validIds.has(sectionId)) {
+          ngShowHomeTiles(false);
+          return;
+        }
+        activeNgSectionId = sectionId;
+        if (ngHomeTilesView) ngHomeTilesView.classList.add("hidden");
+        if (ngDetailView) ngDetailView.classList.remove("hidden");
+        renderNgDetailSwitcher();
+
+        const tileDef = NG_TILE_SECTIONS.find((t) => t.id === sectionId);
+        if (sectionId === "advice") renderNgAdviceSection();
+        else if (tileDef && tileDef.orgIds) renderNgOrgGroupSection(tileDef);
+        else if (sectionId === "laws_group") renderNgDocsSubsetSection(tileDef, legislationDocs, true);
+        else if (sectionId === "rules_group") renderNgDocsSubsetSection(tileDef, projectRulesDocs, false);
+        else if (sectionId === "library") renderNgLibrarySection();
+
+        if (pushHash) {
+          const targetHash = `#ng/${sectionId}`;
+          if (window.location.hash !== targetHash) {
+            try { history.pushState(null, "", targetHash); } catch (_) {}
+          }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+
+      function renderNgAdviceSection() {
+        ngDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>🧭</span><span>რა ვქნა? — პრაქტიკული RP რჩევები</span></h2>
+              <p class="section-banner-sub">აირჩიე სიტუაცია — ბოტი მარტივად აგიხსნის და შეგიძლია AI-ს იქვე დაუსვა დამატებითი „ჩაკითხვა“.</p>
+            </div>
+          </div>
+          <div class="explorer-controls" style="margin-bottom:14px;">
+            <div class="tabs" id="secNgAdviceTabs">
+              <button class="tab-btn${activeAdviceRole === "all" ? " active" : ""}" data-role="all" type="button">ყველა (${ADVICE_PLAYBOOKS.length})</button>
+              <button class="tab-btn${activeAdviceRole === "crime" ? " active" : ""}" data-role="crime" type="button">🏴 კრაიმი</button>
+              <button class="tab-btn${activeAdviceRole === "police" ? " active" : ""}" data-role="police" type="button">🚓 პოლიცია / ძალოვანი</button>
+              <button class="tab-btn${activeAdviceRole === "army" ? " active" : ""}" data-role="army" type="button">🪖 გვარდიელებისთვის</button>
+              <button class="tab-btn${activeAdviceRole === "citizen" ? " active" : ""}" data-role="citizen" type="button">👥 მოქალაქე</button>
+            </div>
+          </div>
+          <div class="cards-grid-2" id="secNgAdviceGrid"></div>
+        `;
+        const tabs = ngDetailBody.querySelector("#secNgAdviceTabs");
+        const grid = ngDetailBody.querySelector("#secNgAdviceGrid");
+        const fill = () => renderPlaybookGrid(grid, ADVICE_PLAYBOOKS.filter((pb) => activeAdviceRole === "all" || pb.role === activeAdviceRole));
+        tabs.addEventListener("click", (e) => {
+          const btn = e.target.closest(".tab-btn");
+          if (!btn) return;
+          closeAnswerPanel();
+          activeAdviceRole = btn.dataset.role;
+          tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          fill();
+        });
+        fill();
+      }
+
+      function renderNgOrgGroupSection(tileDef) {
+        const subIds = tileDef.orgIds || [];
+        let curSub = activeSubOrgByTile[tileDef.id];
+        if (!subIds.includes(curSub)) curSub = subIds[0];
+        activeSubOrgByTile[tileDef.id] = curSub;
+
+        const org = orgById.get(curSub) || ORG_MENUS[0];
+        const prioLabels = { 1: "🔴 მთავარი", 2: "🟡 საჭირო", 3: "🟢 დამატებითი" };
+        const guideEntries = [];
+        const seen = new Set();
+        for (const tier of org.tiers || []) {
+          for (const item of tier.items || []) {
+            if (seen.has(item.title)) continue;
+            seen.add(item.title);
+            guideEntries.push({ item, level: tier.level || 2, prioLabel: prioLabels[tier.level] || "📌 წესი" });
+          }
+        }
+
+        ngDetailBody.innerHTML = `
+          <div class="sub-org-tabs" id="secSubOrgTabs"></div>
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>${org.icon}</span><span>${escapeHtml(org.name)}</span></h2>
+              <p class="section-banner-sub">${escapeHtml(org.subtitle)}</p>
+            </div>
+            <button id="secOrgOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
+          </div>
+          <div class="quick-chips" id="secOrgExamples" style="justify-content:flex-start;margin-bottom:16px;"></div>
+          <div class="section-head" style="margin-top:8px;">
+            <h2>📌 მთავარი კანონები და წესები (${guideEntries.length})</h2>
+            <span>თითოეულს აქვს მარტივი ახსნა და სრული მუხლები</span>
+          </div>
+          <div class="cards-grid-2" id="secOrgGuidesGrid"></div>
+          <div id="secOrgQuickWrap" class="hidden">
+            <div class="section-head">
+              <h2>🎯 სწრაფი აუდიო ბარათები</h2>
+              <span>1 კლიკით მოსმენა</span>
+            </div>
+            <div class="cards-grid-2" id="secOrgQuickGrid"></div>
+          </div>
+        `;
+
+        const subTabs = ngDetailBody.querySelector("#secSubOrgTabs");
+        for (const oid of subIds) {
+          const o = orgById.get(oid);
+          if (!o) continue;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "sub-org-btn" + (oid === curSub ? " active" : "");
+          b.innerHTML = `<span>${o.icon}</span><span>${escapeHtml(o.shortName)}</span>`;
+          b.addEventListener("click", () => {
+            if (activeSubOrgByTile[tileDef.id] === oid) return;
+            closeAnswerPanel();
+            activeSubOrgByTile[tileDef.id] = oid;
+            renderNgOrgGroupSection(tileDef);
+          });
+          subTabs.appendChild(b);
+        }
+
+        ngDetailBody.querySelector("#secOrgOverviewSpeakBtn").addEventListener("click", () => {
+          const sentences = org.overviewSpeech.split(/(?<=[.!?])\s+/).filter(Boolean);
+          const allowed = getOrgAllowedDocTitles(org) || [];
+          const previewMatches = [];
+          for (const t of allowed.slice(0, 3)) {
+            const d = docByTitle.get(t);
+            if (!d) continue;
+            const chs = engine.chunksByDoc.get(d.id) || [];
+            if (chs[0]) {
+              previewMatches.push({
+                ...chs[0],
+                docTitle: d.title,
+                docCategory: d.category,
+                docSubcategory: d.subcategory,
+                docUrl: d.url
+              });
+            }
+          }
+          showAnswer({
+            title: `${org.icon} ${org.name}`,
+            intentLabel: "ორგანიზაციის სწრაფი მიმოხილვა",
+            summary: sentences[0] || org.overviewSpeech,
+            bullets: sentences.slice(1),
+            speech: org.overviewSpeech,
+            matches: previewMatches,
+            tokens: [],
+            primaryDocId: previewMatches[0] ? previewMatches[0].docId : null
+          });
+        });
+
+        const exWrap = ngDetailBody.querySelector("#secOrgExamples");
+        for (const q of (org.examples || []).slice(0, 5)) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip";
+          chip.textContent = `❓ ${q}`;
+          chip.addEventListener("click", () => {
+            document.getElementById("askInput").value = q;
+            handleQuestion(q);
+          });
+          exWrap.appendChild(chip);
+        }
+
+        const guidesGrid = ngDetailBody.querySelector("#secOrgGuidesGrid");
+        for (const { item, level, prioLabel } of guideEntries) {
+          const doc = docByTitle.get(item.title);
+          const simp = doc ? window.getNGSimplifiedDoc(doc) : null;
+          const card = document.createElement("div");
+          card.className = "guide-rect";
+          card.innerHTML = `
+            <div>
+              <div class="guide-rect-top">
+                <span class="guide-prio p${level}">${escapeHtml(prioLabel)}</span>
+                <span style="font-size:11.5px;color:var(--muted);">${doc ? escapeHtml(doc.article_count_label || "") : ""}</span>
+              </div>
+              <div class="guide-rect-title">${escapeHtml(item.title)}</div>
+              <div class="guide-rect-summary">🟢 ${escapeHtml(simp ? simp.summary : item.note)}</div>
+            </div>
+            <div class="guide-rect-actions">
+              <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე</button>
+              <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
+              <button class="mini-btn detail btn-modal-official" type="button">📖 მუხლები</button>
+            </div>
+          `;
+          if (doc) {
+            card.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
+            card.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
+            card.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
+          }
+          guidesGrid.appendChild(card);
+        }
+
+        if (org.quickCards && org.quickCards.length) {
+          ngDetailBody.querySelector("#secOrgQuickWrap").classList.remove("hidden");
+          const qGrid = ngDetailBody.querySelector("#secOrgQuickGrid");
+          for (const card of org.quickCards) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "topic-card";
+            btn.innerHTML = `
+              <div class="topic-top"><span class="topic-icon">${card.icon}</span><span class="topic-tag">${escapeHtml(card.tag)}</span></div>
+              <div class="topic-title">${escapeHtml(card.title)}</div>
+              <div class="topic-desc">${escapeHtml(card.desc)}</div>
+            `;
+            btn.addEventListener("click", () => {
+              qGrid.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
+              btn.classList.add("active");
+              const searchRes = engine.search(card.searchQuery, { docHints: card.docHints || [] });
+              const sentences = card.speech.split(/(?<=[.!?])\s+/).filter(Boolean);
+              showAnswer({
+                title: `${card.icon} ${card.title}`,
+                intentLabel: `${org.shortName} · ${card.tag}`,
+                summary: sentences[0] || card.speech,
+                bullets: sentences.slice(1),
+                speech: card.speech,
+                matches: searchRes.results,
+                tokens: searchRes.tokens,
+                primaryDocId: searchRes.results[0] ? searchRes.results[0].docId : null
+              });
+            });
+            qGrid.appendChild(btn);
           }
         }
       }
 
-      if (showMoreDocsBtn) {
-        showMoreDocsBtn.addEventListener("click", () => {
-          showAllDocs = true;
-          renderDocs();
-        });
+      function renderDocRectCard(d) {
+        const simp = window.getNGSimplifiedDoc(d);
+        const item = document.createElement("div");
+        item.className = "guide-rect";
+        const catTxt = d.subcategory ? `${d.category} › ${d.subcategory}` : d.category;
+        const artTxt = d.article_count_label ? ` · ${d.article_count_label}` : "";
+        item.innerHTML = `
+          <div>
+            <div style="font-size:11.5px;color:var(--accent);margin-bottom:3px;">${escapeHtml(catTxt)}${escapeHtml(artTxt)}</div>
+            <div class="guide-rect-title">${escapeHtml(d.title)}</div>
+            <div class="guide-rect-summary">🟢 ${escapeHtml(simp.summary)}</div>
+          </div>
+          <div class="guide-rect-actions">
+            <button class="mini-btn ok btn-exp-speak" type="button">🔊 მოისმინე</button>
+            <button class="mini-btn btn-exp-simple" type="button">🟢 შინაარსი</button>
+            <button class="mini-btn detail btn-exp-official" type="button">📖 მუხლები</button>
+          </div>
+        `;
+        item.querySelector(".btn-exp-speak").addEventListener("click", () => explainDocSimply(d));
+        item.querySelector(".btn-exp-simple").addEventListener("click", () => openDocModal(d.id, "simple"));
+        item.querySelector(".btn-exp-official").addEventListener("click", () => openDocModal(d.id, "official"));
+        return item;
       }
 
-      catTabsEl.addEventListener("click", (e) => {
-        const btn = e.target.closest(".tab-btn");
-        if (!btn) return;
-        catTabsEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeCat = btn.dataset.cat;
-        showAllDocs = false;
-        renderDocs();
-      });
-      docFilter.addEventListener("input", renderDocs);
+      function renderNgDocsSubsetSection(tileDef, docsList, showSubCats) {
+        const subCounts = new Map();
+        for (const d of docsList) subCounts.set(d.category, (subCounts.get(d.category) || 0) + 1);
+        if (!showSubCats) activeLawCat = "ALL";
+
+        ngDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>${tileDef.icon}</span><span>${escapeHtml(tileDef.title)} (${docsList.length})</span></h2>
+              <p class="section-banner-sub">${escapeHtml(tileDef.desc)}</p>
+            </div>
+          </div>
+          <div class="explorer-controls" style="margin-bottom:14px;">
+            <div class="tabs" id="secSubsetTabs"></div>
+            <input id="secSubsetFilter" class="doc-filter" type="text" placeholder="🔍 გაფილტრე დოკუმენტები..." />
+          </div>
+          <div class="cards-grid-2" id="secSubsetGrid"></div>
+        `;
+        const tabs = ngDetailBody.querySelector("#secSubsetTabs");
+        const filter = ngDetailBody.querySelector("#secSubsetFilter");
+        const grid = ngDetailBody.querySelector("#secSubsetGrid");
+
+        if (showSubCats) {
+          const allB = document.createElement("button");
+          allB.type = "button";
+          allB.className = "tab-btn" + (activeLawCat === "ALL" ? " active" : "");
+          allB.dataset.cat = "ALL";
+          allB.textContent = `ყველა (${docsList.length})`;
+          tabs.appendChild(allB);
+          for (const [cat, cnt] of subCounts.entries()) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "tab-btn" + (activeLawCat === cat ? " active" : "");
+            b.dataset.cat = cat;
+            b.textContent = `${cat} (${cnt})`;
+            tabs.appendChild(b);
+          }
+          tabs.addEventListener("click", (e) => {
+            const btn = e.target.closest(".tab-btn");
+            if (!btn) return;
+            closeAnswerPanel();
+            activeLawCat = btn.dataset.cat;
+            tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            fill();
+          });
+        }
+
+        function fill() {
+          const q = filter.value.trim().toLowerCase();
+          const geoQ = engine.latinToGeorgian(q).toLowerCase();
+          const looseQ = engine.looseKa(q + " " + geoQ);
+          grid.innerHTML = "";
+          const filtered = docsList.filter((d) => {
+            if (showSubCats && activeLawCat !== "ALL" && d.category !== activeLawCat) return false;
+            if (!q) return true;
+            const simp = window.getNGSimplifiedDoc(d);
+            const hay = (d.title + " " + (d.subcategory || "") + " " + d.category + " " + simp.summary).toLowerCase();
+            return hay.includes(q) || (geoQ && hay.includes(geoQ)) || engine.looseKa(hay).includes(looseQ);
+          });
+          for (const d of filtered) grid.appendChild(renderDocRectCard(d));
+          if (!filtered.length) grid.innerHTML = `<div style="color:var(--muted);padding:14px;">ამ ფილტრით დოკუმენტი ვერ მოიძებნა.</div>`;
+        }
+        filter.addEventListener("input", fill);
+        fill();
+      }
+
+      function renderNgLibrarySection() {
+        const counts = new Map();
+        for (const d of DB.docs) counts.set(d.category, (counts.get(d.category) || 0) + 1);
+        showAllLibDocs = false;
+
+        ngDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>📚</span><span>სრული კანონმდებლობის ბიბლიოთეკა (${DB.docs.length})</span></h2>
+              <p class="section-banner-sub">ge-gta.com/laws (${lawsTotal}) და ge-gta.com/rules (${rulesTotal}) — ყველა დოკუმენტი ერთ სივრცეში.</p>
+            </div>
+          </div>
+          <div class="explorer-controls" style="margin-bottom:14px;">
+            <div class="tabs" id="secLibCatTabs"></div>
+            <input id="secLibFilter" class="doc-filter" type="text" placeholder="🔍 გაფილტრე 96 დოკუმენტი..." />
+          </div>
+          <div class="cards-grid-2" id="secLibGrid"></div>
+          <div class="show-more-wrap" id="secLibMoreWrap" style="display:none;">
+            <button id="secLibMoreBtn" class="show-more-btn" type="button">ყველას ჩვენება</button>
+          </div>
+        `;
+        const tabs = ngDetailBody.querySelector("#secLibCatTabs");
+        const filter = ngDetailBody.querySelector("#secLibFilter");
+        const grid = ngDetailBody.querySelector("#secLibGrid");
+        const moreWrap = ngDetailBody.querySelector("#secLibMoreWrap");
+        const moreBtn = ngDetailBody.querySelector("#secLibMoreBtn");
+
+        const allTab = document.createElement("button");
+        allTab.type = "button";
+        allTab.className = "tab-btn" + (activeLibCat === "ALL" ? " active" : "");
+        allTab.dataset.cat = "ALL";
+        allTab.textContent = `ყველა (${DB.docs.length})`;
+        tabs.appendChild(allTab);
+        for (const [cat, cnt] of counts.entries()) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tab-btn" + (activeLibCat === cat ? " active" : "");
+          btn.dataset.cat = cat;
+          btn.textContent = `${cat} (${cnt})`;
+          tabs.appendChild(btn);
+        }
+
+        function fill() {
+          const q = filter.value.trim().toLowerCase();
+          const geoQ = engine.latinToGeorgian(q).toLowerCase();
+          const looseQ = engine.looseKa(q + " " + geoQ);
+          grid.innerHTML = "";
+          const filtered = DB.docs.filter((d) => {
+            if (activeLibCat !== "ALL" && d.category !== activeLibCat) return false;
+            if (!q) return true;
+            const simp = window.getNGSimplifiedDoc(d);
+            const hay = (d.title + " " + (d.subcategory || "") + " " + d.category + " " + simp.summary).toLowerCase();
+            return hay.includes(q) || (geoQ && hay.includes(geoQ)) || engine.looseKa(hay).includes(looseQ);
+          });
+          const shouldLimit = !q && !showAllLibDocs && filtered.length > DOCS_INITIAL_LIMIT;
+          const visible = shouldLimit ? filtered.slice(0, DOCS_INITIAL_LIMIT) : filtered;
+          for (const d of visible) grid.appendChild(renderDocRectCard(d));
+          if (!filtered.length) grid.innerHTML = `<div style="color:var(--muted);padding:14px;">ამ ფილტრით დოკუმენტი ვერ მოიძებნა.</div>`;
+          if (shouldLimit) {
+            moreWrap.style.display = "flex";
+            moreBtn.textContent = `ყველას ჩვენება (${filtered.length} დოკუმენტი)`;
+          } else {
+            moreWrap.style.display = "none";
+          }
+        }
+
+        tabs.addEventListener("click", (e) => {
+          const btn = e.target.closest(".tab-btn");
+          if (!btn) return;
+          closeAnswerPanel();
+          activeLibCat = btn.dataset.cat;
+          showAllLibDocs = false;
+          tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          fill();
+        });
+        filter.addEventListener("input", fill);
+        moreBtn.addEventListener("click", () => { showAllLibDocs = true; fill(); });
+        fill();
+      }
+
+      if (ngBackToTilesBtn) ngBackToTilesBtn.addEventListener("click", () => ngShowHomeTiles(true));
 
       // =========================================================
       // 6. Document Reader Modal (Simplified Tab + Official Tab)
@@ -3891,6 +4532,7 @@
       // =========================================================
       document.getElementById("askForm").addEventListener("submit", (e) => {
         e.preventDefault();
+        setPresetsOpen(false);
         handleQuestion(document.getElementById("askInput").value);
       });
 
@@ -3976,6 +4618,17 @@
       if (stopBtnEl) stopBtnEl.addEventListener("click", stopSpeaking);
 
       // Floating Right Voice Dock Listeners
+      if (dockVoiceBtn) {
+        dockVoiceBtn.addEventListener("click", () => {
+          const curIdx = VOICES.findIndex((v) => v.id === currentVoice);
+          const next = VOICES[(curIdx + 1) % VOICES.length];
+          currentVoice = next.id;
+          try { localStorage.setItem("ng_bot_voice", currentVoice); } catch (_) {}
+          syncAudioControlsUI();
+          if (isSpeakingNow && lastSpokenText) speakText(lastSpokenText);
+        });
+      }
+
       dockMuteBtn.addEventListener("click", () => {
         if (isMuted || currentVolume <= 0.001) {
           isMuted = false;
@@ -4033,8 +4686,9 @@
       window.NG_BOT_APP = {
         engine,
         prepareSpeechText,
-        setTab: setActiveWorkspaceTab,
-        setOrg(id) { activeOrgId = id; renderOrgNav(); renderActiveOrg(); },
+        openSection: ngOpenSection,
+        showHomeTiles: ngShowHomeTiles,
+        closeAnswer: closeAnswerPanel,
         ask(q) { document.getElementById("askInput").value = q; handleQuestion(q); },
         openDoc(id, tab) { openDocModal(id, tab || "simple"); },
         getOrgs() { return ORG_MENUS.map((o) => o.id); }
@@ -4251,7 +4905,7 @@
         siteFavicon.href = href;
       }
 
-      function showNGApp(triggerIntro = false) {
+      function showNGApp(triggerIntro = false, subSection = null) {
         const ngSrv = (window.RP_SERVERS || []).find((s) => s.id === "ng-georgia") || {};
         document.body.dataset.theme = ngSrv.themeId || "ng";
         setPageFavicon(siteBrand.logo || "assets/site_logo.jpg");
@@ -4260,8 +4914,13 @@
         floatingVoiceDock.classList.remove("app-hidden");
         renderLeftDiscordDock("ng");
         document.title = "ბოტი — NG Georgia კანონებისა და წესების აუდიო ასისტენტი (v2)";
-        if (window.location.hash !== "#ng") {
-          try { history.pushState(null, "", "#ng"); } catch (_) {}
+        if (subSection) {
+          ngOpenSection(subSection, false);
+        } else {
+          ngShowHomeTiles(false);
+          if (window.location.hash !== "#ng") {
+            try { history.pushState(null, "", "#ng"); } catch (_) {}
+          }
         }
         window.scrollTo(0, 0);
         // Synchronous play inside user click gesture -> 100% guaranteed to play in Chrome/Safari/iOS/Android!
@@ -4271,6 +4930,7 @@
       }
 
       function showHubView() {
+        closeAnswerPanel();
         document.body.dataset.theme = "hub";
         setPageFavicon(siteBrand.logo || "assets/site_logo.jpg");
         ngAppRoot.classList.add("app-hidden");
@@ -4278,7 +4938,7 @@
         serverHubOverlay.classList.remove("hidden");
         renderLeftDiscordDock("hub");
         document.title = `${siteBrand.name || "Georgian Roleplay"} — აუდიო ბოტების ჰაბი · აირჩიე სერვერი`;
-        if (window.location.hash === "#ng") {
+        if (window.location.hash.startsWith("#ng")) {
           try { history.pushState(null, "", window.location.pathname); } catch (_) {}
         }
         window.scrollTo(0, 0);
@@ -4326,22 +4986,27 @@
         backToHubBtn.addEventListener("click", showHubView);
       }
 
-      window.addEventListener("popstate", () => {
-        if (window.location.hash === "#ng") showNGApp(false);
-        else showHubView();
-      });
+      function syncRouteFromHash() {
+        const h = window.location.hash || "";
+        if (h === "#ng") {
+          showNGApp(false, null);
+        } else if (h.startsWith("#ng/")) {
+          showNGApp(false, h.slice(4));
+        } else {
+          showHubView();
+        }
+      }
+
+      window.addEventListener("popstate", syncRouteFromHash);
+      window.addEventListener("hashchange", syncRouteFromHash);
 
       // Boot
       syncAudioControlsUI();
-      renderOrgNav();
-      renderActiveOrg();
-      renderAdviceCards();
-      renderCatTabs();
-      renderDocs();
+      renderNgHomeTiles();
       detectTTSEngine();
 
-      if (window.location.hash === "#ng") {
-        showNGApp(false);
+      if ((window.location.hash || "").startsWith("#ng")) {
+        syncRouteFromHash();
         playIntroAudio(false);
       } else {
         showHubView();
