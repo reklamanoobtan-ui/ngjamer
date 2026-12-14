@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T15:49:03.666Z",
+  "updatedAt": "2026-12-14T16:18:19.009Z",
   "keys": [
     {
       "id": "key_mxng6v2n",
@@ -20,7 +20,7 @@
       "keyHash": "23dc08fb35f7e9c89764e1d1ab3333d20dcbd08ad3f5c69b635e58572a7bcd75",
       "label": "CFX FiveM Test2 (D:\\txData)",
       "game": "gta5rp",
-      "status": "active",
+      "status": "revoked",
       "uses": 1,
       "maxUses": 3,
       "createdBy": "unoobi",
