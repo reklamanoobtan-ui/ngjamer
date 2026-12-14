@@ -3352,15 +3352,15 @@
         answerPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
-      function closeAnswerPanel() {
+      function closeAnswerPanel(stopAudio = false) {
         if (answerPanel.classList.contains("visible")) {
           answerPanel.classList.remove("visible");
-          stopSpeaking();
         }
+        if (stopAudio) stopSpeaking();
       }
 
       const closeAnswerBtn = document.getElementById("closeAnswerBtn");
-      if (closeAnswerBtn) closeAnswerBtn.addEventListener("click", closeAnswerPanel);
+      if (closeAnswerBtn) closeAnswerBtn.addEventListener("click", () => closeAnswerPanel(true));
 
       openTopDocSimpleBtn.addEventListener("click", () => {
         if (currentPrimaryDocId) openDocModal(currentPrimaryDocId, "official");
@@ -5015,7 +5015,7 @@
 
       function showHubView() {
         rpTrack({ type: "visit", server: "hub" });
-        closeAnswerPanel();
+        closeAnswerPanel(true);
         document.body.dataset.theme = "hub";
         setPageFavicon(siteBrand.logo || "assets/site_logo.jpg");
         ngAppRoot.classList.add("app-hidden");

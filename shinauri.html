@@ -1707,15 +1707,15 @@
           ? `🔼 დამალე ოფიციალური ვიკი (${count} სექცია)`
           : `📖 სრული ოფიციალური ვიკის ნახვა (${count} სექცია)`;
       }
-      function closeAnswerPanel() {
+      function closeAnswerPanel(stopAudio = false) {
         if (answerPanel.classList.contains("visible")) {
           answerPanel.classList.remove("visible");
-          stopSpeaking();
         }
+        if (stopAudio) stopSpeaking();
       }
 
       toggleDetailsBtn.addEventListener("click", () => setDetailsDrawer(!detailsOpen, lastMatchCount));
-      document.getElementById("closeAnswerBtn").addEventListener("click", closeAnswerPanel);
+      document.getElementById("closeAnswerBtn").addEventListener("click", () => closeAnswerPanel(true));
 
       function renderMatches(matches, tokens) {
         matchList.innerHTML = "";
