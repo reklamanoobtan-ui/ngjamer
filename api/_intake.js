@@ -71,16 +71,18 @@ export function buildIntakePrompt(game, apiKey, opts = {}) {
     ? "[ჩასვი სერვერის ფოლდერის გზა, მაგ: D:\\MinecraftServer]"
     : "[ჩასვი სერვერის ფოლდერის გზა, მაგ: D:\\MyServer]");
 
-  const locationBlock = sourceType === "ftp"
-    ? `2. ჩემი სერვერი გაშვებულია FTP / SFTP ჰოსტინგზე. დაუკავშირდი პირდაპირ კოდით (მხოლოდ წაკითხვის რეჟიმში — Python ftplib FTP-სთვის ან sftp/paramiko SFTP-სთვის; დამატებითი პროგრამა არ დაგჭირდება):
-   პროტოკოლი (FTP / SFTP): [FTP ან SFTP]
-   FTP ჰოსტი (Host): [მაგ: 123.45.67.89 ან ftp.myserver.ge]
-   FTP პორტი (Port): [21 FTP-სთვის / 22 ან 2022 SFTP-სთვის]
-   FTP მომხმარებელი (Username): [შენი ლოგინი]
-   FTP პაროლი (Password): [შენი პაროლი]
-   საწყისი ფოლდერი (Path): [/]`
-    : `2. ჩემი სერვერის ფაილები მდებარეობს ლოკალურად კომპიუტერზე:
-   ფოლდერი: ${folderLine}`;
+  const topLocationBlock = sourceType === "ftp"
+    ? `პროტოკოლი (FTP / SFTP): [FTP ან SFTP]
+FTP ჰოსტი (Host): [მაგ: 123.45.67.89 ან ftp.myserver.ge]
+FTP პორტი (Port): [21 FTP-სთვის / 22 ან 2022 SFTP-სთვის]
+FTP მომხმარებელი (Username): [შენი ლოგინი]
+FTP პაროლი (Password): [შენი პაროლი]
+საწყისი ფოლდერი (Path): [/]`
+    : `ფოლდერი: ${folderLine}`;
+
+  const step2Lead = sourceType === "ftp"
+    ? `2. ზემოთ მითითებულ FTP / SFTP სერვერზე დაუკავშირდი პირდაპირ კოდით (მხოლოდ წაკითხვის რეჟიმში — Python ftplib FTP-სთვის ან sftp/paramiko SFTP-სთვის; დამატებითი პროგრამა არ დაგჭირდება) და შეისწავლე მხოლოდ საჯარო სათამაშო ინფორმაცია:`
+    : `2. ზემოთ მითითებულ ფოლდერში შეისწავლე მხოლოდ საჯარო სათამაშო ინფორმაცია:`;
 
   const secretExtra = sourceType === "ftp"
     ? " ასევე არასდროს გააგზავნო FTP ჰოსტი, ლოგინი ან პაროლი jamer.live-ზე!"
@@ -124,14 +126,14 @@ export function buildIntakePrompt(game, apiKey, opts = {}) {
 5. პირველი გაგზავნის შემდეგ მომწერე: რამდენი კატეგორია, გაიდი და „რა ვქნა?“ სიტუაცია აიტვირთა.`;
   }
 
-  return `მინდა ჩემი ${gameName} სერვერი დავამატო jamer.live-ზე. ${introRule}
+  return `${topLocationBlock}
+
+მინდა ჩემი ${gameName} სერვერი დავამატო jamer.live-ზე. ${introRule}
 
 1. ჯერ წაიკითხე საჭირო JSON ფორმატი და წესები აქედან:
    https://www.jamer.live/api/server-intake?schema=1&game=${gameSlug}
 
-${locationBlock}
-
-   შეისწავლე მხოლოდ საჯარო სათამაშო ინფორმაცია:
+${step2Lead}
    ${topics}
 
    უსაფრთხოება (მკაცრი წესი): არასდროს წაიკითხო და არ გააგზავნო პაროლები, .env ფაილები, ტოკენები, ბაზის/RCON გასაღებები, მოთამაშეთა პირადი მონაცემები ან სერვერის დახურული კოდი.${secretExtra}
