@@ -4,6 +4,11 @@
 
 ---
 
+## [2026-12-14] ადმინ პანელში escapeHtml-ის დამატება (სტატისტიკის, მომხმარებლებისა და სერვერების მიღების ჩვენების ფიქსი)
+- `api/_panel_ui.html`: დაემატა გამორჩენილი `escapeHtml()` ფუნქცია, რის გამოც `📥 სერვერების მიღება`, `📈 სტატისტიკა` და `👥 მომხმარებლები` სიები არ რენდერდებოდა, და `loadIntake()` ჩაირთო `loadAllData()`-შიც.
+
+---
+
 ## [2026-12-14] სერვერების ავტომატური მიღების API (`/api/server-intake`) + ადმინ პანელი + Discord შეტყობინება
 - `api/_intake.js`, `api/server-intake.js`, `api/admin.js`, `api/_panel_ui.html`, `vercel.json`:
   - დაემატა `GET /api/server-intake?schema=1&game=gta5rp|minecraft` (მზა JSON სქემა და უსაფრთხოების წესები სერვერის მფლობელის AI-სთვის) და `POST /api/server-intake` (`X-Intake-Key` ავტორიზაციით, სერვერული საიდუმლოების/პაროლების ფილტრით და no-deploy `analytics-data` ბრენჩზე შენახვით).

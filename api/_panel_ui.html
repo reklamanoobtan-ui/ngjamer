@@ -1001,6 +1001,14 @@
   <script>
     (function () {
       const $ = (id) => document.getElementById(id);
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
       let state = { status: null, docs: [], folders: [], advice: [], taught: [], cache: [], pendingTaught: [], pendingAdvice: [], users: [], me: null, role: 'admin' };
       let lastTestAi = null;
 
@@ -1146,6 +1154,7 @@
           renderPendingLists();
         }
         loadAnalytics();
+        if (isAdmin) loadIntake();
       }
 
       function renderStatus(st) {
@@ -1931,7 +1940,10 @@
       async function loadIntake() {
         if (state.role !== "admin") return;
         const { data } = await api("intake_list");
-        if (!data || !data.ok) return;
+        if (!data || !data.ok) {
+          if (data && data.error) toast(data.error, true);
+          return;
+        }
         const kBox = $("intakeKeysList");
         const sBox = $("intakeSubsList");
         if (kBox) {
