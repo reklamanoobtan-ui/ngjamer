@@ -385,8 +385,64 @@ export default async function handler(req, res) {
   const adviceContext = body.adviceContext || null;
   const taughtOnly = Boolean(body.taughtOnly);
   const chatHistory = Array.isArray(body.chatHistory) ? body.chatHistory : [];
+function isGreetingMessage(raw) {
+  const cleaned = String(raw || "")
+    .toLowerCase()
+    .replace(/[!?.,…:;()\[\]{}"'«»~`@#$%^&*+=<>\/\\|_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned || cleaned.length > 42) return false;
+  const GREET_PHRASES = [
+    "როგორ ხარ", "როგორ ხართ", "რას შვები", "რას შვრები", "რა ხდება",
+    "დილა მშვიდობის", "დილა მშვიდობისა", "საღამო მშვიდობის", "საღამო მშვიდობისა",
+    "rogor xar", "rogor khar", "ras shvebi", "ra xdeba", "ra khdeba",
+  ];
+  if (GREET_PHRASES.some((p) => cleaned === p || cleaned.startsWith(p + " "))) return true;
+  const words = cleaned.split(" ");
+  if (words.length > 4) return false;
+  const GREET_WORDS = new Set([
+    "ზდ", "ზდაროვა", "ზდაროვ", "ზდარ",
+    "გამარჯობა", "გამარჯობათ", "გაუმარჯოს", "გამარჯობ",
+    "სალამი", "სალამ", "პრივეტ", "პრივეტები",
+    "ჰეი", "ჰაი", "ჰელოუ", "ჰელო",
+    "zd", "zdarova", "zdarov", "zdar",
+    "gamarjoba", "gamarjobat", "gaumarjos", "salami", "salam", "privet",
+    "hi", "hey", "hello", "yo", "sup", "wassup", "hola", "qq", "ku",
+  ]);
+  const FILLER_WORDS = new Set([
+    "ბოტ", "ბოტო", "ბოტი", "ძმა", "ძმაო", "ბრატ", "მეგობარო", "ყველას", "ხალხო", "ბიჭებო", "გიორგი", "ეკა",
+    "bot", "boto", "dzma", "dzmao", "brat", "bro", "all", "giorgi", "eka", "jamer",
+  ]);
+  let hasGreet = false;
+  for (const w of words) {
+    const sq = w.replace(/(.)\1+/g, "$1");
+    if (GREET_WORDS.has(w) || GREET_WORDS.has(sq)) { hasGreet = true; continue; }
+    if (FILLER_WORDS.has(w)) continue;
+    return false;
+  }
+  return hasGreet;
+}
+
   if (!question) {
     return res.status(400).json({ ok: false, error: "Empty question" });
+  }
+
+  if (isGreetingMessage(question)) {
+    const summary = "გამარჯობა! მე ვარ jamer.live-ის AI ასისტენტი NG Georgia-ს (GTA 5 RP) სერვერისთვის — მარტივად აგიხსნი და გაგიხმოვანებ ნებისმიერ კანონს, მუხლსა და RP სიტუაციას.";
+    return res.status(200).json({
+      ok: true,
+      summary,
+      bullets: [
+        "⚖️ სრული ბაზა: 96 ოფიციალური კანონი, კოდექსი, ფრაქციის წესდება და პროექტის RP წესი.",
+        "🧭 „რა ვქნა?“ რჩევები: სწრაფი ნაბიჯ-ნაბიჯ პასუხები კრაიმის, ძალოვნებისა და მოქალაქის სიტუაციებზე.",
+        "✨ მკითხე ნებისმიერი წესი (მაგ: „პოლიციამ გამაჩერა რა უფლებები მაქვს?“) ან ეწვიე საიტს: https://www.jamer.live/",
+      ],
+      speech: "გამარჯობა! მე ვარ ჯეიმერ ერპეს ხმოვანი ასისტენტი. აქ შეგიძლია იპოვო და მოისმინო NG Georgia-ს ყველა ოფიციალური კანონი, წესი და პრაქტიკული რჩევები. უბრალოდ მკითხე ნებისმიერი კითხვა!",
+      docTitle: "",
+      cached: true,
+      provider: "greeting",
+      model: "builtin",
+    });
   }
 
   const ctxId = (adviceContext && adviceContext.id) ? adviceContext.id : "global";

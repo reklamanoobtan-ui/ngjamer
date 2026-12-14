@@ -3503,12 +3503,68 @@
       // =========================================================
       let activeSearchSeq = 0;
 
+      function isGreetingMessage(raw) {
+        const cleaned = String(raw || "")
+          .toLowerCase()
+          .replace(/[!?.,…:;()\[\]{}"'«»~`@#$%^&*+=<>\/\\|_-]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!cleaned || cleaned.length > 42) return false;
+        const GREET_PHRASES = [
+          "როგორ ხარ", "როგორ ხართ", "რას შვები", "რას შვრები", "რა ხდება",
+          "დილა მშვიდობის", "დილა მშვიდობისა", "საღამო მშვიდობის", "საღამო მშვიდობისა",
+          "rogor xar", "rogor khar", "ras shvebi", "ra xdeba", "ra khdeba"
+        ];
+        if (GREET_PHRASES.some((p) => cleaned === p || cleaned.startsWith(p + " "))) return true;
+        const words = cleaned.split(" ");
+        if (words.length > 4) return false;
+        const GREET_WORDS = new Set([
+          "ზდ", "ზდაროვა", "ზდაროვ", "ზდარ",
+          "გამარჯობა", "გამარჯობათ", "გაუმარჯოს", "გამარჯობ",
+          "სალამი", "სალამ", "პრივეტ", "პრივეტები",
+          "ჰეი", "ჰაი", "ჰელოუ", "ჰელო",
+          "zd", "zdarova", "zdarov", "zdar",
+          "gamarjoba", "gamarjobat", "gaumarjos", "salami", "salam", "privet",
+          "hi", "hey", "hello", "yo", "sup", "wassup", "hola", "qq", "ku"
+        ]);
+        const FILLER_WORDS = new Set([
+          "ბოტ", "ბოტო", "ბოტი", "ძმა", "ძმაო", "ბრატ", "მეგობარო", "ყველას", "ხალხო", "ბიჭებო", "გიორგი", "ეკა",
+          "bot", "boto", "dzma", "dzmao", "brat", "bro", "all", "giorgi", "eka", "jamer"
+        ]);
+        let hasGreet = false;
+        for (const w of words) {
+          const sq = w.replace(/(.)\1+/g, "$1");
+          if (GREET_WORDS.has(w) || GREET_WORDS.has(sq)) { hasGreet = true; continue; }
+          if (FILLER_WORDS.has(w)) continue;
+          return false;
+        }
+        return hasGreet;
+      }
+
       async function handleQuestion(query) {
         const q = (query || "").trim();
         lastUserQuestion = q;
         if (!q) return;
         rpTrack({ type: "ask_bot", server: "ng", label: q.slice(0, 90) });
         const seq = ++activeSearchSeq;
+
+        if (isGreetingMessage(q)) {
+          const greetSpeech = "გამარჯობა! კეთილი იყოს შენი მობრძანება ჯეიმერ ერპეზე. მე ვარ NG Georgia-ს ხმოვანი AI ასისტენტი. აქ შეგიძლია იპოვო და მოისმინო სერვერის ყველა 96 ოფიციალური კანონი, RP წესი და პრაქტიკული რჩევები. უბრალოდ მკითხე ნებისმიერი წესი ან აირჩიე განყოფილება ქვემოთ!";
+          showAnswer({
+            title: "👋 გამარჯობა! მე ვარ NG Georgia-ს ხმოვანი ბოტი",
+            intentLabel: "მისალმება · jamer.live",
+            summary: "გამარჯობა! მე ვარ jamer.live-ის AI ასისტენტი NG Georgia-ს (GTA 5 RP) სერვერისთვის — მარტივად აგიხსნი და გაგიხმოვანებ ნებისმიერ კანონსა თუ RP სიტუაციას.",
+            bullets: [
+              "⚖️ სრული ბაზა: 96 ოფიციალური დოკუმენტი (კონსტიტუცია, კოდექსები, ფრაქციები და RP წესები).",
+              "🧭 „რა ვქნა?“ რჩევები: ნაბიჯ-ნაბიჯ პასუხები კრაიმის, ძალოვნებისა და მოქალაქის სიტუაციებზე + AI ჩაკითხვა.",
+              "✨ დასაწყებად ჩაწერე კითხვა ზევით (მაგ: „მანქანა გავიტაცე რა ვქნა?“ ან „ციხეში 3 წელი რამდენი წუთია?“), ან გახსენი ქვემოთა უჯრები!"
+            ],
+            speech: greetSpeech,
+            matches: [],
+            tokens: []
+          });
+          return;
+        }
 
         document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
         const org = getActiveOrg();

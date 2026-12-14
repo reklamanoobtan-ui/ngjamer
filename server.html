@@ -510,9 +510,57 @@
       $("backBtn").onclick = () => curSub ? openTile(curTileId, null) : renderHome();
       $("homeBtn").onclick = renderHome;
 
+      function isGreetingMessage(raw) {
+        const cleaned = String(raw || "")
+          .toLowerCase()
+          .replace(/[!?.,…:;()\[\]{}"'«»~`@#$%^&*+=<>\/\\|_-]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!cleaned || cleaned.length > 42) return false;
+        const GREET_PHRASES = [
+          "როგორ ხარ", "როგორ ხართ", "რას შვები", "რას შვრები", "რა ხდება",
+          "დილა მშვიდობის", "დილა მშვიდობისა", "საღამო მშვიდობის", "საღამო მშვიდობისა",
+          "rogor xar", "rogor khar", "ras shvebi", "ra xdeba", "ra khdeba"
+        ];
+        if (GREET_PHRASES.some((p) => cleaned === p || cleaned.startsWith(p + " "))) return true;
+        const words = cleaned.split(" ");
+        if (words.length > 4) return false;
+        const GREET_WORDS = new Set([
+          "ზდ", "ზდაროვა", "ზდაროვ", "ზდარ",
+          "გამარჯობა", "გამარჯობათ", "გაუმარჯოს", "გამარჯობ",
+          "სალამი", "სალამ", "პრივეტ", "პრივეტები",
+          "ჰეი", "ჰაი", "ჰელოუ", "ჰელო",
+          "zd", "zdarova", "zdarov", "zdar",
+          "gamarjoba", "gamarjobat", "gaumarjos", "salami", "salam", "privet",
+          "hi", "hey", "hello", "yo", "sup", "wassup", "hola", "qq", "ku"
+        ]);
+        const FILLER_WORDS = new Set([
+          "ბოტ", "ბოტო", "ბოტი", "ძმა", "ძმაო", "ბრატ", "მეგობარო", "ყველას", "ხალხო", "ბიჭებო", "გიორგი", "ეკა",
+          "bot", "boto", "dzma", "dzmao", "brat", "bro", "all", "giorgi", "eka", "jamer"
+        ]);
+        let hasGreet = false;
+        for (const w of words) {
+          const sq = w.replace(/(.)\1+/g, "$1");
+          if (GREET_WORDS.has(w) || GREET_WORDS.has(sq)) { hasGreet = true; continue; }
+          if (FILLER_WORDS.has(w)) continue;
+          return false;
+        }
+        return hasGreet;
+      }
+
       function runSearch(rawQ) {
         const q = String(rawQ || "").trim().toLowerCase();
         if (!q || !DATA) return;
+        if (isGreetingMessage(rawQ)) {
+          const srv = DATA.server || {};
+          const sum = `გამარჯობა! მე ვარ ${srv.name || "ამ სერვერის"} ხმოვანი ასისტენტი jamer.live-ზე. ${srv.tagline || ""}`.trim();
+          const bullets = [
+            srv.ip ? `🌐 სერვერის IP: ${srv.ip}` : "",
+            `📚 ბაზაშია ${DATA.counts.docs} გაიდი/წესი და ${DATA.counts.advice} „რა ვქნა?“ რჩევა.`,
+            "✨ დამისვი ნებისმიერი კითხვა სერვერზე ან აირჩიე განყოფილება ქვემოთ!"
+          ].filter(Boolean);
+          return showAnswer(`👋 გამარჯობა! — ${srv.name || "jamer.live"}`, sum, bullets, "", sum + " დამისვი ნებისმიერი კითხვა ან აირჩიე განყოფილება ქვემოთ!");
+        }
         const hitA = DATA.advice.find((a) => (a.title + " " + a.summary + " " + (a.bullets || []).join(" ")).toLowerCase().includes(q));
         if (hitA) return showAnswer(`🧭 ${hitA.title}`, hitA.summary, hitA.bullets, "", hitA.speech || hitA.summary);
         const hitD = DATA.docs.find((d) => (d.title + " " + d.summary + " " + d.body + " " + (d.bullets || []).join(" ")).toLowerCase().includes(q));
