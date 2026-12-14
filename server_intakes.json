@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T16:18:20.878Z",
+  "updatedAt": "2026-12-14T16:40:20.775Z",
   "keys": [
+    {
+      "id": "key_mxni0td8",
+      "prefix": "JMR-A828••••",
+      "keyHash": "bafe0942ea1fcc7686c1317a4756e08df45b3a3dbe02e175db772367aaf2915d",
+      "label": "cyber",
+      "game": "minecraft",
+      "updateMode": "manual_update",
+      "autoPublish": false,
+      "status": "active",
+      "uses": 0,
+      "maxUses": 500,
+      "createdBy": "un2",
+      "createdAt": "2026-12-14T16:40:20.396Z"
+    },
     {
       "id": "key_mxng6v2n",
       "prefix": "JMR-46FB••••",
