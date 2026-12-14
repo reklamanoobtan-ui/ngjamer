@@ -1232,6 +1232,8 @@
   <script src="shinauri/shinauri_menus.js"></script>
   <script src="shinauri/shinauri_advice.js"></script>
   <script src="shinauri/shinauri_search.js"></script>
+  <script src="assets/overviews/manifest.js"></script>
+  <script src="tts_cache.js"></script>
   <script>
     (function () {
       "use strict";
@@ -1521,6 +1523,9 @@
       }
 
       async function fetchAudioBlobUrl(text, voice, rate, signal) {
+        if (window.JamerTTSCache && typeof window.JamerTTSCache.fetchAudioBlobUrl === "function") {
+          return window.JamerTTSCache.fetchAudioBlobUrl(text, voice, rate, signal);
+        }
         const timeoutCtrl = new AbortController();
         const timer = setTimeout(() => timeoutCtrl.abort(), 16000);
         const onParentAbort = () => timeoutCtrl.abort();
@@ -1547,10 +1552,11 @@
         stopSpeaking();
         lastSpokenText = text;
         const mySession = speechSessionId;
-        const chunks = splitIntoSpeechChunks(text, 400);
-        if (!chunks.length) return;
         const voice = currentVoice;
-        setSpeakingUI(true, "🔊 იტვირთება ხმა...");
+        const hasFullStatic = window.JamerTTSCache && window.JamerTTSCache.lookupStaticUrl(text, voice, "+0%");
+        const chunks = hasFullStatic ? [text] : splitIntoSpeechChunks(text, 400);
+        if (!chunks.length) return;
+        setSpeakingUI(true, hasFullStatic ? "🔊 საუბრობს ბოტი..." : "🔊 იტვირთება ხმა...");
         let nextPromise = null;
         for (let i = 0; i < chunks.length; i++) {
           if (mySession !== speechSessionId) break;

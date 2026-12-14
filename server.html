@@ -289,6 +289,8 @@
     </span>
   </div>
 
+  <script src="assets/overviews/manifest.js"></script>
+  <script src="tts_cache.js"></script>
   <script>
     (function () {
       const $ = (id) => document.getElementById(id);
@@ -323,14 +325,19 @@
         lastSpeech = clean;
         stopSpeaking();
         try {
-          const r = await fetch("/api/tts", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: clean, voice: curVoice, rate: "+0%" })
-          });
-          if (!r.ok) return;
-          const blob = await r.blob();
-          const url = URL.createObjectURL(blob);
+          let url = "";
+          if (window.JamerTTSCache && typeof window.JamerTTSCache.fetchAudioBlobUrl === "function") {
+            url = await window.JamerTTSCache.fetchAudioBlobUrl(clean, curVoice, "+0%");
+          } else {
+            const r = await fetch("/api/tts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: clean, voice: curVoice, rate: "+0%" })
+            });
+            if (!r.ok) return;
+            url = URL.createObjectURL(await r.blob());
+          }
+          if (!url) return;
           const audio = new Audio(url);
           activeAudio = audio;
           $("vdPlayPauseBtn").textContent = "⏸";

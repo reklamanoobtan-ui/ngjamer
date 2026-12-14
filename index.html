@@ -2631,6 +2631,8 @@
   <script src="org_menus.js"></script>
   <script src="advice_data.js"></script>
   <script src="search_engine.js"></script>
+  <script src="assets/overviews/manifest.js"></script>
+  <script src="tts_cache.js"></script>
   <script>
     (function () {
       "use strict";
@@ -3027,6 +3029,9 @@
       }
 
       async function fetchAudioBlobUrl(text, voice, rate, signal) {
+        if (window.JamerTTSCache && typeof window.JamerTTSCache.fetchAudioBlobUrl === "function") {
+          return window.JamerTTSCache.fetchAudioBlobUrl(text, voice, rate, signal);
+        }
         const timeoutCtrl = new AbortController();
         const timer = setTimeout(() => timeoutCtrl.abort(), 16000);
         const onParentAbort = () => timeoutCtrl.abort();
@@ -3057,12 +3062,13 @@
         stopSpeaking();
         lastSpokenText = text;
         const mySession = speechSessionId;
-        const chunks = splitIntoSpeechChunks(text, 400);
-        if (!chunks.length) return;
-
         const voice = currentVoice || (voiceSelect && voiceSelect.value) || "ka-GE-GiorgiNeural";
         const rate = "+0%";
-        setSpeakingUI(true, "🔊 იტვირთება ბოტის ხმა...");
+        const hasFullStatic = window.JamerTTSCache && window.JamerTTSCache.lookupStaticUrl(text, voice, rate);
+        const chunks = hasFullStatic ? [text] : splitIntoSpeechChunks(text, 400);
+        if (!chunks.length) return;
+
+        setSpeakingUI(true, hasFullStatic ? "🔊 საუბრობს ბოტი..." : "🔊 იტვირთება ბოტის ხმა...");
 
         let nextPromise = null;
         for (let i = 0; i < chunks.length; i++) {

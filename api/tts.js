@@ -379,7 +379,14 @@ export default async function handler(req, res) {
 
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader("Content-Length", String(audioBuffer.length));
-    res.setHeader("Cache-Control", "public, max-age=86400");
+    if (req.method === "GET") {
+      // Cache GET TTS responses at Vercel Edge CDN for 30 days & browser for 7 days
+      res.setHeader("Cache-Control", "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400");
+      res.setHeader("CDN-Cache-Control", "public, s-maxage=2592000, stale-while-revalidate=86400");
+      res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=2592000, stale-while-revalidate=86400");
+    } else {
+      res.setHeader("Cache-Control", "public, max-age=604800");
+    }
     return res.status(200).send(audioBuffer);
   } catch (err) {
     console.error("Vercel TTS error:", err?.message || err);
