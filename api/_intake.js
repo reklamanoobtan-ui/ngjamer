@@ -1,5 +1,5 @@
-// Shared Server Intake storage & schema helper for /api/server-intake and /api/admin.
-// Persists hashed API keys + scrubbed public server submissions on the no-deploy `analytics-data` branch.
+// Shared Server Intake storage, diffing, publishing & schema helper for /api/server-intake and /api/admin.
+// Persists hashed API keys + scrubbed public server submissions & live published snapshots on no-deploy `analytics-data`.
 
 import crypto from "node:crypto";
 
@@ -17,6 +17,13 @@ const SECRET_PATTERNS = [
   /\b(?:mongodb\+srv|postgres|postgresql|mysql):\/\/[^/\s:@]+:[^/\s@]+@/i,
   /\bDISCORD_BOT_TOKEN\s*[:=]\s*["']?[A-Za-z0-9._-]{25,}/i,
 ];
+
+const KA_LATIN = {
+  ა: "a", ბ: "b", გ: "g", დ: "d", ე: "e", ვ: "v", ზ: "z", თ: "t", ი: "i", კ: "k",
+  ლ: "l", მ: "m", ნ: "n", ო: "o", პ: "p", ჟ: "zh", რ: "r", ს: "s", ტ: "t", უ: "u",
+  ფ: "p", ქ: "k", ღ: "gh", ყ: "q", შ: "sh", ჩ: "ch", ც: "ts", ძ: "dz", წ: "ts", ჭ: "ch",
+  ხ: "kh", ჯ: "j", ჰ: "h",
+};
 
 let memIntake = { version: 1, updatedAt: null, keys: [], submissions: [] };
 
@@ -37,11 +44,32 @@ export function generateIntakeKey() {
   return `JMR-${bytes.slice(0, 4)}-${bytes.slice(4, 8)}-${bytes.slice(8, 12)}`;
 }
 
-export function buildIntakePrompt(game, apiKey, folderHint = "") {
+export function slugifyServer(name, existingSlugs = new Set()) {
+  const translit = Array.from(String(name || "server").toLowerCase())
+    .map((ch) => KA_LATIN[ch] || ch)
+    .join("");
+  let base = translit.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36) || "server";
+  let slug = base;
+  let n = 2;
+  while (existingSlugs.has(slug)) {
+    slug = `${base}-${n++}`;
+  }
+  return slug;
+}
+
+export function buildIntakePrompt(game, apiKey, opts = {}) {
   const isMc = game === "minecraft";
   const gameName = isMc ? "Minecraft" : "GTA 5 RP";
   const gameSlug = isMc ? "minecraft" : "gta5rp";
-  const folderLine = folderHint || (isMc ? "[ჩასვი სერვერის ფოლდერის გზა, მაგ: D:\\MinecraftServer]" : "[ჩასვი სერვერის ფოლდერის გზა, მაგ: D:\\MyServer]");
+  const updateMode = ["once", "manual_update", "auto_sync"].includes(opts.updateMode)
+    ? opts.updateMode
+    : "manual_update";
+  const autoPublish = Boolean(opts.autoPublish);
+
+  const folderLine = opts.folderHint || (isMc
+    ? "[ჩასვი სერვერის ფოლდერის გზა, მაგ: D:\\MinecraftServer]"
+    : "[ჩასვი სერვერის ფოლდერის გზა, მაგ: D:\\MyServer]");
+
   const topics = isMc
     ? [
         "- სერვერის სახელი, IP, ვერსია (PC / ტელეფონით შესვლა), Discord ლინკი",
@@ -58,7 +86,29 @@ export function buildIntakePrompt(game, apiKey, folderHint = "") {
         "- სამუშაოები, ეკონომიკა, მთავარი კომანდები და პრაქტიკული „რა ვქნა?“ სიტუაციები",
       ].join("\n   ");
 
-  return `მინდა ჩემი ${gameName} სერვერი დავამატო jamer.live-ზე. არაფერი დააინსტალირო და არ შეცვალო ჩემი ფაილები — მხოლოდ წაიკითხე და გააგზავნე მონაცემები.
+  const publishNote = autoPublish
+    ? "გაგზავნილი განახლებები ავტომატურად განახლდება jamer.live-ზე (საიდუმლოების შემოწმების შემდეგ)."
+    : "გაგზავნილი მონაცემები ჯერ გაივლის jamer.live-ის ადმინის 1-კლიკიან დადასტურებას და შემდეგ გამოჩნდება საიტზე.";
+
+  let step4 = "";
+  let introRule = "არაფერი დააინსტალირო და არ შეცვალო ჩემი ფაილები — მხოლოდ წაიკითხე და გააგზავნე მონაცემები.";
+
+  if (updateMode === "once") {
+    step4 = `4. გაგზავნის შემდეგ მომწერე მოკლე პასუხი: რამდენი კატეგორია, გაიდი და „რა ვქნა?“ სიტუაცია აიტვირთა. (${publishNote})`;
+  } else if (updateMode === "manual_update") {
+    step4 = `4. მომავალი განახლებებისთვის: დაიმახსოვრე ეს API URL და X-Intake-Key. როცა მომავალში გეტყვი „განაახლე jamer.live“, თავიდან გადაამოწმე ჩემი საჯარო სათამაშო ფაილები და გააგზავნე განახლებული JSON იგივე ენდპოინტზე ველებით "mode": "update" და "changelog": "მოკლედ რა შეიცვალა". (${publishNote})
+
+5. გაგზავნის შემდეგ მომწერე მოკლე პასუხი: რამდენი კატეგორია, გაიდი და „რა ვქნა?“ სიტუაცია აიტვირთა.`;
+  } else {
+    introRule = "ჩემი სერვერის არსებული ფაილები არ შეცვალო — მხოლოდ წაიკითხე საჯარო სათამაშო ინფორმაცია.";
+    step4 = `4. ავტომატური განახლებების ჩართვა (ჩემი თანხმობით):
+   - პირველი ატვირთვის შემდეგ შემომთავაზე მარტივი, გამჭვირვალე ლოკალური სინქრონიზაციის სკრიპტი (მაგ: jamer_sync.py + Windows Task Scheduler / cron დღეში 1-ჯერ), რომელიც მხოლოდ საჯარო სათამაშო ფაილების ცვლილებას (SHA-256 ჰეშს) ამოწმებს და ცვლილების შემთხვევაში ავტომატურად აგზავნის POST მოთხოვნას "mode": "update" + "changelog" ველებით იგივე X-Intake-Key-ით.
+   - სკრიპტი მკაცრად გამოტოვებს .env, პაროლებს, ტოკენებს და ბაზის გასაღებებს, და დააყენებს მხოლოდ მას შემდეგ, რაც დაგიდასტურებ. (${publishNote})
+
+5. პირველი გაგზავნის შემდეგ მომწერე: რამდენი კატეგორია, გაიდი და „რა ვქნა?“ სიტუაცია აიტვირთა.`;
+  }
+
+  return `მინდა ჩემი ${gameName} სერვერი დავამატო jamer.live-ზე. ${introRule}
 
 1. ჯერ წაიკითხე საჭირო JSON ფორმატი და წესები აქედან:
    https://www.jamer.live/api/server-intake?schema=1&game=${gameSlug}
@@ -76,7 +126,7 @@ export function buildIntakePrompt(game, apiKey, folderHint = "") {
    Header: X-Intake-Key: ${apiKey}
    Content-Type: application/json
 
-4. გაგზავნის შემდეგ მომწერე მოკლე პასუხი: რამდენი კატეგორია, გაიდი და „რა ვქნა?“ სიტუაცია აიტვირთა.`;
+${step4}`;
 }
 
 export function getIntakeSchema(gameRaw = "gta5rp") {
@@ -85,15 +135,19 @@ export function getIntakeSchema(gameRaw = "gta5rp") {
 
   return {
     ok: true,
-    version: 1,
+    version: 2,
     game,
     submit_endpoint: "https://www.jamer.live/api/server-intake",
     method: "POST",
-    auth_header: "X-Intake-Key: <ONE_TIME_KEY>",
+    auth_header: "X-Intake-Key: <KEY>",
     language: "ka (Georgian — clear, natural Georgian for players)",
+    update_support: {
+      modes: ["initial", "update"],
+      note: 'Send "mode": "update" and a short Georgian "changelog" string using the SAME X-Intake-Key whenever rules, classes, items, cars, or bosses change. The server record updates in place and computes a diff automatically.',
+    },
     security_rules: [
       "NEVER read or include .env, secrets, passwords, API tokens, RCON passwords, database credentials, private keys, or player IPs/logs.",
-      "NEVER modify or install anything in the server owner's folder — read-only inspection only.",
+      "NEVER modify existing game server files — read-only inspection only.",
       "Extract ONLY public gameplay mechanics, rules, commands, factions/classes, items/bosses, economy, and player help info.",
     ],
     limits: {
@@ -103,6 +157,8 @@ export function getIntakeSchema(gameRaw = "gta5rp") {
       max_doc_body_chars: 12000,
     },
     payload_schema: {
+      mode: '"initial" | "update" (optional — auto-detected if this key already uploaded a server)',
+      changelog: "string (optional, recommended on updates — short Georgian summary of what changed)",
       server: {
         name: "string (required) — Server display name",
         game: `"${game}" ("gta5rp" | "minecraft" | "other")`,
@@ -143,84 +199,40 @@ export function getIntakeSchema(gameRaw = "gta5rp") {
         },
       ],
     },
-    example_payload: isMc
-      ? {
-          server: {
-            name: "ExampleCraft",
-            game: "minecraft",
-            ip: "play.examplecraft.ge",
-            version: "Java 1.20.4",
-            tagline: "ქართული Minecraft Survival სერვერი კლასებით, ბოსებით და ეკონომიკით",
-            discordUrl: "https://discord.gg/example",
-          },
-          categories: [
-            {
-              id: "start",
-              icon: "🌐",
-              title: "დაწყება & წესები",
-              desc: "შესვლის ინსტრუქცია, კომანდები და წესები",
-              overviewSpeech: "აქ ნახავ სერვერზე შემოსვლის ინსტრუქციას და მთავარ წესებს.",
-            },
-          ],
-          docs: [
-            {
-              title: "სერვერის წესები და კომანდები",
-              category: "დაწყება & წესები",
-              subcategory: "წესები",
-              summary: "ჩეთები და ბაგების გამოყენება აკრძალულია; მთავარი კომანდებია /spawn, /home, /tpa.",
-              bullets: ["აკრძალულია X-Ray და KillAura", "მიწის დაცვა ხდება ოქროს ნიჩბით"],
-              body: "1. ჩეთების გამოყენება — სამუდამო ბანი.\n2. /spawn — მთავარ მოედანზე დაბრუნება.",
-            },
-          ],
-          advice: [
-            {
-              title: "როგორ დავიწყო თამაში და დავიცვა სახლი?",
-              role: "start",
-              tag: "დაწყება",
-              summary: "შემოსვლისთანავე გამოიყენე /kit start და დაიცავი ტერიტორია ოქროს ნიჩბით.",
-              bullets: ["შედი IP-ით play.examplecraft.ge", "ჩაწერე /kit start", "მონიშნე 2 კუთხე ოქროს ნიჩბით"],
-            },
-          ],
-        }
-      : {
-          server: {
-            name: "Example RP Georgia",
-            game: "gta5rp",
-            ip: "connect rp.example.ge",
-            version: "FiveM / RAGE:MP",
-            tagline: "ქართული GTA 5 Roleplay სერვერი",
-            discordUrl: "https://discord.gg/example",
-          },
-          categories: [
-            {
-              id: "rules",
-              icon: "📜",
-              title: "პროექტის RP წესები",
-              desc: "DM/VDM/PG, მწვანე ზონები და სანქციები",
-              overviewSpeech: "აქ თავმოყრილია სერვერის მთავარი RP წესები და აკრძალვები.",
-            },
-          ],
-          docs: [
-            {
-              title: "ძირითადი RP წესები",
-              category: "პროექტის RP წესები",
-              subcategory: "ძირითადი",
-              summary: "აკრძალულია უმიზეზო მკვლელობა (DM), მანქანით გატანა (VDM) და თამაშიდან გასვლა (Combat Log).",
-              bullets: ["DM — 120 წთ დემორგანი", "Combat Log — Warn / ბანი"],
-              body: "მუხლი 1: Deathmatch (DM) — უმიზეზო სროლა ან მკვლელობა აკრძალულია.",
-            },
-          ],
-          advice: [
-            {
-              title: "პოლიციამ გამაჩერა — რა უფლებები მაქვს?",
-              role: "citizen",
-              tag: "პოლიცია",
-              summary: "პოლიციელმა უნდა წარმოგიდგინოს საბუთი და აგიხსნას გაჩერების მიზეზი.",
-              bullets: ["მოითხოვე მიზეზი და სამსახურებრივი ნომერი", "დაკავებისას გაქვს ადვოკატის უფლება"],
-            },
-          ],
-        },
   };
+}
+
+export function computeSubmissionDiff(prevPayload, nextPayload) {
+  if (!prevPayload) {
+    return `პირველი ატვირთვა: ${(nextPayload.categories || []).length} კატეგორია · ${(nextPayload.docs || []).length} გაიდი · ${(nextPayload.advice || []).length} რჩევა`;
+  }
+  const prevDocs = new Map((prevPayload.docs || []).map((d) => [d.title, JSON.stringify(d)]));
+  const nextDocs = new Map((nextPayload.docs || []).map((d) => [d.title, JSON.stringify(d)]));
+  let docsAdded = 0, docsChanged = 0, docsRemoved = 0;
+  for (const [t, v] of nextDocs) {
+    if (!prevDocs.has(t)) docsAdded++;
+    else if (prevDocs.get(t) !== v) docsChanged++;
+  }
+  for (const t of prevDocs.keys()) if (!nextDocs.has(t)) docsRemoved++;
+
+  const prevAdv = new Map((prevPayload.advice || []).map((a) => [a.title, JSON.stringify(a)]));
+  const nextAdv = new Map((nextPayload.advice || []).map((a) => [a.title, JSON.stringify(a)]));
+  let advAdded = 0, advChanged = 0, advRemoved = 0;
+  for (const [t, v] of nextAdv) {
+    if (!prevAdv.has(t)) advAdded++;
+    else if (prevAdv.get(t) !== v) advChanged++;
+  }
+  for (const t of prevAdv.keys()) if (!nextAdv.has(t)) advRemoved++;
+
+  const parts = [];
+  if (docsAdded) parts.push(`+${docsAdded} ახალი გაიდი`);
+  if (docsChanged) parts.push(`~${docsChanged} განახლებული გაიდი`);
+  if (docsRemoved) parts.push(`-${docsRemoved} წაშლილი გაიდი`);
+  if (advAdded) parts.push(`+${advAdded} ახალი რჩევა`);
+  if (advChanged) parts.push(`~${advChanged} განახლებული რჩევა`);
+  if (advRemoved) parts.push(`-${advRemoved} წაშლილი რჩევა`);
+  if (!parts.length) return "მცირე ტექნიკური/მეტადატის განახლება";
+  return parts.join(", ");
 }
 
 function ghHeaders(cfg) {
@@ -361,6 +373,8 @@ export function validateAndNormalizeSubmission(body) {
 
   const rawGame = cleanStr(srvRaw.game || body.game || "other", 24).toLowerCase();
   const game = ["gta5rp", "minecraft"].includes(rawGame) ? rawGame : "other";
+  const mode = cleanStr(body.mode || "initial", 20).toLowerCase() === "update" ? "update" : "initial";
+  const changelog = cleanStr(body.changelog || "", 400);
 
   const server = {
     name: serverName,
@@ -414,6 +428,8 @@ export function validateAndNormalizeSubmission(body) {
 
   return {
     ok: true,
+    mode,
+    changelog,
     data: { server, categories, docs, advice },
     counts: { categories: categories.length, docs: docs.length, advice: advice.length },
   };
@@ -431,24 +447,30 @@ export function trimStoreLimits(store) {
 export async function notifyDiscordWebhookIfConfigured(sub, cfg = getIntakeConfig()) {
   if (!cfg.webhookUrl) return false;
   try {
+    const isUpd = Number(sub.version || 1) > 1;
     const gameLabel = sub.server.game === "minecraft" ? "⚔️ Minecraft" : sub.server.game === "gta5rp" ? "🚔 GTA 5 RP" : "🎮 სხვა";
+    const statusLine = sub.published
+      ? (sub.pendingUpdate ? "⏳ ახალი განახლება ელოდება დადასტურებას პანელში." : `⚡ გამოქვეყნებულია ლაივში: https://www.jamer.live/server.html?s=${sub.slug}`)
+      : "✅ მონაცემები შენახულია ადმინ პანელში (`/paneloba.html` → **📥 სერვერების მიღება**).";
     const embed = {
-      title: `📥 ახალი სერვერის ინფორმაცია მზადაა — ${sub.server.name}!`,
+      title: isUpd
+        ? `🔄 სერვერის განახლება (v${sub.version}) — ${sub.server.name}!`
+        : `📥 ახალი სერვერის ინფორმაცია მზადაა — ${sub.server.name}!`,
       description: [
         `**თამაში:** ${gameLabel}`,
         sub.server.ip ? `**IP:** \`${sub.server.ip}\`` : "",
-        sub.server.version ? `**ვერსია:** ${sub.server.version}` : "",
-        sub.server.tagline ? `**აღწერა:** ${sub.server.tagline}` : "",
-        `\n📊 **შეგროვდა:** ${sub.counts.categories} კატეგორია · ${sub.counts.docs} გაიდი/წესი · ${sub.counts.advice} „რა ვქნა?“ რჩევა`,
-        `\n✅ მონაცემები შენახულია ადმინ პანელში (\`/paneloba.html\` → **📥 სერვერების მიღება**). შეგიძლია დაამატო საიტზე!`,
+        sub.changelog ? `**სიახლე:** ${sub.changelog}` : "",
+        sub.diffSummary ? `**ცვლილება:** ${sub.diffSummary}` : "",
+        `\n📊 **შემადგენლობა:** ${sub.counts.categories} კატეგორია · ${sub.counts.docs} გაიდი/წესი · ${sub.counts.advice} „რა ვქნა?“ რჩევა`,
+        `\n${statusLine}`,
       ].filter(Boolean).join("\n"),
-      color: 0x2EE6D6,
-      footer: { text: `ჯamerRP Intake API • ID: ${sub.id}` },
+      color: isUpd ? 0x38BDF8 : 0x2EE6D6,
+      footer: { text: `ჯamerRP Intake API • ${sub.slug} • v${sub.version || 1}` },
     };
     const r = await fetch(cfg.webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: "🔔 **ახალი სერვერი მზადაა საიტზე დასამატებლად!**", embeds: [embed] }),
+      body: JSON.stringify({ content: isUpd ? "🔄 **სერვერიდან განახლება მოვიდა!**" : "🔔 **ახალი სერვერი მზადაა საიტზე დასამატებლად!**", embeds: [embed] }),
     });
     return r.ok;
   } catch {

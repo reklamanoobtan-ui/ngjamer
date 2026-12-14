@@ -5379,6 +5379,29 @@
         serversGrid.appendChild(el);
       }
 
+      // Auto-load dynamically published partner servers from /api/server-intake?live_servers=1
+      fetch("/api/server-intake?live_servers=1")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!d || !d.ok || !Array.isArray(d.servers) || !d.servers.length) return;
+          for (const srv of d.servers) {
+            const el = document.createElement("a");
+            el.className = "server-card";
+            el.href = srv.href;
+            if (srv.accent) el.style.setProperty("--server-accent", srv.accent);
+            const icon = srv.game === "minecraft" ? "⚔️" : "🚔";
+            el.innerHTML = `
+              <div class="server-logo-frame" style="display:grid;place-items:center;font-size:44px;">${icon}</div>
+              ${srv.badge ? `<div class="server-badge">${escapeHtml(srv.badge)}</div>` : ""}
+              <h2 class="server-name">${escapeHtml(srv.name)}</h2>
+              <p class="server-tagline">${escapeHtml(srv.tagline || "")}</p>
+              <div class="server-enter-btn">შესვლა სერვერზე →</div>
+            `;
+            serversGrid.appendChild(el);
+          }
+        })
+        .catch(() => {});
+
       if (hubIntroBtn) {
         hubIntroBtn.addEventListener("click", () => {
           if (introPlaying) {

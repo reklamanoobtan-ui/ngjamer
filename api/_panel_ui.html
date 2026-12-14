@@ -957,6 +957,23 @@
                 </select>
               </div>
             </div>
+            <div class="row-2">
+              <div class="field">
+                <label>განახლების რეჟიმი (შაბლონში)</label>
+                <select id="intakeUpdateModeSelect">
+                  <option value="manual_update">🔄 ხელით განახლება (1 წინადადებით AI-სთვის)</option>
+                  <option value="auto_sync">⚡ ავტომატური სინქრონიზაცია (ფონური სკრიპტი)</option>
+                  <option value="once">1️⃣ ერთჯერადი ატვირთვა (მხოლოდ დამატება)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>საიტზე გამოქვეყნების რეჟიმი</label>
+                <select id="intakePublishModeSelect">
+                  <option value="approval">🛡️ ჯერ ადმინის 1-კლიკიანი დადასტურება</option>
+                  <option value="auto">⚡ ავტომატური გამოქვეყნება &amp; განახლება</option>
+                </select>
+              </div>
+            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="intakeCreateKeyBtn" class="btn btn-primary" type="button">✨ გასაღების &amp; შაბლონის შექმნა</button>
               <button id="intakeRefreshBtn" class="btn btn-sm" type="button">🔄 განახლება</button>
@@ -1962,12 +1979,15 @@
               const stTag = k.status === "active"
                 ? `<span class="pill pill-green" style="padding:2px 7px;">აქტიური (${k.uses}/${k.maxUses})</span>`
                 : `<span class="pill pill-red" style="padding:2px 7px;">გაუქმებული</span>`;
+              const modeLabels = { once: "1️⃣ ერთჯერადი", manual_update: "🔄 განახლებადი", auto_sync: "⚡ ავტო-სინქი" };
+              const mLbl = modeLabels[k.updateMode] || "🔄 განახლებადი";
+              const apLbl = k.autoPublish ? "⚡ ავტო-ლაივი" : "🛡️ დადასტურებით";
               row.innerHTML = `
                 <div style="min-width:0;flex:1;">
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     ${gm} <b>${escapeHtml(k.label || k.prefix)}</b> <code class="mono" style="color:var(--muted);">${escapeHtml(k.prefix)}</code>
                   </div>
-                  <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${k.lastServerName ? "ბოლო: " + escapeHtml(k.lastServerName) + " · " : ""}${k.createdAt ? new Date(k.createdAt).toLocaleString("ka-GE") : ""}</div>
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${mLbl} · ${apLbl}${k.lastServerName ? " · ბოლო: " + escapeHtml(k.lastServerName) : ""}</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   ${stTag}
@@ -1995,33 +2015,57 @@
               const row = document.createElement("div");
               row.className = "an-q-row";
               const gm = sub.server?.game === "minecraft" ? '<span class="an-srv-tag an-srv-sh">Minecraft</span>' : '<span class="an-srv-tag an-srv-ng">GTA 5 RP</span>';
-              const st = sub.status === "added"
-                ? '<span class="pill pill-green" style="padding:2px 8px;">✅ დამატებულია</span>'
-                : '<span class="pill pill-gold" style="padding:2px 8px;">🆕 მზადაა</span>';
+              const hasUpd = Boolean(sub.pendingUpdate);
+              const isPub = Boolean(sub.published);
+              const st = hasUpd
+                ? `<span class="pill pill-gold" style="padding:2px 8px;">🔄 განახლება v${sub.version || 2}</span>`
+                : isPub
+                  ? `<span class="pill pill-green" style="padding:2px 8px;">🚀 ლაივშია v${sub.publishedVersion || sub.version || 1}</span>`
+                  : `<span class="pill pill-cyan" style="padding:2px 8px;">🆕 მზადაა v${sub.version || 1}</span>`;
+              const liveUrl = isPub ? `/server.html?s=${encodeURIComponent(sub.slug || sub.id)}` : "";
               row.innerHTML = `
                 <div style="min-width:0;flex:1;">
                   <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
                     ${gm} <b>${escapeHtml(sub.server?.name || sub.label || sub.id)}</b> ${st}
+                    ${sub.autoPublish ? '<span class="pill pill-green" style="padding:2px 7px;font-size:11px;">⚡ ავტო-განახლება ON</span>' : '<span class="pill" style="padding:2px 7px;font-size:11px;">🛡️ მოდერაციით</span>'}
                   </div>
                   <div style="font-size:12px;color:var(--muted);margin-top:3px;">
                     ${sub.server?.ip ? "IP: " + escapeHtml(sub.server.ip) + " · " : ""}
                     ${sub.counts?.categories || 0} კატეგორია · ${sub.counts?.docs || 0} გაიდი/წესი · ${sub.counts?.advice || 0} რჩევა
-                    · ${sub.createdAt ? new Date(sub.createdAt).toLocaleString("ka-GE") : ""}
+                    ${sub.diffSummary ? " · " + escapeHtml(sub.diffSummary) : ""}
                   </div>
+                  ${sub.changelog ? `<div style="font-size:11.5px;color:#fde68a;margin-top:2px;">📝 სიახლე: ${escapeHtml(sub.changelog)}</div>` : ""}
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${liveUrl ? `<a href="${liveUrl}" target="_blank" class="btn btn-sm">🌐 გახსნა</a>` : ""}
+                  ${hasUpd || !isPub ? `<button type="button" class="btn btn-sm btn-primary" data-pub>${hasUpd ? "✅ განახლების დადასტურება" : "🚀 გამოქვეყნება საიტზე"}</button>` : `<button type="button" class="btn btn-sm" data-unpub>🙈 დამალვა</button>`}
+                  <button type="button" class="btn btn-sm btn-gold" data-auto>${sub.autoPublish ? "⚡ ავტო: ON" : "⚡ ავტო: OFF"}</button>
                   <button type="button" class="btn btn-sm" data-view>👁️ JSON</button>
-                  <button type="button" class="btn btn-sm btn-primary" data-toggle>${sub.status === "added" ? "↩️ მზადაა" : "✅ დამატებულია"}</button>
                   <button type="button" class="btn btn-sm btn-danger" data-del>🗑️</button>
                 </div>`;
               row.querySelector("[data-view]").addEventListener("click", () => {
-                $("intakeJsonPreviewTitle").textContent = `📥 ${sub.server?.name || sub.id} (${sub.id})`;
+                $("intakeJsonPreviewTitle").textContent = `📥 ${sub.server?.name || sub.id} (${sub.slug || sub.id})`;
                 $("intakeJsonPreviewText").value = JSON.stringify(sub, null, 2);
                 $("intakeJsonPreviewWrap").classList.remove("hidden");
               });
-              row.querySelector("[data-toggle]").addEventListener("click", async () => {
-                const nextOp = sub.status === "added" ? "ready" : "added";
-                const res = await api("intake_update_submission", { method: "POST", body: { id: sub.id, op: nextOp } });
+              const pubBtn = row.querySelector("[data-pub]");
+              if (pubBtn) {
+                pubBtn.addEventListener("click", async () => {
+                  const res = await api("intake_update_submission", { method: "POST", body: { id: sub.id, op: "publish" } });
+                  toast(res.data?.message || res.data?.error || "ok", !res.data?.ok);
+                  loadIntake();
+                });
+              }
+              const unpubBtn = row.querySelector("[data-unpub]");
+              if (unpubBtn) {
+                unpubBtn.addEventListener("click", async () => {
+                  const res = await api("intake_update_submission", { method: "POST", body: { id: sub.id, op: "unpublish" } });
+                  toast(res.data?.message || res.data?.error || "ok", !res.data?.ok);
+                  loadIntake();
+                });
+              }
+              row.querySelector("[data-auto]").addEventListener("click", async () => {
+                const res = await api("intake_update_submission", { method: "POST", body: { id: sub.id, op: "toggle_auto" } });
                 toast(res.data?.message || res.data?.error || "ok", !res.data?.ok);
                 loadIntake();
               });
@@ -2041,7 +2085,9 @@
         $("intakeCreateKeyBtn").addEventListener("click", async () => {
           const label = $("intakeLabelInput").value.trim();
           const game = $("intakeGameSelect").value;
-          const { data } = await api("intake_create_key", { method: "POST", body: { label, game, maxUses: 3 } });
+          const updateMode = ($("intakeUpdateModeSelect") && $("intakeUpdateModeSelect").value) || "manual_update";
+          const autoPublish = ($("intakePublishModeSelect") && $("intakePublishModeSelect").value) === "auto";
+          const { data } = await api("intake_create_key", { method: "POST", body: { label, game, updateMode, autoPublish } });
           if (!data || !data.ok) return toast((data && data.error) || "შეცდომა", true);
           $("intakeNewKeyVal").textContent = data.apiKey;
           $("intakeGeneratedPrompt").value = data.prompt;

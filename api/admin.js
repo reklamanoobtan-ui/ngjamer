@@ -829,6 +829,8 @@ export default async function handler(req, res) {
         prefix: k.prefix,
         label: k.label || "",
         game: k.game || "gta5rp",
+        updateMode: k.updateMode || "manual_update",
+        autoPublish: Boolean(k.autoPublish),
         status: k.status || "active",
         uses: Number(k.uses || 0),
         maxUses: Number(k.maxUses || 3),
@@ -847,8 +849,12 @@ export default async function handler(req, res) {
     if (action === "intake_create_key") {
       if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "მხოლოდ ადმინს შეუძლია გასაღების შექმნა" });
       const game = String(body.game || "gta5rp").toLowerCase() === "minecraft" ? "minecraft" : "gta5rp";
+      const updateMode = ["once", "manual_update", "auto_sync"].includes(String(body.updateMode || ""))
+        ? String(body.updateMode)
+        : "manual_update";
+      const autoPublish = Boolean(body.autoPublish);
       const label = String(body.label || "").trim().slice(0, 80) || (game === "minecraft" ? "Minecraft სერვერი" : "GTA 5 RP სერვერი");
-      const maxUses = Math.min(20, Math.max(1, Number(body.maxUses || 3) || 3));
+      const maxUses = updateMode === "once" ? 3 : 500;
       const rawKey = generateIntakeKey();
       const keyRec = {
         id: `key_${Date.now().toString(36)}`,
@@ -856,6 +862,8 @@ export default async function handler(req, res) {
         keyHash: hashIntakeKey(rawKey),
         label,
         game,
+        updateMode,
+        autoPublish,
         status: "active",
         uses: 0,
         maxUses,
@@ -875,12 +883,14 @@ export default async function handler(req, res) {
         ok: true,
         backend: out.backend,
         apiKey: rawKey,
-        prompt: buildIntakePrompt(game, rawKey),
+        prompt: buildIntakePrompt(game, rawKey, { updateMode, autoPublish }),
         item: {
           id: keyRec.id,
           prefix: keyRec.prefix,
           label: keyRec.label,
           game: keyRec.game,
+          updateMode: keyRec.updateMode,
+          autoPublish: keyRec.autoPublish,
           status: keyRec.status,
           uses: 0,
           maxUses,
@@ -917,20 +927,51 @@ export default async function handler(req, res) {
           const list = store.submissions || [];
           const idx = list.findIndex((s) => s.id === id);
           if (idx === -1) return { abort: true, status: 404, error: "ჩანაწერი ვერ მოიძებნა" };
+          const sub = list[idx];
+          const nowIso = new Date().toISOString();
           if (op === "delete") {
             list.splice(idx, 1);
+          } else if (op === "publish") {
+            const src = sub.pendingUpdate || sub;
+            sub.published = true;
+            sub.status = "published";
+            sub.publishedAt = nowIso;
+            sub.publishedVersion = Number(src.version || sub.version || 1);
+            sub.publishedData = {
+              server: src.server || sub.server,
+              categories: src.categories || sub.categories || [],
+              docs: src.docs || sub.docs || [],
+              advice: src.advice || sub.advice || [],
+              counts: src.counts || sub.counts || { categories: 0, docs: 0, advice: 0 },
+            };
+            sub.pendingUpdate = null;
+          } else if (op === "unpublish") {
+            sub.published = false;
+            sub.status = "ready";
+          } else if (op === "toggle_auto") {
+            sub.autoPublish = !Boolean(sub.autoPublish);
+          } else if (op === "discard_update") {
+            sub.pendingUpdate = null;
+            sub.status = sub.published ? "published" : "ready";
           } else if (op === "added" || op === "ready") {
-            list[idx].status = op;
+            sub.status = op;
           } else {
             return { abort: true, status: 400, error: "არასწორი ოპერაცია" };
           }
           store.submissions = list;
-          return {};
+          return { sub };
         },
         `intake: ${op} submission ${id}`
       );
       if (out.abort) return res.status(out.status || 400).json({ ok: false, error: out.error });
-      return res.status(200).json({ ok: true, message: op === "delete" ? "🗑️ წაიშალა" : "✅ სტატუსი განახლდა" });
+      const msgs = {
+        delete: "🗑️ წაიშალა",
+        publish: "🚀 სერვერი გამოქვეყნდა ლაივში!",
+        unpublish: "🙈 სერვერი დაიმალა საიტიდან",
+        toggle_auto: "⚡ ავტო-განახლების რეჟიმი შეიცვალა",
+        discard_update: "↩️ მომლოდინე განახლება გაუქმდა",
+      };
+      return res.status(200).json({ ok: true, message: msgs[op] || "✅ განახლდა" });
     }
 
     if (action === "status") {
