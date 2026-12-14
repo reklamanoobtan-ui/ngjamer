@@ -265,6 +265,201 @@
       cursor: pointer;
       user-select: none;
     }
+
+    /* Analytics Dashboard */
+    .an-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .an-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .an-controls select {
+      width: auto;
+      min-width: 155px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    .an-kpi-card {
+      cursor: pointer;
+      transition: border-color .16s ease, transform .14s ease, background .16s ease;
+    }
+    .an-kpi-card:hover {
+      border-color: rgba(45, 212, 191, 0.45);
+      transform: translateY(-1px);
+    }
+    .an-kpi-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(45,212,191,0.12), rgba(16,24,36,0.95));
+    }
+    .an-kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .an-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 900px) {
+      .an-grid-2 { grid-template-columns: 1fr; }
+    }
+    .an-split-bar {
+      display: flex;
+      height: 18px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #0a1019;
+      border: 1px solid var(--border);
+      margin: 10px 0 12px;
+    }
+    .an-split-bot {
+      background: linear-gradient(90deg, #06b6d4, #2dd4bf);
+      transition: width .35s ease;
+    }
+    .an-split-folder {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      transition: width .35s ease;
+    }
+    .an-split-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .an-insight {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(45, 212, 191, 0.08);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      font-size: 12.5px;
+      color: #d1fae5;
+      line-height: 1.45;
+    }
+    .an-rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .an-rank-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .an-rank-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .an-rank-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .an-rank-val {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      font-size: 12.5px;
+    }
+    .an-rank-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #0a1019;
+      overflow: hidden;
+    }
+    .an-rank-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2dd4bf, #38bdf8);
+    }
+    .an-rank-fill.shinauri {
+      background: linear-gradient(90deg, #34d399, #10b981);
+    }
+    .an-rank-fill.gold {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    }
+    .an-chart {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      gap: 6px;
+      align-items: end;
+      height: 148px;
+      padding: 12px 6px 4px;
+      background: #090f17;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .an-chart-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 5px;
+    }
+    .an-chart-num {
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1;
+    }
+    .an-chart-bar {
+      width: 100%;
+      max-width: 28px;
+      min-height: 4px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, #2dd4bf, #0284c7);
+      transition: height .25s ease;
+    }
+    .an-chart-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .an-q-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #0a1019;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .an-srv-tag {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .an-srv-ng { background: rgba(45,212,191,0.16); color: #5eead4; }
+    .an-srv-sh { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+    .an-srv-hub { background: rgba(245,158,11,0.18); color: #fde68a; }
+    .an-empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 12px 0;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -306,6 +501,7 @@
 
       <nav class="tabs" id="adminTabs">
         <button class="tab-btn active" data-tab="overview">📊 სტატუსი &amp; AI ტესტი</button>
+        <button class="tab-btn" data-tab="analytics" id="analyticsTabBtn">📈 სტატისტიკა</button>
         <button class="tab-btn" data-tab="taught">🎓 პასუხების სწავლება</button>
         <button class="tab-btn" data-tab="advice">🧭 „რა ვქნა?“ სიტუაციები</button>
         <button class="tab-btn" data-tab="docs">📜 წესების რედაქტორი</button>
@@ -340,6 +536,98 @@
             <button id="promoteTestAiBtn" class="btn btn-gold hidden" type="button">🎓 ამ პასუხის სწავლება ბოტისთვის</button>
           </div>
           <div id="testAiOutput" class="card hidden" style="margin-top:14px; background:#090f17;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 1B: SITE USAGE ANALYTICS -->
+      <section id="tab-analytics" class="panel">
+        <div class="an-toolbar">
+          <div class="an-controls">
+            <select id="anPeriodSelect" aria-label="პერიოდი">
+              <option value="day">📅 დღეს (დღის)</option>
+              <option value="week">📆 ბოლო 7 დღე (კვირა)</option>
+              <option value="month" selected>🗓️ ბოლო 30 დღე (თვე)</option>
+              <option value="year">📈 ბოლო 365 დღე (წელი)</option>
+              <option value="all">♾️ მთლიანი პერიოდი</option>
+            </select>
+            <select id="anServerSelect" aria-label="სერვერი">
+              <option value="all">🌐 ყველა სერვერი</option>
+              <option value="ng">🚔 NG Georgia</option>
+              <option value="shinauri">⚔️ Shinauri</option>
+            </select>
+            <button id="anRefreshBtn" class="btn btn-sm" type="button">🔄 განახლება</button>
+          </div>
+          <div class="an-controls">
+            <span id="anBackendBadge" class="pill pill-cyan">⏳ იტვირთება...</span>
+            <span id="anUpdatedText" style="font-size:12px; color:var(--muted);"></span>
+            <button id="anResetBtn" class="btn btn-sm btn-danger" type="button" data-admin-only>🧹 განულება</button>
+          </div>
+        </div>
+
+        <div class="grid-cards" id="anKpiCards"></div>
+
+        <div class="an-grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <h2>🤖 პირდაპირი კითხვა ბოტს vs 🗂️ განყოფილებები (უჯრები)</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+              რა გზას ირჩევენ მოთამაშეები უფრო ხშირად — ბოტისთვის პირდაპირ კითხვის დასმას თუ ჩვენს შედგენილ კატეგორიებში შესვლას.
+            </p>
+            <div class="an-split-bar">
+              <div id="anSplitBotBar" class="an-split-bot" style="width:50%;"></div>
+              <div id="anSplitFolderBar" class="an-split-folder" style="width:50%;"></div>
+            </div>
+            <div class="an-split-legend">
+              <div id="anSplitBotLbl">🤖 ბოტის კითხვები: <b>0</b> (0%)</div>
+              <div id="anSplitFolderLbl">🗂️ უჯრები &amp; გაიდები: <b>0</b> (0%)</div>
+            </div>
+            <div id="anModeInsight" class="an-insight">მონაცემები ჯერ გროვდება...</div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <h2>🌐 სერვერების განაწილება (არჩეულ პერიოდში)</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+              რომელ სერვერზე შედიან მოთამაშეები ყველაზე ხშირად — ჰაბი, NG Georgia თუ Shinauri.
+            </p>
+            <div id="anServerBreakdown" class="an-rank-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h2 style="margin:0;">📊 ბოლო 14 დღის შემოსვლების დინამიკა</h2>
+            <span style="font-size:12px; color:var(--muted);">დროის ზონა: თბილისი (UTC+4) · მაუსი მიიტანე სვეტზე დეტალებისთვის</span>
+          </div>
+          <div id="anDailyChart" class="an-chart"></div>
+        </div>
+
+        <div class="an-grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <h2>🚔 NG Georgia — პოპულარული უჯრები &amp; ორგანიზაციები</h2>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">მთავარი ოთხკუთხედი კატეგორიები</div>
+            <div id="anNgTiles" class="an-rank-list"></div>
+            <div style="font-size:12px; color:var(--muted); margin:16px 0 10px; padding-top:12px; border-top:1px solid var(--border);">ქვე-ორგანიზაციები (კრაიმი, ძალოვნები, მთავრობა)</div>
+            <div id="anNgOrgs" class="an-rank-list"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <h2>⚔️ Shinauri — პოპულარული უჯრები</h2>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">მთავარი კატეგორიები (კლასები, რუნები, ბოსები, წესები)</div>
+            <div id="anShinauriTiles" class="an-rank-list"></div>
+          </div>
+        </div>
+
+        <div class="an-grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <h2>❓ ყველაზე ხშირად დასმული კითხვები ბოტთან</h2>
+            <p style="font-size:12px; color:var(--muted); margin-top:0;">დააჭირე „🎓 ასწავლე“, რომ ხშირ კითხვაზე ზუსტი პასუხი დაამატო ბაზაში.</p>
+            <div id="anTopQuestions" class="an-rank-list"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <h2>📖 ყველაზე ხშირად გახსნილი გაიდები / სიტუაციები</h2>
+            <p style="font-size:12px; color:var(--muted); margin-top:0;">რომელ კონკრეტულ „რა ვქნა?“ რჩევას, კანონს ან ვიკის კითხულობენ ყველაზე მეტად.</p>
+            <div id="anTopItems" class="an-rank-list"></div>
+          </div>
         </div>
       </section>
 
@@ -772,6 +1060,7 @@
         const t = btn.dataset.tab;
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
         document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${t}`));
+        if (t === "analytics") loadAnalytics();
       });
 
       async function loadAllData() {
@@ -781,7 +1070,7 @@
         const results = await Promise.all(tasks);
         const [stRes, advRes, tRes, dRes] = results;
         if (stRes.status === 401 || stRes.status === 403) { location.reload(); return; }
-        if (stRes.data.ok) { state.status = stRes.data; if (stRes.data.currentUser && stRes.data.currentUser.role) { state.role = stRes.data.currentUser.role; applyRoleUi(); $("hdrUser").textContent = `?? ${stRes.data.currentUser.username} (${state.role})`; } renderStatus(stRes.data); }
+        if (stRes.data.ok) { state.status = stRes.data; if (stRes.data.currentUser && stRes.data.currentUser.role) { state.role = stRes.data.currentUser.role; applyRoleUi(); $("hdrUser").textContent = `👤 ${stRes.data.currentUser.username} (${state.role})`; } renderStatus(stRes.data); }
         if (advRes.data.ok) { state.advice = advRes.data.items || []; renderAdviceList(); populateCtxSelects(); }
         if (tRes.data.ok) { state.taught = tRes.data.items || []; state.cache = tRes.data.cache || []; state.pendingTaught = tRes.data.pending || []; renderTaughtList(); renderCacheList(); }
         if (dRes.data.ok) { state.docs = dRes.data.items || []; state.folders = dRes.data.folders || []; renderDocList(); populateFolderSelect(); }
@@ -794,6 +1083,7 @@
           state.pendingAdvice = [];
           renderPendingLists();
         }
+        loadAnalytics();
       }
 
       function renderStatus(st) {
@@ -1331,6 +1621,249 @@
       if (refreshUsersBtn) refreshUsersBtn.addEventListener("click", loadAllData);
       const refreshPendingBtn = $("refreshPendingBtn");
       if (refreshPendingBtn) refreshPendingBtn.addEventListener("click", loadAllData);
+
+      // ========== ANALYTICS DASHBOARD ==========
+      const NG_TILE_LABELS = {
+        advice: "🧭 რა ვქნა?",
+        crime_group: "🏴 კრაიმი & ოჯახები",
+        forces_group: "🚓 ძალოვნები",
+        civil_group: "🏛️ მთავრობა / სსდ / მედია",
+        laws_group: "⚖️ კონსტიტუცია & კოდექსები",
+        rules_group: "📜 პროექტის RP წესები",
+        library: "📚 სრული ბიბლიოთეკა (96)",
+      };
+      const NG_ORG_LABELS = {
+        crime: "🏴 ბანდები",
+        bikers: "🏍️ ბაიკერები",
+        family: "🏠 ოჯახები",
+        police: "🚓 პოლიცია",
+        ssg: "🕵️ სუს (SSG)",
+        sis: "🔍 სსს (SIS)",
+        guard: "🛡️ გვარდია",
+        sps: "⛓️ სპს (ციხე)",
+        gov: "🏛️ მთავრობა",
+        ems: "🚑 სსდ (EMS)",
+        news: "📺 NG News",
+      };
+      const SHINAURI_TILE_LABELS = {
+        advice: "🧭 რა ვქნა?",
+        melee: "⚔️ ახლო კლასები",
+        support: "🏹 შორი & Support",
+        guides: "⚒️ სამჭედლო & მობილური",
+        bosses: "👹 ბოსები & დანჯენები",
+        rules: "📜 სერვერი & წესები",
+        library: "📚 ყველა გაიდი (15)",
+      };
+      const BACKEND_LABELS = {
+        local: ["pill pill-green", "💾 ლოკალური საცავი"],
+        "github-branch": ["pill pill-cyan", "☁️ Cloud (analytics-data)"],
+        kv: ["pill pill-green", "⚡ Vercel KV"],
+        memory: ["pill pill-gold", "⚠️ დროებითი მეხსიერება"],
+      };
+
+      function fmtNum(n) {
+        return Number(n || 0).toLocaleString("ka-GE");
+      }
+
+      function renderRankBars(containerId, list, labelMap, barClass = "") {
+        const el = $(containerId);
+        if (!el) return;
+        if (!list || !list.length) {
+          el.innerHTML = '<div class="an-empty">ამ პერიოდში მონაცემები ჯერ არ არის</div>';
+          return;
+        }
+        const total = list.reduce((s, x) => s + Number(x.count || 0), 0) || 1;
+        const max = Math.max(...list.map((x) => Number(x.count || 0)), 1);
+        el.innerHTML = list.map((item) => {
+          const title = (labelMap && labelMap[item.key]) || item.key;
+          const pct = Math.round((Number(item.count || 0) / total) * 100);
+          const barW = Math.max(4, Math.round((Number(item.count || 0) / max) * 100));
+          return `
+            <div class="an-rank-row">
+              <div class="an-rank-top">
+                <span class="an-rank-name" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
+                <span class="an-rank-val">${fmtNum(item.count)} <span style="color:var(--muted);font-weight:400;">(${pct}%)</span></span>
+              </div>
+              <div class="an-rank-track"><div class="an-rank-fill ${barClass}" style="width:${barW}%"></div></div>
+            </div>`;
+        }).join("");
+      }
+
+      function srvBadgeHtml(srv) {
+        if (srv === "shinauri") return '<span class="an-srv-tag an-srv-sh">Shinauri</span>';
+        if (srv === "hub") return '<span class="an-srv-tag an-srv-hub">ჰაბი</span>';
+        return '<span class="an-srv-tag an-srv-ng">NG</span>';
+      }
+
+      function renderAnalytics(d) {
+        const badge = $("anBackendBadge");
+        if (badge) {
+          const [cls, txt] = BACKEND_LABELS[d.backend] || ["pill", d.backend || "?"];
+          badge.className = cls;
+          badge.textContent = txt;
+        }
+        const upd = $("anUpdatedText");
+        if (upd) {
+          upd.textContent = d.updatedAt
+            ? `ბოლო განახლება: ${new Date(d.updatedAt).toLocaleString("ka-GE")}`
+            : `დღევანდელი თარიღი: ${d.today || ""}`;
+        }
+
+        // 1. Period KPI cards (day / week / month / year)
+        const s = d.summary || {};
+        const cards = [
+          { key: "day", label: "📅 დღეს (დღის)", val: s.day?.visits || 0, uniq: s.day?.uniqueVisitors || 0 },
+          { key: "week", label: "📆 ბოლო 7 დღე (კვირა)", val: s.week?.visits || 0, uniq: s.week?.uniqueVisitors || 0 },
+          { key: "month", label: "🗓️ ბოლო 30 დღე (თვე)", val: s.month?.visits || 0, uniq: s.month?.uniqueVisitors || 0 },
+          { key: "year", label: "📈 ბოლო 365 დღე (წელი)", val: s.year?.visits || 0, uniq: s.year?.uniqueVisitors || 0 },
+        ];
+        const kpiBox = $("anKpiCards");
+        if (kpiBox) {
+          kpiBox.innerHTML = cards.map((c) => `
+            <div class="stat-card an-kpi-card ${d.period === c.key ? "active" : ""}" data-period="${c.key}">
+              <div class="stat-label">${c.label}</div>
+              <div class="stat-value">${fmtNum(c.val)}</div>
+              <div class="an-kpi-sub">👤 უნიკალური: <b>${fmtNum(c.uniq)}</b></div>
+            </div>`).join("");
+          kpiBox.querySelectorAll(".an-kpi-card").forEach((el) => {
+            el.addEventListener("click", () => {
+              const p = el.dataset.period;
+              if ($("anPeriodSelect")) $("anPeriodSelect").value = p;
+              loadAnalytics();
+            });
+          });
+        }
+
+        // 2. Direct Bot Questions vs Browsing Folders
+        const botCnt = Number(d.modes?.ask_bot || 0);
+        const foldCnt = Number(d.modes?.browse_folders || 0);
+        const modeTot = botCnt + foldCnt;
+        const botPct = modeTot ? Math.round((botCnt / modeTot) * 100) : 0;
+        const foldPct = modeTot ? 100 - botPct : 0;
+        if ($("anSplitBotBar")) $("anSplitBotBar").style.width = modeTot ? `${botPct}%` : "50%";
+        if ($("anSplitFolderBar")) $("anSplitFolderBar").style.width = modeTot ? `${foldPct}%` : "50%";
+        if ($("anSplitBotLbl")) $("anSplitBotLbl").innerHTML = `🤖 ბოტის კითხვები: <b>${fmtNum(botCnt)}</b> (${botPct}%)`;
+        if ($("anSplitFolderLbl")) $("anSplitFolderLbl").innerHTML = `🗂️ უჯრები &amp; გაიდები: <b>${fmtNum(foldCnt)}</b> (${foldPct}%)`;
+        const insightEl = $("anModeInsight");
+        if (insightEl) {
+          if (!modeTot) {
+            insightEl.textContent = "ამ პერიოდში ქმედებები ჯერ არ დაფიქსირებულა — როგორც კი მოთამაშეები დასვამენ კითხვებს ან გახსნიან განყოფილებებს, აქ გამოჩნდება შედარება.";
+          } else if (botPct >= 60) {
+            insightEl.innerHTML = `💡 <b>დასკვნა:</b> მოთამაშეების <b>${botPct}%</b> პირდაპირ ბოტს უსვამს კითხვას — ყველაზე დიდი შედეგი ექნება ხშირი კითხვების „პასუხების სწავლებაში“ დამატებას.`;
+          } else if (foldPct >= 60) {
+            insightEl.innerHTML = `💡 <b>დასკვნა:</b> მოთამაშეების <b>${foldPct}%</b> იყენებს ჩვენს შედგენილ განყოფილებებს (ოთხკუთხედ უჯრებს) — ღირს ყველაზე პოპულარული უჯრების კიდევ უფრო გამდიდრება.`;
+          } else {
+            insightEl.innerHTML = `💡 <b>დასკვნა:</b> ბალანსირებულია — მოთამაშეები თითქმის თანაბრად იყენებენ როგორც ბოტის ძებნას (${botPct}%), ისე განყოფილებებს (${foldPct}%).`;
+          }
+        }
+
+        // 3. Server breakdown
+        const srv = d.servers || {};
+        const srvList = [
+          { key: "🚔 NG Georgia (GTA 5 RP)", count: Number(srv.ng || 0) },
+          { key: "⚔️ Shinauri (Minecraft)", count: Number(srv.shinauri || 0) },
+          { key: "🌐 მთავარი ჰაბი", count: Number(srv.hub || 0) },
+        ].filter((x) => x.count > 0);
+        renderRankBars("anServerBreakdown", srvList, null, "gold");
+
+        // 4. 14-day daily chart
+        const series = d.dailySeries || [];
+        const maxDay = Math.max(...series.map((x) => Number(x.visits || 0)), 1);
+        const chartEl = $("anDailyChart");
+        if (chartEl) {
+          chartEl.innerHTML = series.map((pt) => {
+            const h = pt.visits > 0 ? Math.max(10, Math.round((pt.visits / maxDay) * 92)) : 4;
+            const shortDate = (pt.date || "").slice(5);
+            const tip = `${pt.date} · შემოსვლა: ${pt.visits} | უნიკალური: ${pt.uniqueVisitors} | ბოტი: ${pt.askBot} | უჯრები: ${pt.browseFolders}`;
+            return `
+              <div class="an-chart-col" title="${escapeHtml(tip)}">
+                <div class="an-chart-num">${pt.visits || ""}</div>
+                <div class="an-chart-bar" style="height:${h}px; ${pt.visits ? "" : "opacity:0.22;"}"></div>
+                <div class="an-chart-lbl">${escapeHtml(shortDate)}</div>
+              </div>`;
+          }).join("");
+        }
+
+        // 5. NG & Shinauri tiles + NG sub-orgs
+        renderRankBars("anNgTiles", d.ngTiles || [], NG_TILE_LABELS, "");
+        renderRankBars("anNgOrgs", d.ngOrgs || [], NG_ORG_LABELS, "gold");
+        renderRankBars("anShinauriTiles", d.shinauriTiles || [], SHINAURI_TILE_LABELS, "shinauri");
+
+        // 6. Top questions (with 1-click teach button)
+        const qBox = $("anTopQuestions");
+        if (qBox) {
+          const qs = d.topQuestions || [];
+          if (!qs.length) {
+            qBox.innerHTML = '<div class="an-empty">ამ პერიოდში დასმული კითხვები ჯერ არ არის</div>';
+          } else {
+            qBox.innerHTML = "";
+            for (const q of qs) {
+              const row = document.createElement("div");
+              row.className = "an-q-row";
+              row.innerHTML = `
+                <div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">
+                  ${srvBadgeHtml(q.server)}
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(q.key)}">${escapeHtml(q.key)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <span class="pill" style="padding:2px 8px;">${fmtNum(q.count)}×</span>
+                  ${q.server === "ng" ? '<button type="button" class="btn btn-sm btn-gold" data-teach>🎓 ასწავლე</button>' : ""}
+                </div>`;
+              const tBtn = row.querySelector("[data-teach]");
+              if (tBtn) {
+                tBtn.addEventListener("click", () => {
+                  fillTaughtForm({ id: "", ctxId: "global", question: q.key });
+                  const taughtTab = document.querySelector('.tab-btn[data-tab="taught"]');
+                  if (taughtTab) taughtTab.click();
+                  toast("🎓 კითხვა გადატანილია სწავლების ფორმაში");
+                });
+              }
+              qBox.appendChild(row);
+            }
+          }
+        }
+
+        // 7. Top opened guides / playbooks
+        const iBox = $("anTopItems");
+        if (iBox) {
+          const items = d.topItems || [];
+          if (!items.length) {
+            iBox.innerHTML = '<div class="an-empty">ამ პერიოდში გახსნილი გაიდები ჯერ არ არის</div>';
+          } else {
+            iBox.innerHTML = items.map((it) => `
+              <div class="an-q-row">
+                <div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">
+                  ${srvBadgeHtml(it.server)}
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(it.key)}">${escapeHtml(it.key)}</span>
+                </div>
+                <span class="pill" style="padding:2px 8px;flex-shrink:0;">${fmtNum(it.count)}×</span>
+              </div>`).join("");
+          }
+        }
+      }
+
+      async function loadAnalytics() {
+        const period = ($("anPeriodSelect") && $("anPeriodSelect").value) || "month";
+        const server = ($("anServerSelect") && $("anServerSelect").value) || "all";
+        const { data } = await api("analytics", { qs: `period=${encodeURIComponent(period)}&server=${encodeURIComponent(server)}` });
+        if (!data || !data.ok) {
+          toast((data && data.error) || "სტატისტიკის ჩატვირთვა ვერ მოხერხდა", true);
+          return;
+        }
+        renderAnalytics(data);
+      }
+
+      if ($("anPeriodSelect")) $("anPeriodSelect").addEventListener("change", loadAnalytics);
+      if ($("anServerSelect")) $("anServerSelect").addEventListener("change", loadAnalytics);
+      if ($("anRefreshBtn")) $("anRefreshBtn").addEventListener("click", loadAnalytics);
+      if ($("anResetBtn")) {
+        $("anResetBtn").addEventListener("click", async () => {
+          if (!confirm("ნამდვილად გინდა მთელი სტატისტიკის განულება?")) return;
+          const { data } = await api("reset_analytics", { method: "POST", body: {} });
+          toast((data && (data.message || data.error)) || "ok", !data || !data.ok);
+          if (data && data.ok) loadAnalytics();
+        });
+      }
 
       boot();
     })();

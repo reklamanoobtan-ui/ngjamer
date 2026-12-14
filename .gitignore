@@ -9,3 +9,4 @@ node_modules/
 .netlify/
 .env
 .ai_cache.json
+.analytics_data.json

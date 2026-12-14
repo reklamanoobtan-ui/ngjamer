@@ -2616,6 +2616,74 @@
         return;
       }
 
+      // Lightweight batched usage analytics (sent to /api/track)
+      const rpTrack = (function () {
+        let vid = "";
+        try {
+          vid = localStorage.getItem("rp_vid_v1") || "";
+          if (!vid) {
+            vid = "v_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+            localStorage.setItem("rp_vid_v1", vid);
+          }
+        } catch (_) {
+          vid = "v_" + Math.random().toString(36).slice(2, 10);
+        }
+        const queue = [];
+        const visitedServers = new Set();
+        let timer = null;
+        let firstFlush = true;
+        let lastItemKey = "";
+        let lastItemAt = 0;
+
+        function flush(useBeacon) {
+          if (timer) { clearTimeout(timer); timer = null; }
+          if (!queue.length) return;
+          const batch = queue.splice(0, 25);
+          const payload = JSON.stringify({ vid, events: batch });
+          try {
+            if (useBeacon && navigator.sendBeacon) {
+              navigator.sendBeacon("/api/track", new Blob([payload], { type: "application/json" }));
+              return;
+            }
+            fetch("/api/track", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: payload,
+              keepalive: true,
+            }).catch(() => {});
+          } catch (_) {}
+        }
+
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") flush(true);
+        });
+        window.addEventListener("pagehide", () => flush(true));
+
+        return function track(ev) {
+          if (!ev || !ev.type) return;
+          if (ev.type === "visit") {
+            const sk = ev.server || "ng";
+            if (visitedServers.has(sk)) return;
+            visitedServers.add(sk);
+          }
+          if (ev.type === "item_click") {
+            const ik = `${ev.server || "ng"}::${ev.label || ""}`;
+            const now = Date.now();
+            if (ik === lastItemKey && now - lastItemAt < 4000) return;
+            lastItemKey = ik;
+            lastItemAt = now;
+          }
+          queue.push(ev);
+          if (queue.length >= 6) {
+            flush(false);
+          } else if (!timer) {
+            const delay = firstFlush ? 900 : 3500;
+            firstFlush = false;
+            timer = setTimeout(() => flush(false), delay);
+          }
+        };
+      })();
+
       const engine = window.createNGSearchEngine(DB);
       const docByTitle = new Map();
       for (const d of DB.docs) {
@@ -3322,6 +3390,7 @@
       }
 
       function explainDocSimply(doc) {
+        rpTrack({ type: "item_click", server: "ng", label: doc && doc.title ? doc.title : "" });
         const simp = window.getNGSimplifiedDoc(doc);
         const docChunks = (engine.chunksByDoc.get(doc.id) || []).slice(0, 6);
         showAnswer({
@@ -3410,6 +3479,7 @@
         const q = (query || "").trim();
         lastUserQuestion = q;
         if (!q) return;
+        rpTrack({ type: "ask_bot", server: "ng", label: q.slice(0, 90) });
         const seq = ++activeSearchSeq;
 
         document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
@@ -3539,6 +3609,7 @@
             <div class="topic-desc">${escapeHtml(pb.desc)}</div>
           `;
           btn.addEventListener("click", () => {
+            rpTrack({ type: "item_click", server: "ng", label: pb.title || "" });
             document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
             btn.classList.add("active");
             const backing = engine.search(pb.searchQuery, { docHints: pb.boostDocs || [], skipAdvice: true });
@@ -3738,6 +3809,7 @@
       async function answerAdviceFollowup(rawQ) {
         const q = (rawQ || "").trim();
         if (!q || !activeAdviceContext || !followupThread) return;
+        rpTrack({ type: "followup_ask", server: "ng", label: q.slice(0, 90) });
 
         const pb = activeAdviceContext;
         if (!Array.isArray(pb.chatHistory)) pb.chatHistory = [];
@@ -4016,6 +4088,7 @@
         else if (sectionId === "library") renderNgLibrarySection();
 
         if (pushHash) {
+          rpTrack({ type: "tile_click", server: "ng", category: sectionId });
           const targetHash = `#ng/${sectionId}`;
           if (window.location.hash !== targetHash) {
             try { history.pushState(null, "", targetHash); } catch (_) {}
@@ -4109,6 +4182,7 @@
           b.innerHTML = `<span>${o.icon}</span><span>${escapeHtml(o.shortName)}</span>`;
           b.addEventListener("click", () => {
             if (activeSubOrgByTile[tileDef.id] === oid) return;
+            rpTrack({ type: "suborg_click", server: "ng", sub: oid });
             closeAnswerPanel();
             activeSubOrgByTile[tileDef.id] = oid;
             renderNgOrgGroupSection(tileDef);
@@ -4497,6 +4571,7 @@
       function openDocModal(docId, tab = "simple", highlightChunkId = null) {
         const doc = engine.docById.get(docId);
         if (!doc) return;
+        rpTrack({ type: "item_click", server: "ng", label: doc.title || "" });
         currentModalDoc = doc;
         currentModalTab = tab;
         currentHighlightChunkId = highlightChunkId;
@@ -4914,6 +4989,7 @@
       }
 
       function showNGApp(triggerIntro = false, subSection = null) {
+        rpTrack({ type: "visit", server: "ng" });
         const ngSrv = (window.RP_SERVERS || []).find((s) => s.id === "ng-georgia") || {};
         document.body.dataset.theme = ngSrv.themeId || "ng";
         setPageFavicon(siteBrand.logo || "assets/site_logo.jpg");
@@ -4938,6 +5014,7 @@
       }
 
       function showHubView() {
+        rpTrack({ type: "visit", server: "hub" });
         closeAnswerPanel();
         document.body.dataset.theme = "hub";
         setPageFavicon(siteBrand.logo || "assets/site_logo.jpg");

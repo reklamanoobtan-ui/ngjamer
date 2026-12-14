@@ -16,6 +16,8 @@ from http import HTTPStatus
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs
 
+import analytics_local
+
 ROOT_DIR = Path(__file__).resolve().parent
 COOKIE_NAME = "ng_admin_sess"
 TAUGHT_QA_PATH = ROOT_DIR / "taught_qa.json"
@@ -627,6 +629,21 @@ def handle_admin_api(handler, method: str, parsed_url, body: dict, *, ai_keys_fn
                 handler._send_json(HTTPStatus.OK, {"ok": True, "message": "? ???????? ??????????"})
                 return
             handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "???????? kind"})
+            return
+
+        if action == "analytics":
+            period = (qs.get("period", ["month"])[0] or "month").strip()
+            srv_filter = (qs.get("server", ["all"])[0] or "all").strip()
+            report = analytics_local.build_report(period, srv_filter)
+            handler._send_json(HTTPStatus.OK, {"ok": True, "backend": "local", **report})
+            return
+
+        if action == "reset_analytics":
+            if not _can_manage_users(current_role):
+                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "განულება მხოლოდ ადმინს შეუძლია"})
+                return
+            analytics_local.reset_store()
+            handler._send_json(HTTPStatus.OK, {"ok": True, "backend": "local", "message": "🧹 სტატისტიკა განულდა"})
             return
 
         if action == "reject_pending":

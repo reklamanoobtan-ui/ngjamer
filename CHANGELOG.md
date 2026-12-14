@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-14] საიტის სრული სტატისტიკა ადმინ პანელში (დღე/კვირა/თვე/წელი, კატეგორიები, ბოტი vs უჯრები)
+- `api/_analytics.js`, `api/track.js`, `analytics_local.py`, `api/admin.js`, `admin_backend.py`, `server.py`, `vercel.json`, `validate_repo.py`, `.gitignore`:
+  - დაემატა მსუბუქი ანონიმური ტრეკინგის ენდპოინტი `POST /api/track` და ადმინ პანელის ენდპოინტები `GET /api/admin?action=analytics` / `POST /api/admin?action=reset_analytics`.
+  - მონაცემები თბილისის დროით (`UTC+4`) ინახება ლოკალურად `.analytics_data.json`-ში (გიტში იგნორირებულია), ხოლო Vercel-ზე — გამოყოფილ no-deploy ბრენჩზე `analytics-data` (`vercel.json`-ში `git.deploymentEnabled["analytics-data"] = false`, რომ ავტო-დეპლოი არ გაეშვას) ან KV-ში.
+- `api/_panel_ui.html`, `index.html`, `shinauri.html`:
+  - ადმინ პანელში (`/paneloba.html`) დაემატა ახალი ტაბი **`📈 სტატისტიკა`**: შემოსვლები და უნიკალური ვიზიტორები დღის, კვირის (7დ), თვის (30დ) და წლის (365დ) ჭრილში; 14-დღიანი გრაფიკი; შედარება **`🤖 პირდაპირი კითხვა ბოტს`** vs **`🗂️ განყოფილებების (უჯრების) გამოყენება`**; სერვერების განაწილება (ჰაბი / NG / Shinauri); NG Georgia-სა და Shinauri-ის პოპულარული უჯრებისა და ქვე-ორგანიზაციების რეიტინგი; ყველაზე ხშირი კითხვები (1 კლიკით `🎓 ასწავლე` ღილაკით) და გახსნილი გაიდები/სიტუაციები.
+
+---
+
 ## [2026-12-14] მისალმების აუდიო როტაციის განახლება (1/3 მთავარი, 2 ახალი, 4 მშვიდი)
 - `assets/intro_second.mp3`, `index.html`, `validate_repo.py`:
   - დაემატა ახალი მისალმების აუდიო `assets/intro_second.mp3` („მოგესალმებით ჯეიმერ ერპეზე...“).

@@ -1216,6 +1216,68 @@
         return;
       }
 
+      // Lightweight batched usage analytics (sent to /api/track)
+      const rpTrack = (function () {
+        let vid = "";
+        try {
+          vid = localStorage.getItem("rp_vid_v1") || "";
+          if (!vid) {
+            vid = "v_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+            localStorage.setItem("rp_vid_v1", vid);
+          }
+        } catch (_) {
+          vid = "v_" + Math.random().toString(36).slice(2, 10);
+        }
+        const queue = [];
+        let timer = null;
+        let firstFlush = true;
+        let lastItemKey = "";
+        let lastItemAt = 0;
+
+        function flush(useBeacon) {
+          if (timer) { clearTimeout(timer); timer = null; }
+          if (!queue.length) return;
+          const batch = queue.splice(0, 25);
+          const payload = JSON.stringify({ vid, events: batch });
+          try {
+            if (useBeacon && navigator.sendBeacon) {
+              navigator.sendBeacon("/api/track", new Blob([payload], { type: "application/json" }));
+              return;
+            }
+            fetch("/api/track", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: payload,
+              keepalive: true,
+            }).catch(() => {});
+          } catch (_) {}
+        }
+
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") flush(true);
+        });
+        window.addEventListener("pagehide", () => flush(true));
+
+        return function track(ev) {
+          if (!ev || !ev.type) return;
+          if (ev.type === "item_click") {
+            const ik = `shinauri::${ev.label || ""}`;
+            const now = Date.now();
+            if (ik === lastItemKey && now - lastItemAt < 4000) return;
+            lastItemKey = ik;
+            lastItemAt = now;
+          }
+          queue.push(ev);
+          if (queue.length >= 6) {
+            flush(false);
+          } else if (!timer) {
+            const delay = firstFlush ? 900 : 3500;
+            firstFlush = false;
+            timer = setTimeout(() => flush(false), delay);
+          }
+        };
+      })();
+
       const engine = window.createShinauriSearchEngine(DB);
       const docByTitle = new Map(DB.docs.map((d) => [d.title, d]));
       const menuById = new Map(MENUS.map((m) => [m.id, m]));
@@ -1706,6 +1768,7 @@
       openTopDocSimpleBtn.addEventListener("click", () => { if (currentPrimaryDocId) openDocModal(currentPrimaryDocId, "official"); });
 
       function explainDocSimply(doc) {
+        rpTrack({ type: "item_click", server: "shinauri", label: doc && doc.title ? doc.title : "" });
         const simp = window.getShinauriSimplifiedDoc(doc);
         showAnswer({
           title: `🟢 ${doc.title}`,
@@ -1722,6 +1785,7 @@
       function handleQuestion(query) {
         const q = (query || "").trim();
         if (!q) return;
+        rpTrack({ type: "ask_bot", server: "shinauri", label: q.slice(0, 90) });
         document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
         const res = engine.search(q, {});
         if (!res.results.length) {
@@ -1927,6 +1991,7 @@
         else renderMenuSection(sectionId);
 
         if (pushHash) {
+          rpTrack({ type: "tile_click", server: "shinauri", category: sectionId });
           const targetHash = `#${sectionId}`;
           if (window.location.hash !== targetHash) {
             try { history.pushState(null, "", targetHash); } catch (_) {}
@@ -1970,6 +2035,7 @@
               <div class="topic-desc">${escapeHtml(pb.desc)}</div>
             `;
             btn.addEventListener("click", () => {
+              rpTrack({ type: "item_click", server: "shinauri", label: pb.title || "" });
               grid.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
               btn.classList.add("active");
               const backing = engine.search(pb.searchQuery, { docHints: pb.boostDocs || [], skipAdvice: true });
@@ -2294,6 +2360,7 @@
       function openDocModal(docId, tab = "simple", highlightId = null) {
         const doc = engine.docById.get(docId);
         if (!doc) return;
+        rpTrack({ type: "item_click", server: "shinauri", label: doc.title || "" });
         currentModalDoc = doc; currentModalTab = tab; currentHighlightChunkId = highlightId;
         modalArticleFilter.value = "";
         modalMeta.textContent = `${doc.category} › ${doc.subcategory}`;
@@ -2357,6 +2424,7 @@
       dockCollapseBtn.addEventListener("click", () => { const c = floatingVoiceDock.classList.toggle("collapsed"); dockCollapseBtn.textContent = c ? "▲" : "▼"; });
 
       // Boot
+      rpTrack({ type: "visit", server: "shinauri" });
       syncAudioControlsUI();
       renderHomeTiles();
       const initialHash = (window.location.hash || "").replace(/^#/, "").trim();

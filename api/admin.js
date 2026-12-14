@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { readAnalyticsStore, buildAnalyticsReport, resetAnalyticsStore } from "./_analytics.js";
 
 const COOKIE_NAME = "ng_admin_sess";
 const DEFAULT_ALLOWED_IPS = "89.232.6.13";
@@ -796,6 +797,20 @@ export default async function handler(req, res) {
       if (store.items.length === before) return res.status(404).json({ ok: false, error: "pending ვერ მოიძებნა" });
       await githubCommitFiles({ [file]: JSON.stringify(store, null, 2) + "\n" }, `Admin: reject pending ${kind} ${id}`, cfg);
       return res.status(200).json({ ok: true, message: "🗑️ pending ჩანაწერი უარყოფილია" });
+    }
+
+    if (action === "analytics") {
+      const period = String(query.period || "month");
+      const serverFilter = String(query.server || "all");
+      const { store, backend } = await readAnalyticsStore();
+      const report = buildAnalyticsReport(store, period, serverFilter);
+      return res.status(200).json({ ok: true, backend, ...report });
+    }
+
+    if (action === "reset_analytics") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "განულება მხოლოდ ადმინს შეუძლია" });
+      const out = await resetAnalyticsStore();
+      return res.status(200).json({ ok: true, backend: out.backend, message: "🧹 სტატისტიკა განულდა" });
     }
 
     if (action === "status") {

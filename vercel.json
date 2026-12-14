@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "analytics-data": false
+    }
+  },
   "rewrites": [
     {
       "source": "/paneloba.html",
@@ -7,11 +12,18 @@
     {
       "source": "/api/_panel_ui.html",
       "destination": "/api/admin?view=forbidden"
+    },
+    {
+      "source": "/api/_analytics.js",
+      "destination": "/api/admin?view=forbidden"
     }
   ],
   "functions": {
     "api/tts.js": {
       "maxDuration": 30
+    },
+    "api/track.js": {
+      "maxDuration": 15
     },
     "api/ask.js": {
       "maxDuration": 30,

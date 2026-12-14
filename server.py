@@ -16,6 +16,7 @@ import urllib.request
 import edge_tts
 
 import admin_backend
+import analytics_local
 
 ROOT_DIR = Path(__file__).resolve().parent
 
@@ -602,7 +603,7 @@ class LawAssistantHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        if parsed.path not in ("/api/tts", "/api/ask", "/api/admin"):
+        if parsed.path not in ("/api/tts", "/api/ask", "/api/admin", "/api/track"):
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
             return
         try:
@@ -611,6 +612,16 @@ class LawAssistantHandler(SimpleHTTPRequestHandler):
             data = json.loads(raw.decode("utf-8")) if raw else {}
         except Exception:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON"})
+            return
+
+        if parsed.path == "/api/track":
+            events = data.get("events") if isinstance(data, dict) else []
+            vid = (data.get("vid") or "") if isinstance(data, dict) else ""
+            if isinstance(events, list) and events:
+                out = analytics_local.record_batch(vid, events)
+                self._send_json(HTTPStatus.OK, {"ok": True, "recorded": len(events), "backend": out.get("backend")})
+            else:
+                self._send_json(HTTPStatus.OK, {"ok": True, "recorded": 0})
             return
 
         if parsed.path == "/api/admin":
