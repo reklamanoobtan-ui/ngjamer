@@ -508,6 +508,7 @@
         <button class="tab-btn" data-tab="voice">🎙️ ხმა &amp; კონფიგი</button>
         <button class="tab-btn" data-tab="users" id="usersTabBtn" style="display:none;">👥 მომხმარებლები</button>
         <button class="tab-btn" data-tab="pending" id="pendingTabBtn" style="display:none;">⏳ დასადასტურებელი</button>
+        <button class="tab-btn" data-tab="intake" id="intakeTabBtn" style="display:none;">📥 სერვერების მიღება</button>
       </nav>
 
       <!-- TAB 1: OVERVIEW & LIVE AI TEST -->
@@ -934,6 +935,64 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB: SERVER INTAKE API (ADMIN ONLY) -->
+      <section id="tab-intake" class="panel">
+        <div class="an-grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <h2>🔑 ახალი სერვერის გასაღები &amp; შაბლონი</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+              შექმენი ერთჯერადი API გასაღები (`X-Intake-Key`) და 1 კლიკით დააკოპირე მზა ტექსტი სერვერის მფლობელისთვის. მფლობელი მხოლოდ ჩააკოპირებს თავის Antigravity-ში და მონაცემები პირდაპირ აქ მოვა!
+            </p>
+            <div class="row-2">
+              <div class="field">
+                <label>სერვერის სახელი / ჩანაწერი</label>
+                <input id="intakeLabelInput" type="text" placeholder="მაგ: GeorgiaLife RP ან SkyCraft MC" />
+              </div>
+              <div class="field">
+                <label>თამაშის ტიპი</label>
+                <select id="intakeGameSelect">
+                  <option value="gta5rp">🚔 GTA 5 RP</option>
+                  <option value="minecraft">⚔️ Minecraft</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="intakeCreateKeyBtn" class="btn btn-primary" type="button">✨ გასაღების &amp; შაბლონის შექმნა</button>
+              <button id="intakeRefreshBtn" class="btn btn-sm" type="button">🔄 განახლება</button>
+            </div>
+            <div id="intakeGeneratedBox" class="hidden" style="margin-top:14px; padding:12px; border-radius:12px; background:#090f17; border:1px solid rgba(45,212,191,0.38);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                <strong style="color:#5eead4;">🔑 გასაღები: <code id="intakeNewKeyVal" class="mono"></code></strong>
+                <button id="intakeCopyPromptBtn" class="btn btn-sm btn-primary" type="button">📋 მთლიანი შაბლონის კოპირება</button>
+              </div>
+              <textarea id="intakeGeneratedPrompt" readonly style="min-height:190px; font-size:12px; line-height:1.45;"></textarea>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <h2>🗝️ გაცემული გასაღებები</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin-top:0;">უსაფრთხოებისთვის ბაზაში ინახება მხოლოდ გასაღების SHA-256 ჰეში. შეგიძლია ნებისმიერი გასაღები გააუქმო.</p>
+            <div id="intakeKeysList" class="an-rank-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📥 მიღებული სერვერები (მზადაა საიტზე დასამატებლად)</h2>
+          <p style="font-size:12.5px; color:var(--muted); margin-top:0;">სერვერის მფლობელის AI-ს გამოგზავნილი გასუფთავებული მონაცემები. აქედანვე შეგიძლია ნახო ან დააკოპირო JSON.</p>
+          <div id="intakeSubsList" class="an-rank-list"></div>
+          <div id="intakeJsonPreviewWrap" class="hidden" style="margin-top:14px; padding:12px; border-radius:12px; background:#090f17; border:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <strong id="intakeJsonPreviewTitle">JSON</strong>
+              <div style="display:flex; gap:6px;">
+                <button id="intakeCopyJsonBtn" class="btn btn-sm btn-primary" type="button">📋 JSON კოპირება</button>
+                <button id="intakeCloseJsonBtn" class="btn btn-sm" type="button">✕ დახურვა</button>
+              </div>
+            </div>
+            <textarea id="intakeJsonPreviewText" readonly style="min-height:220px; font-family:ui-monospace,Consolas,monospace; font-size:12px;"></textarea>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1022,8 +1081,10 @@
         const isLeaderOrAdmin = role === "admin" || role === "leader";
         const usersBtn = $("usersTabBtn");
         const pendingBtn = $("pendingTabBtn");
+        const intakeBtn = $("intakeTabBtn");
         if (usersBtn) usersBtn.style.display = isAdmin ? "" : "none";
         if (pendingBtn) pendingBtn.style.display = isAdmin ? "" : "none";
+        if (intakeBtn) intakeBtn.style.display = isAdmin ? "" : "none";
         // moderators/leaders: show only taught + advice (+ overview). hide docs/voice.
         document.querySelectorAll('.tab-btn[data-tab="docs"], .tab-btn[data-tab="voice"]').forEach((el) => {
           el.style.display = isAdmin ? "" : "none";
@@ -1061,6 +1122,7 @@
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
         document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${t}`));
         if (t === "analytics") loadAnalytics();
+        if (t === "intake") loadIntake();
       });
 
       async function loadAllData() {
@@ -1862,6 +1924,134 @@
           const { data } = await api("reset_analytics", { method: "POST", body: {} });
           toast((data && (data.message || data.error)) || "ok", !data || !data.ok);
           if (data && data.ok) loadAnalytics();
+        });
+      }
+
+      // ========== SERVER INTAKE API (ADMIN ONLY) ==========
+      async function loadIntake() {
+        if (state.role !== "admin") return;
+        const { data } = await api("intake_list");
+        if (!data || !data.ok) return;
+        const kBox = $("intakeKeysList");
+        const sBox = $("intakeSubsList");
+        if (kBox) {
+          const keys = data.keys || [];
+          if (!keys.length) {
+            kBox.innerHTML = '<div class="an-empty">გასაღებები ჯერ არ შექმნილა</div>';
+          } else {
+            kBox.innerHTML = "";
+            for (const k of keys) {
+              const row = document.createElement("div");
+              row.className = "an-q-row";
+              const gm = k.game === "minecraft" ? '<span class="an-srv-tag an-srv-sh">MC</span>' : '<span class="an-srv-tag an-srv-ng">GTA5</span>';
+              const stTag = k.status === "active"
+                ? `<span class="pill pill-green" style="padding:2px 7px;">აქტიური (${k.uses}/${k.maxUses})</span>`
+                : `<span class="pill pill-red" style="padding:2px 7px;">გაუქმებული</span>`;
+              row.innerHTML = `
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    ${gm} <b>${escapeHtml(k.label || k.prefix)}</b> <code class="mono" style="color:var(--muted);">${escapeHtml(k.prefix)}</code>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${k.lastServerName ? "ბოლო: " + escapeHtml(k.lastServerName) + " · " : ""}${k.createdAt ? new Date(k.createdAt).toLocaleString("ka-GE") : ""}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${stTag}
+                  ${k.status === "active" ? '<button type="button" class="btn btn-sm btn-danger" data-rev>🔒 გაუქმება</button>' : ""}
+                </div>`;
+              const rBtn = row.querySelector("[data-rev]");
+              if (rBtn) {
+                rBtn.addEventListener("click", async () => {
+                  const res = await api("intake_revoke_key", { method: "POST", body: { id: k.id } });
+                  toast(res.data?.message || res.data?.error || "ok", !res.data?.ok);
+                  loadIntake();
+                });
+              }
+              kBox.appendChild(row);
+            }
+          }
+        }
+        if (sBox) {
+          const subs = data.submissions || [];
+          if (!subs.length) {
+            sBox.innerHTML = '<div class="an-empty">მიღებული სერვერები ჯერ არ არის</div>';
+          } else {
+            sBox.innerHTML = "";
+            for (const sub of subs) {
+              const row = document.createElement("div");
+              row.className = "an-q-row";
+              const gm = sub.server?.game === "minecraft" ? '<span class="an-srv-tag an-srv-sh">Minecraft</span>' : '<span class="an-srv-tag an-srv-ng">GTA 5 RP</span>';
+              const st = sub.status === "added"
+                ? '<span class="pill pill-green" style="padding:2px 8px;">✅ დამატებულია</span>'
+                : '<span class="pill pill-gold" style="padding:2px 8px;">🆕 მზადაა</span>';
+              row.innerHTML = `
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                    ${gm} <b>${escapeHtml(sub.server?.name || sub.label || sub.id)}</b> ${st}
+                  </div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+                    ${sub.server?.ip ? "IP: " + escapeHtml(sub.server.ip) + " · " : ""}
+                    ${sub.counts?.categories || 0} კატეგორია · ${sub.counts?.docs || 0} გაიდი/წესი · ${sub.counts?.advice || 0} რჩევა
+                    · ${sub.createdAt ? new Date(sub.createdAt).toLocaleString("ka-GE") : ""}
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" data-view>👁️ JSON</button>
+                  <button type="button" class="btn btn-sm btn-primary" data-toggle>${sub.status === "added" ? "↩️ მზადაა" : "✅ დამატებულია"}</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-del>🗑️</button>
+                </div>`;
+              row.querySelector("[data-view]").addEventListener("click", () => {
+                $("intakeJsonPreviewTitle").textContent = `📥 ${sub.server?.name || sub.id} (${sub.id})`;
+                $("intakeJsonPreviewText").value = JSON.stringify(sub, null, 2);
+                $("intakeJsonPreviewWrap").classList.remove("hidden");
+              });
+              row.querySelector("[data-toggle]").addEventListener("click", async () => {
+                const nextOp = sub.status === "added" ? "ready" : "added";
+                const res = await api("intake_update_submission", { method: "POST", body: { id: sub.id, op: nextOp } });
+                toast(res.data?.message || res.data?.error || "ok", !res.data?.ok);
+                loadIntake();
+              });
+              row.querySelector("[data-del]").addEventListener("click", async () => {
+                if (!confirm("წავშალოთ ეს მიღებული სერვერი?")) return;
+                const res = await api("intake_update_submission", { method: "POST", body: { id: sub.id, op: "delete" } });
+                toast(res.data?.message || res.data?.error || "ok", !res.data?.ok);
+                loadIntake();
+              });
+              sBox.appendChild(row);
+            }
+          }
+        }
+      }
+
+      if ($("intakeCreateKeyBtn")) {
+        $("intakeCreateKeyBtn").addEventListener("click", async () => {
+          const label = $("intakeLabelInput").value.trim();
+          const game = $("intakeGameSelect").value;
+          const { data } = await api("intake_create_key", { method: "POST", body: { label, game, maxUses: 3 } });
+          if (!data || !data.ok) return toast((data && data.error) || "შეცდომა", true);
+          $("intakeNewKeyVal").textContent = data.apiKey;
+          $("intakeGeneratedPrompt").value = data.prompt;
+          $("intakeGeneratedBox").classList.remove("hidden");
+          toast(data.message || "✅ გასაღები შეიქმნა");
+          loadIntake();
+        });
+      }
+      if ($("intakeCopyPromptBtn")) {
+        $("intakeCopyPromptBtn").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText($("intakeGeneratedPrompt").value);
+            toast("📋 მთლიანი შაბლონი დაკოპირდა — გაუგზავნე სერვერის მფლობელს!");
+          } catch (_) {
+            $("intakeGeneratedPrompt").select();
+            document.execCommand("copy");
+            toast("📋 დაკოპირდა!");
+          }
+        });
+      }
+      if ($("intakeRefreshBtn")) $("intakeRefreshBtn").addEventListener("click", loadIntake);
+      if ($("intakeCloseJsonBtn")) $("intakeCloseJsonBtn").addEventListener("click", () => $("intakeJsonPreviewWrap").classList.add("hidden"));
+      if ($("intakeCopyJsonBtn")) {
+        $("intakeCopyJsonBtn").addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText($("intakeJsonPreviewText").value); toast("📋 JSON დაკოპირდა"); } catch (_) {}
         });
       }
 

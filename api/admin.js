@@ -6,6 +6,14 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { readAnalyticsStore, buildAnalyticsReport, resetAnalyticsStore } from "./_analytics.js";
+import {
+  generateIntakeKey,
+  hashIntakeKey,
+  buildIntakePrompt,
+  readIntakeStore,
+  mutateIntakeStore,
+  trimStoreLimits,
+} from "./_intake.js";
 
 const COOKIE_NAME = "ng_admin_sess";
 const DEFAULT_ALLOWED_IPS = "89.232.6.13,89.232.6.108";
@@ -811,6 +819,118 @@ export default async function handler(req, res) {
       if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "განულება მხოლოდ ადმინს შეუძლია" });
       const out = await resetAnalyticsStore();
       return res.status(200).json({ ok: true, backend: out.backend, message: "🧹 სტატისტიკა განულდა" });
+    }
+
+    if (action === "intake_list") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "მხოლოდ ადმინის წვდომა" });
+      const { store, backend } = await readIntakeStore();
+      const keys = (store.keys || []).map((k) => ({
+        id: k.id,
+        prefix: k.prefix,
+        label: k.label || "",
+        game: k.game || "gta5rp",
+        status: k.status || "active",
+        uses: Number(k.uses || 0),
+        maxUses: Number(k.maxUses || 3),
+        createdAt: k.createdAt || "",
+        lastUsedAt: k.lastUsedAt || "",
+        lastServerName: k.lastServerName || "",
+      }));
+      return res.status(200).json({
+        ok: true,
+        backend,
+        keys,
+        submissions: store.submissions || [],
+      });
+    }
+
+    if (action === "intake_create_key") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "მხოლოდ ადმინს შეუძლია გასაღების შექმნა" });
+      const game = String(body.game || "gta5rp").toLowerCase() === "minecraft" ? "minecraft" : "gta5rp";
+      const label = String(body.label || "").trim().slice(0, 80) || (game === "minecraft" ? "Minecraft სერვერი" : "GTA 5 RP სერვერი");
+      const maxUses = Math.min(20, Math.max(1, Number(body.maxUses || 3) || 3));
+      const rawKey = generateIntakeKey();
+      const keyRec = {
+        id: `key_${Date.now().toString(36)}`,
+        prefix: rawKey.slice(0, 8) + "••••",
+        keyHash: hashIntakeKey(rawKey),
+        label,
+        game,
+        status: "active",
+        uses: 0,
+        maxUses,
+        createdBy: currentUser.username,
+        createdAt: new Date().toISOString(),
+      };
+      const out = await mutateIntakeStore(
+        (store) => {
+          store.keys = [keyRec, ...(store.keys || [])];
+          trimStoreLimits(store);
+          return { keyRec };
+        },
+        `intake: create key ${label}`
+      );
+      if (!out.ok) return res.status(500).json({ ok: false, error: out.error || "შეცდომა" });
+      return res.status(200).json({
+        ok: true,
+        backend: out.backend,
+        apiKey: rawKey,
+        prompt: buildIntakePrompt(game, rawKey),
+        item: {
+          id: keyRec.id,
+          prefix: keyRec.prefix,
+          label: keyRec.label,
+          game: keyRec.game,
+          status: keyRec.status,
+          uses: 0,
+          maxUses,
+          createdAt: keyRec.createdAt,
+        },
+        message: "✅ ახალი გასაღები და მზა შაბლონი შეიქმნა!",
+      });
+    }
+
+    if (action === "intake_revoke_key") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "მხოლოდ ადმინს შეუძლია" });
+      const id = String(body.id || "").trim();
+      if (!id) return res.status(400).json({ ok: false, error: "id აკლია" });
+      const out = await mutateIntakeStore(
+        (store) => {
+          const rec = (store.keys || []).find((k) => k.id === id);
+          if (!rec) return { abort: true, status: 404, error: "გასაღები ვერ მოიძებნა" };
+          rec.status = "revoked";
+          return {};
+        },
+        `intake: revoke key ${id}`
+      );
+      if (out.abort) return res.status(out.status || 400).json({ ok: false, error: out.error });
+      return res.status(200).json({ ok: true, message: "🔒 გასაღები გაუქმდა" });
+    }
+
+    if (action === "intake_update_submission") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "მხოლოდ ადმინს შეუძლია" });
+      const id = String(body.id || "").trim();
+      const op = String(body.op || "").trim();
+      if (!id) return res.status(400).json({ ok: false, error: "id აკლია" });
+      const out = await mutateIntakeStore(
+        (store) => {
+          const list = store.submissions || [];
+          const idx = list.findIndex((s) => s.id === id);
+          if (idx === -1) return { abort: true, status: 404, error: "ჩანაწერი ვერ მოიძებნა" };
+          if (op === "delete") {
+            list.splice(idx, 1);
+          } else if (op === "added" || op === "ready") {
+            list[idx].status = op;
+          } else {
+            return { abort: true, status: 400, error: "არასწორი ოპერაცია" };
+          }
+          store.submissions = list;
+          return {};
+        },
+        `intake: ${op} submission ${id}`
+      );
+      if (out.abort) return res.status(out.status || 400).json({ ok: false, error: out.error });
+      return res.status(200).json({ ok: true, message: op === "delete" ? "🗑️ წაიშალა" : "✅ სტატუსი განახლდა" });
     }
 
     if (action === "status") {
