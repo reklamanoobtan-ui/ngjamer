@@ -852,6 +852,7 @@ export default async function handler(req, res) {
       const updateMode = ["once", "manual_update", "auto_sync"].includes(String(body.updateMode || ""))
         ? String(body.updateMode)
         : "manual_update";
+      const sourceType = String(body.sourceType || "folder") === "ftp" ? "ftp" : "folder";
       const autoPublish = Boolean(body.autoPublish);
       const label = String(body.label || "").trim().slice(0, 80) || (game === "minecraft" ? "Minecraft სერვერი" : "GTA 5 RP სერვერი");
       const maxUses = updateMode === "once" ? 3 : 500;
@@ -883,7 +884,7 @@ export default async function handler(req, res) {
         ok: true,
         backend: out.backend,
         apiKey: rawKey,
-        prompt: buildIntakePrompt(game, rawKey, { updateMode, autoPublish }),
+        prompt: buildIntakePrompt(game, rawKey, { updateMode, autoPublish, sourceType }),
         item: {
           id: keyRec.id,
           prefix: keyRec.prefix,

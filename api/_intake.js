@@ -65,10 +65,26 @@ export function buildIntakePrompt(game, apiKey, opts = {}) {
     ? opts.updateMode
     : "manual_update";
   const autoPublish = Boolean(opts.autoPublish);
+  const sourceType = opts.sourceType === "ftp" ? "ftp" : "folder";
 
   const folderLine = opts.folderHint || (isMc
     ? "[ჩასვი სერვერის ფოლდერის გზა, მაგ: D:\\MinecraftServer]"
     : "[ჩასვი სერვერის ფოლდერის გზა, მაგ: D:\\MyServer]");
+
+  const locationBlock = sourceType === "ftp"
+    ? `2. ჩემი სერვერი გაშვებულია FTP / SFTP ჰოსტინგზე. დაუკავშირდი პირდაპირ კოდით (მხოლოდ წაკითხვის რეჟიმში — Python ftplib FTP-სთვის ან sftp/paramiko SFTP-სთვის; დამატებითი პროგრამა არ დაგჭირდება):
+   პროტოკოლი (FTP / SFTP): [FTP ან SFTP]
+   FTP ჰოსტი (Host): [მაგ: 123.45.67.89 ან ftp.myserver.ge]
+   FTP პორტი (Port): [21 FTP-სთვის / 22 ან 2022 SFTP-სთვის]
+   FTP მომხმარებელი (Username): [შენი ლოგინი]
+   FTP პაროლი (Password): [შენი პაროლი]
+   საწყისი ფოლდერი (Path): [/]`
+    : `2. ჩემი სერვერის ფაილები მდებარეობს ლოკალურად კომპიუტერზე:
+   ფოლდერი: ${folderLine}`;
+
+  const secretExtra = sourceType === "ftp"
+    ? " ასევე არასდროს გააგზავნო FTP ჰოსტი, ლოგინი ან პაროლი jamer.live-ზე!"
+    : "";
 
   const topics = isMc
     ? [
@@ -113,13 +129,12 @@ export function buildIntakePrompt(game, apiKey, opts = {}) {
 1. ჯერ წაიკითხე საჭირო JSON ფორმატი და წესები აქედან:
    https://www.jamer.live/api/server-intake?schema=1&game=${gameSlug}
 
-2. ჩემი სერვერის ფაილები მდებარეობს ამ ფოლდერში:
-   ${folderLine}
+${locationBlock}
 
    შეისწავლე მხოლოდ საჯარო სათამაშო ინფორმაცია:
    ${topics}
 
-   უსაფრთხოება (მკაცრი წესი): არასდროს წაიკითხო და არ გააგზავნო პაროლები, .env ფაილები, ტოკენები, ბაზის/RCON გასაღებები, მოთამაშეთა პირადი მონაცემები ან სერვერის დახურული კოდი.
+   უსაფრთხოება (მკაცრი წესი): არასდროს წაიკითხო და არ გააგზავნო პაროლები, .env ფაილები, ტოკენები, ბაზის/RCON გასაღებები, მოთამაშეთა პირადი მონაცემები ან სერვერის დახურული კოდი.${secretExtra}
 
 3. დაალაგე ყველაფერი გამართული ქართულით სქემის მიხედვით (მაქსიმუმ 6 მთავარი კატეგორია, მოკლე ახსნებითა და „რა ვქნა?“ სიტუაციებით) და გააგზავნე POST მოთხოვნით:
    URL: https://www.jamer.live/api/server-intake

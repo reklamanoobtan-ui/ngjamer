@@ -974,6 +974,13 @@
                 </select>
               </div>
             </div>
+            <div class="field">
+              <label>სერვერის ფაილების წყარო (შაბლონში)</label>
+              <select id="intakeSourceTypeSelect">
+                <option value="folder">📁 ლოკალური ფოლდერი (PC-ზე)</option>
+                <option value="ftp">🌐 FTP / SFTP სერვერი (ჰოსტინგზე)</option>
+              </select>
+            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="intakeCreateKeyBtn" class="btn btn-primary" type="button">✨ გასაღების &amp; შაბლონის შექმნა</button>
               <button id="intakeRefreshBtn" class="btn btn-sm" type="button">🔄 განახლება</button>
@@ -2086,8 +2093,9 @@
           const label = $("intakeLabelInput").value.trim();
           const game = $("intakeGameSelect").value;
           const updateMode = ($("intakeUpdateModeSelect") && $("intakeUpdateModeSelect").value) || "manual_update";
+          const sourceType = ($("intakeSourceTypeSelect") && $("intakeSourceTypeSelect").value) || "folder";
           const autoPublish = ($("intakePublishModeSelect") && $("intakePublishModeSelect").value) === "auto";
-          const { data } = await api("intake_create_key", { method: "POST", body: { label, game, updateMode, autoPublish } });
+          const { data } = await api("intake_create_key", { method: "POST", body: { label, game, updateMode, sourceType, autoPublish } });
           if (!data || !data.ok) return toast((data && data.error) || "შეცდომა", true);
           $("intakeNewKeyVal").textContent = data.apiKey;
           $("intakeGeneratedPrompt").value = data.prompt;
