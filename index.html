@@ -4254,7 +4254,7 @@
       function showNGApp(triggerIntro = false) {
         const ngSrv = (window.RP_SERVERS || []).find((s) => s.id === "ng-georgia") || {};
         document.body.dataset.theme = ngSrv.themeId || "ng";
-        setPageFavicon(ngSrv.logo || "assets/ng_logo.png");
+        setPageFavicon(siteBrand.logo || "assets/site_logo.jpg");
         serverHubOverlay.classList.add("hidden");
         ngAppRoot.classList.remove("app-hidden");
         floatingVoiceDock.classList.remove("app-hidden");

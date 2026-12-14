@@ -4,23 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ბოტი — Shinauri MMORPG Survival ვიკი და აუდიო ასისტენტი</title>
-  <link rel="icon" type="image/png" href="assets/shinauri_logo.png" />
+  <link rel="icon" type="image/jpeg" href="assets/site_logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* Shinauri Minecraft MMORPG Palette: Runic Obsidian + Enchanted Diamond Blue + Emerald Grass */
+      /* Shinauri Minecraft MMORPG Palette: Runic Obsidian + Enchanted Diamond Blue + Emerald */
       --bg: #070e0c;
       --bg-2: #0c1714;
-      --card: #101f1b;
-      --card-2: #0b1613;
-      --card-hover: #162b25;
-      --border: rgba(56, 189, 248, 0.2);
+      --card: #0f1d19;
+      --card-2: #0a1411;
+      --card-hover: #152923;
+      --border: rgba(56, 189, 248, 0.18);
       --border-strong: rgba(56, 189, 248, 0.48);
       --accent: #38bdf8;
       --accent-2: #22c55e;
-      --accent-glow: rgba(56, 189, 248, 0.28);
-      --emerald-glow: rgba(34, 197, 94, 0.24);
+      --accent-glow: rgba(56, 189, 248, 0.26);
+      --emerald-glow: rgba(34, 197, 94, 0.22);
       --text: #eef8f5;
-      --muted: #98b8ae;
+      --muted: #93b5aa;
       --warn: #fbbf24;
       --danger: #f87171;
       --ok: #4ade80;
@@ -28,8 +31,8 @@
       --ok-border: rgba(74, 222, 128, 0.36);
       --detail-bg: rgba(251, 191, 36, 0.08);
       --detail-border: rgba(251, 191, 36, 0.35);
-      --radius: 16px;
-      --shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      --radius: 18px;
+      --shadow: 0 18px 46px rgba(0, 0, 0, 0.48);
     }
 
     * { box-sizing: border-box; }
@@ -37,63 +40,56 @@
       margin: 0;
       padding: 0;
       background:
-        radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.16), transparent 50%),
-        radial-gradient(circle at 82% 24%, rgba(34, 197, 94, 0.11), transparent 44%),
-        radial-gradient(circle at 16% 78%, rgba(34, 197, 94, 0.08), transparent 42%),
+        radial-gradient(circle at 50% -12%, rgba(56, 189, 248, 0.15), transparent 48%),
+        radial-gradient(circle at 86% 24%, rgba(34, 197, 94, 0.10), transparent 44%),
+        radial-gradient(circle at 12% 82%, rgba(34, 197, 94, 0.07), transparent 42%),
         var(--bg);
       color: var(--text);
-      font-family: "Sylfaen", "Noto Sans Georgian", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-family: "Noto Sans Georgian", "Sylfaen", "Segoe UI", system-ui, -apple-system, sans-serif;
       line-height: 1.55;
       min-height: 100vh;
     }
 
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
 
     .container {
-      max-width: 1220px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 18px 18px 80px;
+      padding: 16px 18px 76px;
     }
-    @media (min-width: 821px) and (max-width: 1440px) {
-      .container { padding: 18px 104px 80px; }
+    @media (min-width: 821px) and (max-width: 1400px) {
+      .container { padding: 16px 104px 76px; }
     }
 
-    /* Top Header */
+    /* Slim Top Header */
     .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 18px;
-      background: rgba(13, 27, 23, 0.88);
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(12, 24, 20, 0.88);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 15px;
       backdrop-filter: blur(10px);
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
-
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
     .brand-logo {
-      height: 44px;
-      width: 44px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(56, 189, 248, 0.52);
-      box-shadow: 0 0 18px var(--accent-glow);
+      height: 38px;
+      width: 38px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 16px var(--accent-glow);
       object-fit: cover;
       background: #e8eef0;
     }
-    .brand-title { font-size: 16px; font-weight: 700; }
-    .brand-sub { font-size: 12px; color: var(--muted); }
-
-    .voice-status {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-    }
+    .brand-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11.8px; color: var(--muted); }
+    .voice-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
     .pill {
       display: inline-flex;
@@ -101,26 +97,22 @@
       gap: 7px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.09);
+      background: rgba(56, 189, 248, 0.08);
       border: 1px solid var(--border);
       color: var(--text);
-      font-size: 12.5px;
+      font-size: 12px;
+      font-weight: 600;
     }
     .ip-pill {
       cursor: pointer;
       font-family: inherit;
       font-weight: 700;
       background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(74, 222, 128, 0.48);
+      border: 1px solid rgba(74, 222, 128, 0.45);
       color: #86efac;
       transition: all 0.16s ease;
     }
-    .ip-pill:hover {
-      background: rgba(34, 197, 94, 0.24);
-      border-color: #4ade80;
-      color: #fff;
-    }
-
+    .ip-pill:hover { background: rgba(34, 197, 94, 0.24); border-color: #4ade80; color: #fff; }
     .dot {
       width: 8px;
       height: 8px;
@@ -130,57 +122,38 @@
     }
     .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
 
-    /* Category Menus Bar */
-    .org-nav-wrap {
-      background: rgba(12, 24, 20, 0.92);
+    .ctrl-btn, .ctrl-select {
+      background: var(--card);
+      color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px 14px;
-      margin-bottom: 22px;
-    }
-    .org-nav-label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 9px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .org-nav { display: flex; flex-wrap: wrap; gap: 7px; }
-    .org-btn {
-      background: var(--card-2);
-      color: #cfeae0;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 11px;
-      padding: 8px 13px;
-      font-size: 13px;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12.8px;
       font-family: inherit;
+      font-weight: 600;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.16s ease;
+      transition: all 0.15s ease;
     }
-    .org-btn:hover {
-      border-color: var(--border-strong);
-      background: var(--card-hover);
-      color: #fff;
-      transform: translateY(-1px);
-    }
-    .org-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(34, 197, 94, 0.22));
-      border-color: var(--accent);
-      color: #ffffff;
-      font-weight: 700;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
-    }
+    .ctrl-btn:hover, .ctrl-select:hover { border-color: var(--border-strong); background: var(--card-hover); }
+    .ctrl-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #bae6fd; }
+    .ctrl-btn.danger:hover { border-color: rgba(248, 113, 113, 0.65); color: var(--danger); }
 
-    /* Hero + Audio Bot */
-    .hero { text-align: center; max-width: 880px; margin: 0 auto 28px; }
-    .bot-stage { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 16px; }
-    .bot-orb-wrap { position: relative; width: 102px; height: 102px; display: grid; place-items: center; }
+    /* Compact Ask-the-Bot Hero (Always right above the rectangular tiles) */
+    .hero {
+      max-width: 860px;
+      margin: 0 auto 24px;
+      text-align: center;
+    }
+    .hero-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .bot-stage { display: inline-flex; align-items: center; justify-content: center; }
+    .bot-orb-wrap { position: relative; width: 66px; height: 66px; display: grid; place-items: center; flex-shrink: 0; }
     .bot-ring {
       position: absolute;
       inset: 0;
@@ -189,22 +162,22 @@
       transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
     .bot-orb {
-      width: 78px;
-      height: 78px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #7dd3fc, #0ea5e9 52%, #15803d);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      box-shadow: 0 0 36px var(--accent-glow), 0 0 18px var(--emerald-glow), inset 0 2px 10px rgba(255, 255, 255, 0.35);
+      gap: 3px;
+      box-shadow: 0 0 26px var(--accent-glow), 0 0 14px var(--emerald-glow), inset 0 2px 8px rgba(255, 255, 255, 0.35);
       cursor: pointer;
     }
-    .wave-bar { width: 4px; height: 14px; border-radius: 99px; background: #031518; transition: height 0.15s ease; }
+    .wave-bar { width: 3.5px; height: 11px; border-radius: 99px; background: #031518; transition: height 0.15s ease; }
     .bot-stage.speaking .bot-ring {
       animation: pulseRing 1.4s infinite ease-out;
       border-color: var(--accent);
-      box-shadow: 0 0 28px rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.55);
     }
     .bot-stage.speaking .wave-bar { animation: soundWave 0.65s infinite ease-in-out; }
     .bot-stage.speaking .wave-bar:nth-child(2) { animation-delay: 0.1s; }
@@ -217,47 +190,24 @@
       100% { transform: scale(1.28); opacity: 0; }
     }
     @keyframes soundWave {
-      0%, 100% { height: 10px; }
-      50% { height: 34px; }
+      0%, 100% { height: 8px; }
+      50% { height: 24px; }
     }
 
-    h1 { margin: 0; font-size: clamp(22px, 3.2vw, 32px); line-height: 1.25; }
-    .lead { margin: 6px auto 0; max-width: 720px; color: var(--muted); font-size: 14.5px; }
+    .hero-copy { text-align: left; }
+    @media (max-width: 640px) { .hero-copy { text-align: center; } }
+    h1 { margin: 0; font-size: clamp(20px, 2.7vw, 27px); line-height: 1.25; font-weight: 800; }
+    .lead { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; }
 
-    /* Audio Controls */
-    .audio-controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      margin: 14px 0 18px;
-    }
-    .ctrl-btn, .ctrl-select {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 13px;
-      font-family: inherit;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-    .ctrl-btn:hover, .ctrl-select:hover { border-color: var(--border-strong); background: var(--card-hover); }
-    .ctrl-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #bae6fd; }
-    .ctrl-btn.danger:hover { border-color: rgba(248, 113, 113, 0.65); color: var(--danger); }
-
-    /* Search Box */
     .ask-box-wrap { max-width: 820px; margin: 0 auto; }
     .ask-form {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       background: var(--card);
       border: 1.5px solid var(--border-strong);
       border-radius: 16px;
-      padding: 8px;
-      box-shadow: var(--shadow), 0 0 32px rgba(56, 189, 248, 0.09);
+      padding: 7px;
+      box-shadow: var(--shadow), 0 0 28px rgba(56, 189, 248, 0.10);
     }
     .ask-input {
       flex: 1;
@@ -265,9 +215,9 @@
       border: none;
       outline: none;
       color: var(--text);
-      font-size: 15.5px;
+      font-size: 15px;
       font-family: inherit;
-      padding: 10px 14px;
+      padding: 9px 13px;
     }
     .ask-input::placeholder { color: #7ca396; }
     .ask-submit {
@@ -275,81 +225,71 @@
       color: #031510;
       border: none;
       border-radius: 12px;
-      padding: 0 22px;
-      font-size: 15px;
+      padding: 0 20px;
+      font-size: 14.5px;
       font-weight: 800;
       font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.15s ease, filter 0.15s ease;
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
     .ask-submit:hover { transform: translateY(-1px); filter: brightness(1.06); }
 
-    .scope-row {
+    .hero-subbar {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
       margin-top: 10px;
-      font-size: 12.5px;
-      color: var(--muted);
     }
-    .scope-pills { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-    .scope-btn {
-      background: var(--card-2);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 12px;
-      font-family: inherit;
-      cursor: pointer;
-    }
-    .scope-btn.active {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: var(--accent);
-      color: #e0f2fe;
-      font-weight: 700;
-    }
-
-    .quick-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 12px; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; flex: 1; }
     .chip {
-      background: rgba(16, 31, 27, 0.9);
+      background: rgba(15, 29, 25, 0.92);
       border: 1px solid var(--border);
       color: #cbe6dc;
       border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 12.5px;
+      padding: 5px 11px;
+      font-size: 12.2px;
       font-family: inherit;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .chip:hover { border-color: var(--accent); color: #fff; background: var(--card-hover); }
 
+    .mini-voice-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .mini-voice-row .ctrl-btn, .mini-voice-row .ctrl-select { padding: 5px 10px; font-size: 12px; border-radius: 9px; }
+
     .notice-bar {
       display: none;
-      margin: 14px auto 0;
+      margin: 10px auto 0;
       max-width: 780px;
-      padding: 10px 14px;
-      border-radius: 12px;
+      padding: 9px 13px;
+      border-radius: 11px;
       background: rgba(251, 191, 36, 0.1);
       border: 1px solid rgba(251, 191, 36, 0.35);
       color: #fde68a;
-      font-size: 13px;
+      font-size: 12.8px;
       text-align: left;
     }
     .notice-bar.visible { display: block; }
 
-    /* Answer Panel */
+    /* Answer Panel (Simplified-first + Collapsible Official Drawer) */
     .answer-panel {
       display: none;
       max-width: 960px;
-      margin: 0 auto 28px;
-      background: rgba(16, 31, 27, 0.95);
+      margin: 0 auto 24px;
+      background: rgba(15, 29, 25, 0.96);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
-      padding: 20px 22px;
+      padding: 18px 20px;
       box-shadow: var(--shadow);
     }
     .answer-panel.visible { display: block; }
@@ -359,17 +299,17 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
+      margin-bottom: 13px;
+      padding-bottom: 11px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .answer-title { font-size: 18px; font-weight: 700; color: #fff; }
+    .answer-title { font-size: 17.5px; font-weight: 800; color: #fff; }
     .intent-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
-      padding: 4px 10px;
+      font-size: 11.8px;
+      padding: 3px 10px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.14);
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -382,43 +322,40 @@
       background: var(--ok-bg);
       border: 1px solid var(--ok-border);
       border-left: 4px solid var(--ok);
-      border-radius: 14px;
-      padding: 16px 18px;
-      margin-bottom: 14px;
+      border-radius: 13px;
+      padding: 15px 17px;
+      margin-bottom: 13px;
     }
-    .simple-box-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .simple-tag { font-size: 12px; font-weight: 700; color: var(--ok); letter-spacing: 0.02em; }
-    .simple-summary-text { font-size: 15.5px; color: #f0fff8; font-weight: 600; margin-bottom: 10px; }
-    .simple-bullets { margin: 0; padding-left: 19px; display: grid; gap: 7px; font-size: 14.3px; color: #d8f8e8; }
+    .simple-tag { font-size: 11.8px; font-weight: 700; color: var(--ok); margin-bottom: 7px; display: block; }
+    .simple-summary-text { font-size: 15px; color: #f0fff8; font-weight: 600; margin-bottom: 9px; }
+    .simple-bullets { margin: 0; padding-left: 19px; display: grid; gap: 6px; font-size: 14px; color: #d8f8e8; }
 
-    .details-toggle-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+    .details-toggle-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
     .details-toggle-btn {
       background: var(--detail-bg);
       border: 1px solid var(--detail-border);
       color: #fde68a;
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-size: 13.5px;
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-size: 13px;
       font-weight: 700;
       font-family: inherit;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: all 0.16s ease;
+      transition: all 0.15s ease;
     }
-    .details-toggle-btn:hover { background: rgba(251, 191, 36, 0.16); border-color: #fbbf24; }
-    .details-toggle-btn.open { background: rgba(251, 191, 36, 0.18); border-color: #fbbf24; }
-
-    .details-drawer { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(251, 191, 36, 0.3); }
+    .details-toggle-btn:hover, .details-toggle-btn.open { background: rgba(251, 191, 36, 0.17); border-color: #fbbf24; }
+    .details-drawer { display: none; margin-top: 13px; padding-top: 13px; border-top: 1px dashed rgba(251, 191, 36, 0.3); }
     .details-drawer.open { display: block; }
-    .sources-label { font-size: 12.5px; color: #fde68a; margin-bottom: 10px; font-weight: 700; }
+    .sources-label { font-size: 12.2px; color: #fde68a; margin-bottom: 9px; font-weight: 700; }
     .match-list { display: grid; gap: 10px; }
-    .match-card { background: var(--card-2); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 12px; padding: 13px 15px; }
-    .match-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .match-doc { font-size: 13.5px; font-weight: 700; color: var(--accent); }
-    .match-heading { font-size: 13px; color: #f6e7b8; font-weight: 600; }
-    .match-excerpt { font-size: 13.4px; color: #d5e8e1; white-space: pre-line; }
+    .match-card { background: var(--card-2); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 12px; padding: 12px 14px; }
+    .match-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .match-doc { font-size: 13px; font-weight: 700; color: var(--accent); }
+    .match-heading { font-size: 12.5px; color: #f6e7b8; font-weight: 600; }
+    .match-excerpt { font-size: 13.2px; color: #d5e8e1; white-space: pre-line; }
     .match-excerpt mark { background: rgba(56, 189, 248, 0.28); color: #fff; padding: 0 3px; border-radius: 4px; }
     .match-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -429,6 +366,7 @@
       border-radius: 8px;
       padding: 5px 10px;
       font-size: 12px;
+      font-weight: 600;
       font-family: inherit;
       cursor: pointer;
     }
@@ -438,29 +376,204 @@
     .mini-btn.detail { background: var(--detail-bg); border-color: var(--detail-border); color: #fde68a; }
     .mini-btn.detail:hover { background: rgba(251, 191, 36, 0.2); }
 
-    /* Active Category Banner */
-    .org-banner {
+    /* ============================================================
+       HOME RECTANGULAR TILES GRID (Main Shinauri Navigation View)
+       ============================================================ */
+    .home-tiles-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 4px 0 14px;
+    }
+    .home-tiles-head h2 { margin: 0; font-size: 17px; font-weight: 800; color: #fff; }
+    .home-tiles-head span { font-size: 12.5px; color: var(--muted); }
+
+    .tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) { .tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .tiles-grid { grid-template-columns: 1fr; } }
+
+    .nav-tile {
+      --tile-accent: #38bdf8;
+      --tile-bg: rgba(56, 189, 248, 0.10);
+      position: relative;
+      text-align: left;
+      width: 100%;
+      min-height: 158px;
+      padding: 18px 18px 16px;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at top right, var(--tile-bg), transparent 62%),
+        linear-gradient(165deg, rgba(16, 33, 28, 0.96), rgba(9, 19, 16, 0.98));
+      border: 1.5px solid rgba(255, 255, 255, 0.09);
+      border-top: 3px solid var(--tile-accent);
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .nav-tile:hover {
+      transform: translateY(-4px);
+      border-color: var(--tile-accent);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 26px var(--tile-bg);
+    }
+    .nav-tile:focus-visible { outline: 2px solid var(--tile-accent); outline-offset: 2px; }
+
+    .nav-tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .nav-tile-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--tile-bg);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+      flex-shrink: 0;
+    }
+    .nav-tile-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #d7efe6;
+      white-space: nowrap;
+    }
+    .nav-tile-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 5px;
+      line-height: 1.25;
+    }
+    .nav-tile-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.45;
+    }
+    .nav-tile-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--tile-accent);
+    }
+    .nav-tile-arrow { transition: transform 0.16s ease; }
+    .nav-tile:hover .nav-tile-arrow { transform: translateX(4px); }
+
+    /* Full-width Library Bar Tile beneath the 3x2 grid */
+    .library-tile {
+      margin-top: 14px;
+      min-height: 76px;
+      flex-direction: row;
+      align-items: center;
+      padding: 15px 20px;
+      border-top: 1.5px solid rgba(56, 189, 248, 0.24);
+      border-left: 4px solid var(--accent);
+    }
+    .library-tile-left { display: flex; align-items: center; gap: 14px; }
+    .library-tile-foot {
+      border-top: none;
+      padding-top: 0;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    @media (max-width: 640px) {
+      .library-tile { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* ============================================================
+       FOCUSED SECTION DETAIL VIEW (When a Tile is Clicked)
+       ============================================================ */
+    .detail-nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .back-tiles-btn {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(34, 197, 94, 0.16));
+      border: 1.5px solid var(--border-strong);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 9px 15px;
+      font-size: 13.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .back-tiles-btn:hover { background: rgba(56, 189, 248, 0.28); transform: translateX(-2px); }
+
+    .detail-switcher { display: flex; flex-wrap: wrap; gap: 6px; }
+    .switch-pill {
+      background: var(--card-2);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .switch-pill:hover { border-color: var(--border-strong); color: #fff; }
+    .switch-pill.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: #e0f2fe;
+      font-weight: 700;
+    }
+
+    .section-banner {
       background: linear-gradient(135deg, rgba(16, 36, 31, 0.96), rgba(10, 22, 24, 0.96));
       border: 1px solid var(--border-strong);
       border-radius: 18px;
       padding: 18px 20px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
     }
-    .org-banner-main { max-width: 780px; }
-    .org-banner-title { font-size: 20px; font-weight: 700; margin: 0 0 4px; display: flex; align-items: center; gap: 9px; }
-    .org-banner-sub { margin: 0; font-size: 13.8px; color: var(--muted); }
+    .section-banner > div { flex: 1 1 420px; min-width: 0; }
+    .section-banner-title { font-size: 20px; font-weight: 800; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+    .section-banner-sub { margin: 0; font-size: 13.5px; color: var(--muted); max-width: 720px; }
     .org-speak-btn {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #031510;
       border: none;
       border-radius: 12px;
-      padding: 11px 16px;
-      font-size: 13.8px;
+      padding: 10px 16px;
+      font-size: 13.5px;
       font-weight: 800;
       font-family: inherit;
       cursor: pointer;
@@ -468,28 +581,72 @@
       align-items: center;
       gap: 8px;
       white-space: nowrap;
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.24);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.22);
     }
     .org-speak-btn:hover { filter: brightness(1.07); }
 
-    .section-head {
+    .sub-heading {
       display: flex;
-      flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
-      margin: 26px 0 12px;
+      margin: 20px 0 11px;
     }
-    .section-head h2 { margin: 0; font-size: 18.5px; }
-    .section-head span { font-size: 12.5px; color: var(--muted); }
+    .sub-heading h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .sub-heading span { font-size: 12px; color: var(--muted); }
 
-    .topics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 11px; }
+    /* Clean Rectangular Sub-Cards (Guides, Advice, Quick Cards) */
+    .cards-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 760px) { .cards-grid-2 { grid-template-columns: 1fr; } }
+
+    .guide-rect {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 15px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
+    }
+    .guide-rect:hover { border-color: var(--border-strong); background: var(--card-hover); transform: translateY(-2px); }
+    .guide-rect-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .guide-prio {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+    }
+    .guide-prio.p1 { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.1); }
+    .guide-prio.p2 { color: #fde68a; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.1); }
+    .guide-prio.p3 { color: #86efac; border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.1); }
+    .guide-rect-title { font-size: 15px; font-weight: 700; color: #fff; margin: 4px 0; line-height: 1.35; }
+    .guide-rect-summary { font-size: 13px; color: #c5e6d7; line-height: 1.45; }
+    .guide-rect-note { font-size: 11.8px; color: var(--muted); margin-top: 4px; }
+    .guide-rect-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
     .topic-card {
       text-align: left;
+      width: 100%;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 15px;
+      border-radius: 15px;
+      padding: 15px 16px;
       color: var(--text);
       cursor: pointer;
       font-family: inherit;
@@ -513,44 +670,25 @@
     .topic-icon { font-size: 20px; }
     .topic-tag {
       font-size: 11px;
-      padding: 2px 8px;
+      font-weight: 700;
+      padding: 2px 9px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.12);
       color: #bae6fd;
       border: 1px solid rgba(56, 189, 248, 0.25);
     }
-    .topic-title { font-size: 14.8px; font-weight: 700; }
-    .topic-desc { font-size: 12.6px; color: var(--muted); line-height: 1.4; }
+    .topic-title { font-size: 15px; font-weight: 700; }
+    .topic-desc { font-size: 12.8px; color: var(--muted); line-height: 1.42; }
 
-    /* Priority Tiers */
-    .tiers-wrap { display: grid; gap: 16px; margin-bottom: 30px; }
-    .tier-box { background: rgba(13, 26, 22, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 16px 18px; }
-    .tier-box.tier-1 { border-left: 4px solid var(--danger); }
-    .tier-box.tier-2 { border-left: 4px solid var(--warn); }
-    .tier-box.tier-3 { border-left: 4px solid var(--ok); }
-    .tier-head { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; color: #fff; }
-    .tier-list { display: grid; gap: 10px; }
-    .tier-row {
-      background: var(--card-2);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 13px 15px;
+    /* Filter Tabs & Search inside Advice / Library */
+    .filter-bar {
       display: flex;
       flex-wrap: wrap;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      margin-bottom: 14px;
     }
-    .tier-row:hover { border-color: var(--border-strong); background: #0f211c; }
-    .tier-row-info { flex: 1 1 360px; }
-    .tier-row-title { font-size: 14.8px; font-weight: 700; color: #fff; margin-bottom: 4px; }
-    .tier-row-simple { font-size: 13px; color: #bce2d1; line-height: 1.42; }
-    .tier-row-note { font-size: 11.8px; color: var(--muted); margin-top: 4px; }
-    .tier-row-actions { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
-
-    /* Explorer */
-    .explorer-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 7px; }
     .tab-btn {
       background: var(--card);
@@ -558,11 +696,12 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 7px 12px;
-      font-size: 13px;
+      font-size: 12.8px;
+      font-weight: 600;
       font-family: inherit;
       cursor: pointer;
     }
-    .tab-btn.active { color: #031510; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+    .tab-btn.active { color: #031510; background: var(--accent); border-color: var(--accent); font-weight: 800; }
     .doc-filter {
       background: var(--card-2);
       color: var(--text);
@@ -571,27 +710,10 @@
       padding: 8px 12px;
       font-size: 13px;
       font-family: inherit;
-      min-width: 250px;
+      min-width: 240px;
       outline: none;
     }
     .doc-filter:focus { border-color: var(--accent); }
-    .docs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
-    .doc-item {
-      background: var(--card);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 13px 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .doc-item:hover { border-color: var(--border-strong); background: var(--card-hover); }
-    .doc-item-cat { font-size: 11px; color: var(--accent); margin-bottom: 3px; }
-    .doc-item-title { font-size: 14px; font-weight: 700; line-height: 1.35; margin-bottom: 5px; }
-    .doc-item-summary { font-size: 12.4px; color: var(--muted); line-height: 1.4; }
-    .doc-item-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
 
     /* Modal */
     .modal-backdrop {
@@ -670,16 +792,16 @@
       border-radius: 14px;
       padding: 18px 20px;
     }
-    .modal-simple-title { font-size: 16.5px; font-weight: 700; color: #f0fff8; margin-bottom: 12px; }
-    .modal-simple-list { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 9px; font-size: 14.8px; color: #daf8eb; }
+    .modal-simple-title { font-size: 16px; font-weight: 700; color: #f0fff8; margin-bottom: 11px; }
+    .modal-simple-list { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; font-size: 14.5px; color: #daf8eb; }
     .modal-simple-actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .article-block { background: #08120f; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px; }
     .article-block-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; color: var(--accent); margin-bottom: 6px; font-size: 14px; }
-    .article-block-text { font-size: 13.6px; color: #d6ebe3; white-space: pre-line; }
+    .article-block-text { font-size: 13.5px; color: #d6ebe3; white-space: pre-line; }
 
-    footer { margin-top: 46px; text-align: center; font-size: 12.5px; color: var(--muted); border-top: 1px solid rgba(255, 255, 255, 0.07); padding-top: 18px; }
+    footer { margin-top: 38px; text-align: center; font-size: 12.2px; color: var(--muted); border-top: 1px solid rgba(255, 255, 255, 0.07); padding-top: 16px; }
 
-    /* Sticky Left-Edge Floating Shinauri Dock (Discord + One-Click IP Copy) */
+    /* Sticky Left-Edge Shinauri Dock */
     .left-dock {
       position: fixed;
       left: 16px;
@@ -821,8 +943,7 @@
     }
     @media (max-width: 680px) {
       .ask-form { flex-direction: column; }
-      .ask-submit { padding: 13px 18px; }
-      .docs-grid { grid-template-columns: 1fr; }
+      .ask-submit { padding: 12px 18px; }
     }
 
     /* Live visitors counter (WAU / whos.amung.us) — public pages only */
@@ -855,23 +976,10 @@
       box-shadow: 0 0 8px rgba(46, 230, 107, 0.85);
       animation: livePulse 1.8s ease-in-out infinite;
     }
-    #liveVisitors .live-widget {
-      display: inline-flex;
-      align-items: center;
-      height: 15px;
-      overflow: hidden;
-    }
-    @keyframes livePulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
-    }
+    #liveVisitors .live-widget { display: inline-flex; align-items: center; height: 15px; overflow: hidden; }
+    @keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     @media (max-width: 820px) {
-      #liveVisitors {
-        left: 10px;
-        bottom: 88px;
-        font-size: 11px;
-        padding: 5px 10px;
-      }
+      #liveVisitors { left: 10px; bottom: 88px; font-size: 11px; padding: 5px 10px; }
     }
     @media (prefers-reduced-motion: reduce) {
       #liveVisitors .live-dot { animation: none; }
@@ -880,74 +988,47 @@
 </head>
 <body>
   <div class="container">
-    <!-- Top Header -->
+    <!-- Slim Top Header -->
     <header class="topbar">
       <div class="brand">
         <a href="./" class="ctrl-btn" title="დაბრუნება სერვერების არჩევაზე" style="padding:6px 11px;font-weight:700;display:inline-flex;align-items:center;gap:7px;text-decoration:none;">
-          <img src="assets/site_logo.jpg" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,184,124,0.65);" />
+          <img src="assets/site_logo.jpg" alt="" style="width:19px;height:19px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,184,124,0.65);" />
           <span>← სერვერები</span>
         </a>
         <img src="assets/shinauri_logo.png" alt="Shinauri" class="brand-logo" />
         <div>
-          <div class="brand-title">ბოტი — Shinauri MMORPG Survival</div>
+          <div class="brand-title">Shinauri MMORPG Survival</div>
           <div class="brand-sub" id="dbStatsLabel">იტვირთება ვიკი ბაზა...</div>
         </div>
       </div>
       <div class="voice-status">
-        <button id="topIpBtn" class="pill ip-pill" type="button" title="დააჭირე IP-ის დასაკოპირებლად">📋 IP: Shinauri.online (Java 1.20.4)</button>
+        <button id="topIpBtn" class="pill ip-pill" type="button" title="დააჭირე IP-ის დასაკოპირებლად">📋 Shinauri.online (1.20.4)</button>
         <div class="pill">
           <span class="dot" id="ttsDot"></span>
-          <span id="ttsStatusText">ბოტის ხმა: მოწმდება...</span>
+          <span id="ttsStatusText">ხმა: მოწმდება...</span>
         </div>
       </div>
     </header>
 
-    <!-- 6 Dedicated Shinauri Menus -->
-    <section class="org-nav-wrap" aria-label="Shinauri ვიკის მენიუ">
-      <div class="org-nav-label">
-        <span><strong>📚 აირჩიე განყოფილება</strong> (Shinauri MMORPG-ის ოფიციალური ვიკი, კლასები, გაიდები, ბოსები და წესები):</span>
-        <span id="activeOrgCount"></span>
-      </div>
-      <div class="org-nav" id="orgNav"></div>
-    </section>
-
-    <!-- Centered Audio Bot & Smart Search -->
-    <section class="hero">
-      <div class="bot-stage" id="botStage">
-        <div class="bot-orb-wrap">
-          <div class="bot-ring"></div>
-          <div class="bot-orb" id="botOrb" title="დააჭირე გამეორებისთვის ან გასაჩერებლად">
-            <span class="wave-bar"></span>
-            <span class="wave-bar"></span>
-            <span class="wave-bar"></span>
-            <span class="wave-bar"></span>
-            <span class="wave-bar"></span>
+    <!-- Ask-the-Bot Zone (Directly Above the Rectangular Tiles) -->
+    <section class="hero" aria-label="ჰკითხე ბოტს">
+      <div class="hero-head">
+        <div class="bot-stage" id="botStage">
+          <div class="bot-orb-wrap">
+            <div class="bot-ring"></div>
+            <div class="bot-orb" id="botOrb" title="დააჭირე გამეორებისთვის ან გასაჩერებლად">
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+            </div>
           </div>
         </div>
-        <div>
-          <h1>მკითხე კლასი, გაიდი ან ბოსი — ბოტი მარტივად აგიხსნის</h1>
-          <p class="lead">
-            დაწერე ჩვეულებრივ სალაპარაკო ქართულად (ან ინგლისურად). ხმა ამბობს <strong>მარტივ შინაარსს</strong>, ხოლო სრული ოფიციალური ვიკი ცალკე ღილაკით იხსნება.
-          </p>
+        <div class="hero-copy">
+          <h1>მკითხე ნებისმიერი კლასი, გაიდი ან ბოსი</h1>
+          <p class="lead">ბოტი მარტივად აგიხსნის და გაგიხმოვანებს · ოფიციალური ვიკი ცალკე იხსნება</p>
         </div>
-      </div>
-
-      <div class="audio-controls">
-        <select id="voiceSelect" class="ctrl-select" title="ქართული უფასო ხმა">
-          <option value="ka-GE-GiorgiNeural" selected>🎙️ გიორგი (კაცი · უფასო)</option>
-          <option value="ka-GE-EkaNeural">🎙️ ეკა (ქალი · უფასო)</option>
-        </select>
-        <select id="rateSelect" class="ctrl-select" title="საუბრის სიჩქარე">
-          <option value="0.75">🐢 ნელი (0.75x)</option>
-          <option value="1" selected>⚡ ჩვეულებრივი (1x)</option>
-          <option value="1.25">🚀 სწრაფი (1.25x)</option>
-          <option value="1.5">🚀 ძალიან სწრაფი (1.5x)</option>
-          <option value="2">⚡ მაქსიმალური (2x)</option>
-        </select>
-        <button id="autoSpeakBtn" class="ctrl-btn active" type="button">🔊 ავტო-ხმა: ჩართული</button>
-        <button id="replayBtn" class="ctrl-btn" type="button">▶ გამეორება</button>
-        <button id="pauseBtn" class="ctrl-btn" type="button">⏸ პაუზა</button>
-        <button id="stopBtn" class="ctrl-btn danger" type="button">⏹ გაჩერება</button>
       </div>
 
       <div class="ask-box-wrap">
@@ -956,25 +1037,38 @@
             id="askInput"
             class="ask-input"
             type="text"
-            placeholder="მაგ: რაინდის სკილები · +15 ნივთს რამდენი რუნა ეტევა? · როგორ მოვკლათ Ender Dragon? · ტელეფონით შემოსვლა..."
+            placeholder="მაგ: რაინდის სკილები · +15 ნივთზე რამდენი რუნაა? · Ender Dragon · ტელეფონით შემოსვლა..."
           />
           <button type="submit" class="ask-submit">🎙️ ჰკითხე ბოტს</button>
         </form>
 
-        <div class="scope-row">
-          <span>ძებნის არეალი:</span>
-          <div class="scope-pills">
-            <button id="scopeAllBtn" type="button" class="scope-btn active">🌐 მთელ ვიკიში (15 გაიდი)</button>
-            <button id="scopeOrgBtn" type="button" class="scope-btn">🎯 მხოლოდ არჩეულ განყოფილებაში</button>
-          </div>
+        <div class="hero-subbar">
+          <div class="quick-chips" id="homeQuickChips"></div>
         </div>
 
-        <div class="quick-chips" id="exampleChips"></div>
+        <div class="mini-voice-row">
+          <select id="voiceSelect" class="ctrl-select" title="ქართული უფასო ხმა">
+            <option value="ka-GE-GiorgiNeural" selected>🎙️ გიორგი</option>
+            <option value="ka-GE-EkaNeural">🎙️ ეკა</option>
+          </select>
+          <select id="rateSelect" class="ctrl-select" title="საუბრის სიჩქარე">
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+          <button id="autoSpeakBtn" class="ctrl-btn active" type="button">🔊 ავტო-ხმა</button>
+          <button id="replayBtn" class="ctrl-btn" type="button">▶ გამეორება</button>
+          <button id="pauseBtn" class="ctrl-btn" type="button">⏸ პაუზა</button>
+          <button id="stopBtn" class="ctrl-btn danger" type="button">⏹</button>
+        </div>
+
         <div id="ttsFallbackNotice" class="notice-bar"></div>
       </div>
     </section>
 
-    <!-- Answer Panel -->
+    <!-- Simplified-First Answer Panel (Progressive Disclosure) -->
     <section class="answer-panel" id="answerPanel" aria-live="polite">
       <div class="answer-head">
         <div>
@@ -983,81 +1077,49 @@
           <div class="speak-badge" id="speakStatus">მზადაა</div>
         </div>
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button id="speakSummaryBtn" class="ctrl-btn active" type="button">🔊 მოისმინე მარტივად</button>
+          <button id="speakSummaryBtn" class="ctrl-btn active" type="button">🔊 მოისმინე</button>
           <button id="openTopDocSimpleBtn" class="ctrl-btn" type="button" style="display:none;">📄 სრული გაიდი</button>
+          <button id="closeAnswerBtn" class="ctrl-btn danger" type="button" title="დახურე პასუხი">✕</button>
         </div>
       </div>
 
       <div class="simple-box">
-        <div class="simple-box-head">
-          <span class="simple-tag">🟢 გამარტივებული ახსნა — მარტივი შინაარსი (ბოტი ამას კითხულობს)</span>
-        </div>
+        <span class="simple-tag">🟢 მარტივი ახსნა (ბოტი ამას კითხულობს)</span>
         <div class="simple-summary-text" id="answerSimpleSummary"></div>
         <ul class="simple-bullets" id="answerSimpleBullets"></ul>
       </div>
 
       <div class="details-toggle-row" id="detailsToggleRow">
         <button id="toggleDetailsBtn" class="details-toggle-btn" type="button">
-          📖 სრული / ოფიციალური ვიკი ტექსტის ნახვა (კონკრეტიკა)
+          📖 სრული ოფიციალური ვიკის ნახვა
         </button>
-        <span style="font-size:12px;color:var(--muted);">დაჭერით გაიხსნება ზუსტი სექციები Shinauri-ის ოფიციალური Discord ვიკიდან</span>
+        <span style="font-size:12px;color:var(--muted);">ზუსტი სექციები Shinauri-ის ოფიციალური Discord ვიკიდან</span>
       </div>
 
       <div class="details-drawer" id="detailsDrawer">
-        <div class="sources-label">📖 Shinauri-ის ოფიციალური ვიკის ზუსტი ტექსტი (კონკრეტიკა)</div>
+        <div class="sources-label">📖 ოფიციალური ვიკის ზუსტი ტექსტი</div>
         <div class="match-list" id="matchList"></div>
       </div>
     </section>
 
-    <!-- Practical Situation Advisor -->
-    <section style="margin-bottom:26px;">
-      <div class="section-head" style="margin-top:10px;">
-        <h2>🧭 პრაქტიკული რჩევები — „რა ვქნა?“ (დააკლიკე და ბოტი გირჩევს)</h2>
-        <span>სწრაფი ნაბიჯ-ნაბიჯ პასუხები Shinauri-ის ოფიციალური ვიკიდან</span>
+    <!-- HOME VIEW: Clean Rectangular Tiles Grid -->
+    <section id="homeTilesView" aria-label="Shinauri განყოფილებები">
+      <div class="home-tiles-head">
+        <h2>აირჩიე განყოფილება</h2>
+        <span>დააჭირე ნებისმიერ ოთხკუთხედს შიგთავსის გასახსნელად</span>
       </div>
-      <div class="tabs" id="adviceRoleTabs" style="margin-bottom:12px;">
-        <button class="tab-btn active" data-role="all" type="button">🧭 ყველა (8)</button>
-        <button class="tab-btn" data-role="start" type="button">🌐 დაწყება & წესები</button>
-        <button class="tab-btn" data-role="classes" type="button">⚔️ კლასები</button>
-        <button class="tab-btn" data-role="upgrade" type="button">⚒️ გაძლიერება</button>
-        <button class="tab-btn" data-role="bosses" type="button">👹 ბოსები</button>
-      </div>
-      <div class="topics-grid" id="adviceGrid"></div>
+      <div class="tiles-grid" id="homeTilesGrid"></div>
+      <div id="homeLibraryTileWrap"></div>
     </section>
 
-    <!-- Active Category Banner -->
-    <section class="org-banner">
-      <div class="org-banner-main">
-        <h2 class="org-banner-title" id="orgBannerTitle"></h2>
-        <p class="org-banner-sub" id="orgBannerSub"></p>
+    <!-- DETAIL VIEW: Focused Section Opened From Any Tile -->
+    <section id="sectionDetailView" class="hidden" aria-label="არჩეული განყოფილება">
+      <div class="detail-nav-bar">
+        <button id="backToTilesBtn" class="back-tiles-btn" type="button">← ყველა განყოფილება</button>
+        <div class="detail-switcher" id="detailSwitcher"></div>
       </div>
-      <button id="orgOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა (მარტივად)</button>
+      <div id="sectionDetailBody"></div>
     </section>
-
-    <!-- Quick Audio Explain Cards -->
-    <div class="section-head">
-      <h2>🎯 სწრაფი აუდიო ახსნები — დააკლიკე და ბოტი მარტივად აგიხსნის</h2>
-      <span>ხმა ამბობს გამარტივებულს · დეტალური სტატები იხსნება ცალკე ღილაკით</span>
-    </div>
-    <section class="topics-grid" id="topicsGrid"></section>
-
-    <!-- Prioritized Tiers -->
-    <div class="section-head">
-      <h2>📌 გაიდები პრიორიტეტის მიხედვით</h2>
-      <span>თითოეულს აქვს მარტივი ახსნა + სრული ოფიციალური ვიკი</span>
-    </div>
-    <section class="tiers-wrap" id="tiersWrap"></section>
-
-    <!-- Full Wiki Explorer -->
-    <div class="section-head">
-      <h2 id="explorerHeading">📚 სრული ვიკი ბაზა — ყველა 15 ოფიციალური დოკუმენტი</h2>
-      <span>კლასები · გაიდები · ბოსები & დანჯენები · სერვერი & წესები</span>
-    </div>
-    <div class="explorer-controls">
-      <div class="tabs" id="catTabs"></div>
-      <input id="docFilter" class="doc-filter" type="text" placeholder="🔍 გაფილტრე გაიდები..." />
-    </div>
-    <section class="docs-grid" id="docsGrid"></section>
 
     <footer id="footerStats">
       წყარო: მხოლოდ <strong>Shinauri MMORPG</strong>-ის ოფიციალური Discord ვიკი (<code>Shinauri.online · Java 1.20.4</code>). არაფერი გამოგონილი.
@@ -1081,7 +1143,7 @@
       <div class="modal-tabs">
         <div class="modal-tab-group">
           <button id="modalTabSimple" class="modal-tab-btn active-simple" type="button">🟢 გამარტივებული (შინაარსი)</button>
-          <button id="modalTabOfficial" class="modal-tab-btn" type="button">📖 სრული ოფიციალური ვიკი (კონკრეტიკა)</button>
+          <button id="modalTabOfficial" class="modal-tab-btn" type="button">📖 სრული ოფიციალური ვიკი</button>
         </div>
         <input id="modalArticleFilter" class="modal-search" type="text" placeholder="🔍 ძებნა სექციებში..." style="display:none;" />
       </div>
@@ -1089,7 +1151,7 @@
     </div>
   </div>
 
-  <!-- Sticky Left-Edge Shinauri Dock (Shinauri DC + Copy IP) -->
+  <!-- Sticky Left-Edge Shinauri Dock -->
   <aside class="left-dock" aria-label="Shinauri ბმულები">
     <a class="left-dock-card" href="https://discord.gg/A7pVN395fE" target="_blank" rel="noopener noreferrer" title="Shinauri Discord">
       <div class="left-dock-icon">
@@ -1141,17 +1203,17 @@
 
       const engine = window.createShinauriSearchEngine(DB);
       const docByTitle = new Map(DB.docs.map((d) => [d.title, d]));
+      const menuById = new Map(MENUS.map((m) => [m.id, m]));
+
+      function escapeHtml(str) {
+        return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
 
       const updatedLabel = (DB.meta && (DB.meta.updated_date || (DB.meta.updated_at || "").slice(0, 10))) || "";
       document.getElementById("dbStatsLabel").textContent =
-        `ოფიციალური Discord ვიკი: ${DB.docs.length} გაიდი · ${DB.chunks.length} სექცია · ${MENUS.length} მენიუ · Java 1.20.4${updatedLabel ? " · განახლება: " + updatedLabel : ""}`;
-      document.getElementById("scopeAllBtn").textContent = `🌐 მთელ ვიკიში (${DB.docs.length} გაიდი)`;
-      document.getElementById("explorerHeading").textContent =
-        `📚 სრული ვიკი ბაზა — ყველა ${DB.docs.length} ოფიციალური დოკუმენტი`;
-      const adviceAllBtn = document.querySelector('#adviceRoleTabs [data-role="all"]');
-      if (adviceAllBtn) adviceAllBtn.textContent = `🧭 ყველა (${ADVICE.length})`;
+        `${DB.docs.length} გაიდი · ${ADVICE.length} რჩევა · Java 1.20.4${updatedLabel ? " · " + updatedLabel : ""}`;
       document.getElementById("footerStats").innerHTML =
-        `წყარო: მხოლოდ <strong>Shinauri MMORPG</strong>-ის ოფიციალური Discord ვიკი (${DB.docs.length} გაიდი · <code>Shinauri.online · Java 1.20.4</code>${updatedLabel ? ` · ბაზის განახლება: <strong>${escapeHtml(updatedLabel)}</strong>` : ""}). არაფერი გამოგონილი.` +
+        `წყარო: მხოლოდ <strong>Shinauri MMORPG</strong>-ის ოფიციალური Discord ვიკი (${DB.docs.length} გაიდი · <code>Shinauri.online · Java 1.20.4</code>${updatedLabel ? ` · განახლება: <strong>${escapeHtml(updatedLabel)}</strong>` : ""}). არაფერი გამოგონილი.` +
         `<div style="margin-top:8px;">⚡ პროექტი შექმნილია <a href="https://discord.gg/YuRspZqZX3" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#8ea1ff;">JamerRp DC</a>-ის წევრების მიერ</div>`;
 
       // Copy IP helper (Shinauri.online)
@@ -1163,7 +1225,7 @@
           if (topBtn) topBtn.textContent = "✅ დაკოპირდა: Shinauri.online";
           if (dockLbl) dockLbl.textContent = "✅ კოპირდა!";
           setTimeout(() => {
-            if (topBtn) topBtn.textContent = "📋 IP: Shinauri.online (Java 1.20.4)";
+            if (topBtn) topBtn.textContent = "📋 Shinauri.online (1.20.4)";
             if (dockLbl) dockLbl.textContent = "IP კოპი";
           }, 1800);
         };
@@ -1302,7 +1364,7 @@
         const autoBtnTop = document.getElementById("autoSpeakBtn");
         if (autoBtnTop) {
           autoBtnTop.classList.toggle("active", autoSpeak);
-          autoBtnTop.textContent = autoSpeak ? "🔊 ავტო-ხმა: ჩართული" : "🔇 ავტო-ხმა: გამორთული";
+          autoBtnTop.textContent = autoSpeak ? "🔊 ავტო-ხმა" : "🔇 ავტო-ხმა";
         }
         if (dockAutoBtn) {
           dockAutoBtn.classList.toggle("active", autoSpeak);
@@ -1386,7 +1448,7 @@
         const chunks = splitIntoSpeechChunks(text, 400);
         if (!chunks.length) return;
         const voice = voiceSelect.value;
-        setSpeakingUI(true, "🔊 იტვირთება ბოტის ხმა...");
+        setSpeakingUI(true, "🔊 იტვირთება ხმა...");
         let nextPromise = null;
         for (let i = 0; i < chunks.length; i++) {
           if (mySession !== speechSessionId) break;
@@ -1471,7 +1533,7 @@
               if (info && info.ok) {
                 useLocalServerTTS = true;
                 ttsDot.classList.remove("warn");
-                ttsStatusText.textContent = "ბოტის ხმა: მზადაა (უფასო ქართული TTS)";
+                ttsStatusText.textContent = "ხმა: მზადაა";
                 return;
               }
             }
@@ -1479,15 +1541,12 @@
         }
         useLocalServerTTS = false;
         ttsDot.classList.add("warn");
-        ttsStatusText.textContent = "ბოტის ხმა: ოფლაინ რეჟიმი";
+        ttsStatusText.textContent = "ხმა: ოფლაინ";
       }
 
       // =========================================================
-      // 2. HTML Helpers & Answer Panel
+      // 2. Answer Panel (Simplified-First + Official Drawer)
       // =========================================================
-      function escapeHtml(str) {
-        return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      }
       function highlightText(text, tokens) {
         let html = escapeHtml(text);
         const good = (tokens || []).filter((t) => t.length >= 2).slice(0, 8);
@@ -1516,10 +1575,14 @@
         detailsDrawer.classList.toggle("open", detailsOpen);
         toggleDetailsBtn.classList.toggle("open", detailsOpen);
         toggleDetailsBtn.textContent = detailsOpen
-          ? `🔼 დამალე ოფიციალური ვიკი ტექსტი (${count} სექცია)`
-          : `📖 სრული / ოფიციალური ვიკი ტექსტის ნახვა (კონკრეტიკა · ${count} სექცია)`;
+          ? `🔼 დამალე ოფიციალური ვიკი (${count} სექცია)`
+          : `📖 სრული ოფიციალური ვიკის ნახვა (${count} სექცია)`;
       }
       toggleDetailsBtn.addEventListener("click", () => setDetailsDrawer(!detailsOpen, lastMatchCount));
+      document.getElementById("closeAnswerBtn").addEventListener("click", () => {
+        answerPanel.classList.remove("visible");
+        stopSpeaking();
+      });
 
       function renderMatches(matches, tokens) {
         matchList.innerHTML = "";
@@ -1537,7 +1600,7 @@
                 <div class="match-heading">${escapeHtml(ch.heading)}</div>
               </div>
               <div class="match-actions">
-                <button class="mini-btn listen-chunk-btn" type="button">🔊 მოისმინე სექცია</button>
+                <button class="mini-btn listen-chunk-btn" type="button">🔊 მოისმინე</button>
                 <button class="mini-btn detail open-doc-btn" type="button">📄 სრული გაიდი</button>
               </div>
             </div>
@@ -1566,38 +1629,15 @@
         renderMatches(matches || [], tokens || []);
         lastSpokenText = speech || summary || "";
         if (autoSpeak && lastSpokenText) speakText(lastSpokenText);
-        else setSpeakingUI(false, "დააჭირე „მოისმინე მარტივად“ ხმის ჩასართავად");
+        else setSpeakingUI(false, "დააჭირე „მოისმინე“ ხმის ჩასართავად");
         answerPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
       openTopDocSimpleBtn.addEventListener("click", () => { if (currentPrimaryDocId) openDocModal(currentPrimaryDocId, "official"); });
 
-      // =========================================================
-      // 3. Menus, Quick Cards & Priority Roadmaps
-      // =========================================================
-      let activeOrgId = "all";
-      let searchScope = "all";
-      const orgNav = document.getElementById("orgNav");
-      const activeOrgCount = document.getElementById("activeOrgCount");
-      const orgBannerTitle = document.getElementById("orgBannerTitle");
-      const orgBannerSub = document.getElementById("orgBannerSub");
-      const exampleChips = document.getElementById("exampleChips");
-      const topicsGrid = document.getElementById("topicsGrid");
-      const tiersWrap = document.getElementById("tiersWrap");
-      const scopeAllBtn = document.getElementById("scopeAllBtn");
-      const scopeOrgBtn = document.getElementById("scopeOrgBtn");
-
-      function getActiveOrg() { return MENUS.find((o) => o.id === activeOrgId) || MENUS[0]; }
-      function getOrgAllowedDocTitles(org) {
-        if (!org || org.id === "all") return null;
-        const set = new Set();
-        for (const t of org.tiers || []) for (const item of t.items || []) set.add(item.title);
-        for (const qc of org.quickCards || []) for (const h of qc.docHints || []) set.add(h);
-        return Array.from(set);
-      }
       function explainDocSimply(doc) {
         const simp = window.getShinauriSimplifiedDoc(doc);
         showAnswer({
-          title: `🟢 ${doc.title} — გამარტივებული ახსნა`,
+          title: `🟢 ${doc.title}`,
           intentLabel: `${doc.category}${doc.subcategory ? " › " + doc.subcategory : ""}`,
           summary: simp.summary,
           bullets: simp.bullets,
@@ -1608,145 +1648,11 @@
         });
       }
 
-      function renderOrgNav() {
-        orgNav.innerHTML = "";
-        for (const org of MENUS) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "org-btn" + (org.id === activeOrgId ? " active" : "");
-          btn.innerHTML = `<span>${org.icon}</span><span>${escapeHtml(org.shortName)}</span>`;
-          btn.addEventListener("click", () => { activeOrgId = org.id; renderOrgNav(); renderActiveOrg(); });
-          orgNav.appendChild(btn);
-        }
-      }
-
-      function renderActiveOrg() {
-        const org = getActiveOrg();
-        if (!org) return;
-        const allowed = getOrgAllowedDocTitles(org);
-        const cnt = allowed ? allowed.length : DB.docs.length;
-        activeOrgCount.textContent = `${org.icon} ${org.shortName} · ${cnt} გაიდი`;
-        if (org.id === "all") {
-          searchScope = "all";
-          scopeAllBtn.classList.add("active");
-          scopeOrgBtn.classList.remove("active");
-          scopeOrgBtn.style.display = "none";
-        } else {
-          scopeOrgBtn.style.display = "inline-flex";
-          scopeOrgBtn.textContent = `🎯 მხოლოდ: ${org.shortName} (${cnt})`;
-        }
-
-        orgBannerTitle.innerHTML = `<span>${org.icon}</span><span>${escapeHtml(org.name)}</span>`;
-        orgBannerSub.textContent = org.subtitle;
-
-        exampleChips.innerHTML = "";
-        for (const q of org.examples || []) {
-          const chip = document.createElement("button");
-          chip.type = "button"; chip.className = "chip"; chip.textContent = q;
-          chip.addEventListener("click", () => { document.getElementById("askInput").value = q; handleQuestion(q); });
-          exampleChips.appendChild(chip);
-        }
-
-        topicsGrid.innerHTML = "";
-        for (const card of org.quickCards || []) {
-          const btn = document.createElement("button");
-          btn.type = "button"; btn.className = "topic-card";
-          btn.innerHTML = `
-            <div class="topic-top"><span class="topic-icon">${card.icon}</span><span class="topic-tag">${escapeHtml(card.tag)}</span></div>
-            <div class="topic-title">${escapeHtml(card.title)}</div>
-            <div class="topic-desc">${escapeHtml(card.desc)}</div>
-          `;
-          btn.addEventListener("click", () => {
-            document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
-            btn.classList.add("active");
-            const sr = engine.search(card.searchQuery, { docHints: card.docHints || [], skipAdvice: true });
-            const sents = card.speech.split(/(?<=[.!?])\s+/).filter(Boolean);
-            showAnswer({
-              title: `${card.icon} ${card.title}`,
-              intentLabel: `${org.shortName} · ${card.tag}`,
-              summary: sents[0] || card.speech,
-              bullets: sents.slice(1),
-              speech: card.speech,
-              matches: sr.results,
-              tokens: sr.tokens,
-              primaryDocId: sr.results[0] ? sr.results[0].docId : null
-            });
-          });
-          topicsGrid.appendChild(btn);
-        }
-
-        tiersWrap.innerHTML = "";
-        for (const tier of org.tiers || []) {
-          const box = document.createElement("div");
-          box.className = `tier-box tier-${tier.level}`;
-          box.innerHTML = `<div class="tier-head">${escapeHtml(tier.label)}</div>`;
-          const list = document.createElement("div");
-          list.className = "tier-list";
-          for (const item of tier.items || []) {
-            const doc = docByTitle.get(item.title);
-            const simp = doc ? window.getShinauriSimplifiedDoc(doc) : null;
-            const row = document.createElement("div");
-            row.className = "tier-row";
-            row.innerHTML = `
-              <div class="tier-row-info">
-                <div class="tier-row-title">${escapeHtml(item.title)}</div>
-                <div class="tier-row-simple">🟢 ${escapeHtml(simp ? simp.summary : item.note)}</div>
-                <div class="tier-row-note">📌 მოიცავს: ${escapeHtml(item.note)}</div>
-              </div>
-              <div class="tier-row-actions">
-                <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე</button>
-                <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
-                <button class="mini-btn detail btn-modal-official" type="button">📖 კონკრეტიკა</button>
-              </div>
-            `;
-            if (doc) {
-              row.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
-              row.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
-              row.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
-            }
-            list.appendChild(row);
-          }
-          box.appendChild(list);
-          tiersWrap.appendChild(box);
-        }
-      }
-
-      document.getElementById("orgOverviewSpeakBtn").addEventListener("click", () => {
-        const org = getActiveOrg();
-        if (!org) return;
-        const sents = org.overviewSpeech.split(/(?<=[.!?])\s+/).filter(Boolean);
-        const allowed = getOrgAllowedDocTitles(org) || DB.docs.slice(0, 3).map((d) => d.title);
-        const preview = [];
-        for (const t of allowed.slice(0, 3)) {
-          const d = docByTitle.get(t);
-          if (d && (engine.chunksByDoc.get(d.id) || [])[0]) preview.push(engine.chunksByDoc.get(d.id)[0]);
-        }
-        showAnswer({
-          title: `${org.icon} ${org.name}`,
-          intentLabel: "განყოფილების სწრაფი მიმოხილვა",
-          summary: sents[0] || org.overviewSpeech,
-          bullets: sents.slice(1),
-          speech: org.overviewSpeech,
-          matches: preview,
-          tokens: [],
-          primaryDocId: preview[0] ? preview[0].docId : null
-        });
-      });
-
-      scopeAllBtn.addEventListener("click", () => { searchScope = "all"; scopeAllBtn.classList.add("active"); scopeOrgBtn.classList.remove("active"); });
-      scopeOrgBtn.addEventListener("click", () => { searchScope = "org"; scopeOrgBtn.classList.add("active"); scopeAllBtn.classList.remove("active"); });
-
-      // =========================================================
-      // 4. Question Handler & Advice Playbooks
-      // =========================================================
       function handleQuestion(query) {
         const q = (query || "").trim();
         if (!q) return;
         document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
-        const org = getActiveOrg();
-        const opts = searchScope === "org" && org.id !== "all" ? { allowedDocTitles: getOrgAllowedDocTitles(org) } : {};
-        let res = engine.search(q, opts);
-        if (!res.results.length && opts.allowedDocTitles) res = engine.search(q, {});
+        const res = engine.search(q, {});
         if (!res.results.length) {
           const notFound = "ბოდიში, ამ კითხვაზე ინფორმაცია Shinauri-ის ოფიციალურ Discord ვიკიში ვერ მოიძებნა.";
           showAnswer({
@@ -1772,115 +1678,508 @@
         });
       }
 
+      // =========================================================
+      // 3. Tile-First Shinauri Navigation (Rectangular Tiles -> Focused Section)
+      // =========================================================
+      function countMenuDocs(menu) {
+        if (!menu) return 0;
+        const set = new Set();
+        for (const t of menu.tiers || []) for (const it of t.items || []) set.add(it.title);
+        return set.size;
+      }
+
+      const TILE_SECTIONS = [
+        {
+          id: "advice",
+          icon: "🧭",
+          title: "რა ვქნა? — რჩევები",
+          shortLabel: "🧭 რა ვქნა?",
+          desc: "ნაბიჯ-ნაბიჯ პასუხები: შემოსვლა, კლასის არჩევა, უსაფრთხო +20 გაძლიერება და ბოსები",
+          badge: `${ADVICE.length} სიტუაცია`,
+          accent: "#38bdf8",
+          accentBg: "rgba(56, 189, 248, 0.14)"
+        },
+        {
+          id: "melee",
+          icon: "⚔️",
+          title: "ახლო კლასები",
+          shortLabel: "⚔️ ახლო კლასები",
+          desc: "რაინდი (Knight), დუელისტი (Duelist), მცველი (Tank) და 15+15+15 პროგრესია",
+          badge: `${countMenuDocs(menuById.get("melee"))} გაიდი`,
+          accent: "#f87171",
+          accentBg: "rgba(248, 113, 113, 0.14)"
+        },
+        {
+          id: "support",
+          icon: "🏹",
+          title: "შორი & Support",
+          shortLabel: "🏹 შორი & Support",
+          desc: "მშვილდოსანი (Archer), მკურნალი 2.0 (Healer) და მხარდამჭერი (Buffer)",
+          badge: `${countMenuDocs(menuById.get("support"))} გაიდი`,
+          accent: "#4ade80",
+          accentBg: "rgba(74, 222, 128, 0.14)"
+        },
+        {
+          id: "guides",
+          icon: "⚒️",
+          title: "სამჭედლო & მობილური",
+          shortLabel: "⚒️ სამჭედლო",
+          desc: "/upgrade შანსები, /elias რუნები, 100% Pity და ტელეფონით (PojavLauncher) თამაში",
+          badge: `${countMenuDocs(menuById.get("guides"))} გაიდი`,
+          accent: "#fbbf24",
+          accentBg: "rgba(251, 191, 36, 0.14)"
+        },
+        {
+          id: "bosses",
+          icon: "👹",
+          title: "ბოსები & დანჯენები",
+          shortLabel: "👹 ბოსები",
+          desc: "Ender Dragon ($50M), Boss Kaldor, King Skeleton & King of Zombies ტაქტიკა",
+          badge: `${countMenuDocs(menuById.get("bosses"))} ბოსი`,
+          accent: "#c084fc",
+          accentBg: "rgba(192, 132, 252, 0.14)"
+        },
+        {
+          id: "rules",
+          icon: "📜",
+          title: "სერვერი & წესები",
+          shortLabel: "📜 წესები",
+          desc: "IP: Shinauri.online (Java 1.20.4), აკრძალვები, სანქციები და დაშვებული მოდები",
+          badge: `${countMenuDocs(menuById.get("rules"))} დოკუმენტი`,
+          accent: "#2dd4bf",
+          accentBg: "rgba(45, 212, 191, 0.14)"
+        }
+      ];
+
+      const HOME_QUICK_CHIPS = [
+        "რა არის სერვერის IP და ტელეფონით შემოსვლა?",
+        "როგორ გავხსნა კლასი?",
+        "+15 ნივთს რამდენი რუნა ეტევა?",
+        "როგორ მოვკლათ Ender Dragon?"
+      ];
+
+      const homeQuickChips = document.getElementById("homeQuickChips");
+      for (const q of HOME_QUICK_CHIPS) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.textContent = q;
+        chip.addEventListener("click", () => {
+          document.getElementById("askInput").value = q;
+          handleQuestion(q);
+        });
+        homeQuickChips.appendChild(chip);
+      }
+
+      const homeTilesView = document.getElementById("homeTilesView");
+      const homeTilesGrid = document.getElementById("homeTilesGrid");
+      const homeLibraryTileWrap = document.getElementById("homeLibraryTileWrap");
+      const sectionDetailView = document.getElementById("sectionDetailView");
+      const detailSwitcher = document.getElementById("detailSwitcher");
+      const sectionDetailBody = document.getElementById("sectionDetailBody");
+
+      let activeSectionId = null;
       let activeAdviceRole = "all";
-      const adviceGrid = document.getElementById("adviceGrid");
-      const adviceRoleTabs = document.getElementById("adviceRoleTabs");
-      function renderAdviceCards() {
-        adviceGrid.innerHTML = "";
-        for (const pb of ADVICE.filter((x) => activeAdviceRole === "all" || x.role === activeAdviceRole)) {
+      let activeLibraryCat = "ALL";
+      let libraryQuery = "";
+
+      function renderHomeTiles() {
+        homeTilesGrid.innerHTML = "";
+        for (const tile of TILE_SECTIONS) {
           const btn = document.createElement("button");
-          btn.type = "button"; btn.className = "topic-card";
+          btn.type = "button";
+          btn.className = "nav-tile";
+          btn.dataset.section = tile.id;
+          btn.style.setProperty("--tile-accent", tile.accent);
+          btn.style.setProperty("--tile-bg", tile.accentBg);
           btn.innerHTML = `
-            <div class="topic-top"><span class="topic-icon">${pb.icon}</span><span class="topic-tag">${escapeHtml(pb.tag)}</span></div>
-            <div class="topic-title">${escapeHtml(pb.title)}</div>
-            <div class="topic-desc">${escapeHtml(pb.desc)}</div>
+            <div>
+              <div class="nav-tile-top">
+                <span class="nav-tile-icon">${tile.icon}</span>
+                <span class="nav-tile-badge">${escapeHtml(tile.badge)}</span>
+              </div>
+              <h3 class="nav-tile-title" style="margin-top:12px;">${escapeHtml(tile.title)}</h3>
+              <p class="nav-tile-desc">${escapeHtml(tile.desc)}</p>
+            </div>
+            <div class="nav-tile-foot">
+              <span>გახსნა</span>
+              <span class="nav-tile-arrow">→</span>
+            </div>
           `;
-          btn.addEventListener("click", () => {
-            document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
-            btn.classList.add("active");
-            const backing = engine.search(pb.searchQuery, { docHints: pb.boostDocs || [], skipAdvice: true });
-            showAnswer({
-              title: `${pb.icon} ${pb.title}`,
-              intentLabel: `🧭 პრაქტიკული რჩევა · ${pb.roleLabel}`,
-              summary: pb.summary,
-              bullets: pb.bullets,
-              speech: pb.speech,
-              matches: backing.results,
-              tokens: backing.tokens,
-              primaryDocId: backing.results[0] ? backing.results[0].docId : null
-            });
-          });
-          adviceGrid.appendChild(btn);
+          btn.addEventListener("click", () => openSection(tile.id, true));
+          homeTilesGrid.appendChild(btn);
+        }
+
+        homeLibraryTileWrap.innerHTML = "";
+        const libBtn = document.createElement("button");
+        libBtn.type = "button";
+        libBtn.className = "nav-tile library-tile";
+        libBtn.dataset.section = "library";
+        libBtn.innerHTML = `
+          <div class="library-tile-left">
+            <span class="nav-tile-icon" style="width:42px;height:42px;font-size:21px;">📚</span>
+            <div>
+              <div class="nav-tile-title" style="margin:0 0 2px;font-size:15.8px;">ყველა ოფიციალური გაიდი (${DB.docs.length})</div>
+              <div class="nav-tile-desc">სრული ვიკი ბიბლიოთეკა კატეგორიის ფილტრითა და სწრაფი ძებნით</div>
+            </div>
+          </div>
+          <div class="nav-tile-foot library-tile-foot">
+            <span>ბიბლიოთეკის გახსნა</span>
+            <span class="nav-tile-arrow">→</span>
+          </div>
+        `;
+        libBtn.addEventListener("click", () => openSection("library", true));
+        homeLibraryTileWrap.appendChild(libBtn);
+      }
+
+      function renderDetailSwitcher() {
+        detailSwitcher.innerHTML = "";
+        const allItems = [
+          ...TILE_SECTIONS.map((t) => ({ id: t.id, label: t.shortLabel })),
+          { id: "library", label: `📚 ყველა (${DB.docs.length})` }
+        ];
+        for (const it of allItems) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "switch-pill" + (it.id === activeSectionId ? " active" : "");
+          b.textContent = it.label;
+          b.addEventListener("click", () => openSection(it.id, true));
+          detailSwitcher.appendChild(b);
         }
       }
-      adviceRoleTabs.addEventListener("click", (e) => {
-        const btn = e.target.closest(".tab-btn");
-        if (!btn) return;
-        adviceRoleTabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeAdviceRole = btn.dataset.role;
-        renderAdviceCards();
-      });
 
-      // =========================================================
-      // 5. Full Explorer & Modal
-      // =========================================================
-      let activeCat = "ALL";
-      const catTabsEl = document.getElementById("catTabs");
-      const docsGrid = document.getElementById("docsGrid");
-      const docFilter = document.getElementById("docFilter");
+      function showHomeTiles(pushHash = false) {
+        activeSectionId = null;
+        sectionDetailView.classList.add("hidden");
+        homeTilesView.classList.remove("hidden");
+        if (pushHash && window.location.hash) {
+          try { history.pushState(null, "", window.location.pathname); } catch (_) {}
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
 
-      function renderCatTabs() {
+      function openSection(sectionId, pushHash = false) {
+        const validIds = new Set([...TILE_SECTIONS.map((t) => t.id), "library"]);
+        if (!validIds.has(sectionId)) {
+          showHomeTiles(false);
+          return;
+        }
+        activeSectionId = sectionId;
+        homeTilesView.classList.add("hidden");
+        sectionDetailView.classList.remove("hidden");
+        renderDetailSwitcher();
+
+        if (sectionId === "advice") renderAdviceSection();
+        else if (sectionId === "library") renderLibrarySection();
+        else renderMenuSection(sectionId);
+
+        if (pushHash) {
+          const targetHash = `#${sectionId}`;
+          if (window.location.hash !== targetHash) {
+            try { history.pushState(null, "", targetHash); } catch (_) {}
+          }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+
+      function renderAdviceSection() {
+        sectionDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>🧭</span><span>რა ვქნა? — სწრაფი პრაქტიკული რჩევები</span></h2>
+              <p class="section-banner-sub">დააკლიკე ნებისმიერ სიტუაციას — ბოტი მარტივად გირჩევს და გაგიხმოვანებს Shinauri-ის ოფიციალური ვიკიდან.</p>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <div class="tabs" id="secAdviceTabs">
+              <button class="tab-btn${activeAdviceRole === "all" ? " active" : ""}" data-role="all" type="button">🧭 ყველა (${ADVICE.length})</button>
+              <button class="tab-btn${activeAdviceRole === "start" ? " active" : ""}" data-role="start" type="button">🌐 დაწყება & წესები</button>
+              <button class="tab-btn${activeAdviceRole === "classes" ? " active" : ""}" data-role="classes" type="button">⚔️ კლასები</button>
+              <button class="tab-btn${activeAdviceRole === "upgrade" ? " active" : ""}" data-role="upgrade" type="button">⚒️ გაძლიერება</button>
+              <button class="tab-btn${activeAdviceRole === "bosses" ? " active" : ""}" data-role="bosses" type="button">👹 ბოსები</button>
+            </div>
+          </div>
+          <div class="cards-grid-2" id="secAdviceGrid"></div>
+        `;
+
+        const tabs = sectionDetailBody.querySelector("#secAdviceTabs");
+        const grid = sectionDetailBody.querySelector("#secAdviceGrid");
+
+        function fillAdvice() {
+          grid.innerHTML = "";
+          for (const pb of ADVICE.filter((x) => activeAdviceRole === "all" || x.role === activeAdviceRole)) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "topic-card";
+            btn.innerHTML = `
+              <div class="topic-top"><span class="topic-icon">${pb.icon}</span><span class="topic-tag">${escapeHtml(pb.tag)}</span></div>
+              <div class="topic-title">${escapeHtml(pb.title)}</div>
+              <div class="topic-desc">${escapeHtml(pb.desc)}</div>
+            `;
+            btn.addEventListener("click", () => {
+              grid.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
+              btn.classList.add("active");
+              const backing = engine.search(pb.searchQuery, { docHints: pb.boostDocs || [], skipAdvice: true });
+              showAnswer({
+                title: `${pb.icon} ${pb.title}`,
+                intentLabel: `🧭 პრაქტიკული რჩევა · ${pb.roleLabel}`,
+                summary: pb.summary,
+                bullets: pb.bullets,
+                speech: pb.speech,
+                matches: backing.results,
+                tokens: backing.tokens,
+                primaryDocId: backing.results[0] ? backing.results[0].docId : null
+              });
+            });
+            grid.appendChild(btn);
+          }
+        }
+
+        tabs.addEventListener("click", (e) => {
+          const btn = e.target.closest(".tab-btn");
+          if (!btn) return;
+          activeAdviceRole = btn.dataset.role;
+          tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          fillAdvice();
+        });
+        fillAdvice();
+      }
+
+      function renderMenuSection(menuId) {
+        const org = menuById.get(menuId);
+        if (!org) return;
+
+        // Deduplicated guides preserving priority level from menu tiers
+        const prioLabels = { 1: "🔴 მთავარი", 2: "🟡 საჭირო", 3: "🟢 დამატებითი" };
+        const guideEntries = [];
+        const seen = new Set();
+        for (const tier of org.tiers || []) {
+          for (const item of tier.items || []) {
+            if (seen.has(item.title)) continue;
+            seen.add(item.title);
+            guideEntries.push({ item, level: tier.level || 2, prioLabel: prioLabels[tier.level] || "📌 გაიდი" });
+          }
+        }
+
+        sectionDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>${org.icon}</span><span>${escapeHtml(org.name)}</span></h2>
+              <p class="section-banner-sub">${escapeHtml(org.subtitle)}</p>
+            </div>
+            <button id="secOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
+          </div>
+
+          <div class="quick-chips" id="secExampleChips" style="justify-content:flex-start;margin-bottom:16px;"></div>
+
+          <div class="sub-heading" style="margin-top:8px;">
+            <h3>📌 ოფიციალური გაიდები (${guideEntries.length})</h3>
+            <span>თითოეულს აქვს მარტივი ახსნა და სრული ვიკი</span>
+          </div>
+          <div class="cards-grid-2" id="secGuidesGrid"></div>
+
+          <div id="secQuickWrap" class="hidden">
+            <div class="sub-heading">
+              <h3>🎯 სწრაფი აუდიო ბარათები</h3>
+              <span>1 კლიკით მოსმენა</span>
+            </div>
+            <div class="cards-grid-2" id="secQuickGrid"></div>
+          </div>
+        `;
+
+        sectionDetailBody.querySelector("#secOverviewSpeakBtn").addEventListener("click", () => {
+          const sents = org.overviewSpeech.split(/(?<=[.!?])\s+/).filter(Boolean);
+          const preview = [];
+          for (const g of guideEntries.slice(0, 3)) {
+            const d = docByTitle.get(g.item.title);
+            if (d && (engine.chunksByDoc.get(d.id) || [])[0]) preview.push(engine.chunksByDoc.get(d.id)[0]);
+          }
+          showAnswer({
+            title: `${org.icon} ${org.name}`,
+            intentLabel: "განყოფილების სწრაფი მიმოხილვა",
+            summary: sents[0] || org.overviewSpeech,
+            bullets: sents.slice(1),
+            speech: org.overviewSpeech,
+            matches: preview,
+            tokens: [],
+            primaryDocId: preview[0] ? preview[0].docId : null
+          });
+        });
+
+        const chipsEl = sectionDetailBody.querySelector("#secExampleChips");
+        for (const q of org.examples || []) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip";
+          chip.textContent = `❓ ${q}`;
+          chip.addEventListener("click", () => {
+            document.getElementById("askInput").value = q;
+            handleQuestion(q);
+          });
+          chipsEl.appendChild(chip);
+        }
+
+        const guidesGrid = sectionDetailBody.querySelector("#secGuidesGrid");
+        for (const { item, level, prioLabel } of guideEntries) {
+          const doc = docByTitle.get(item.title);
+          const simp = doc ? window.getShinauriSimplifiedDoc(doc) : null;
+          const card = document.createElement("div");
+          card.className = "guide-rect";
+          card.innerHTML = `
+            <div>
+              <div class="guide-rect-top">
+                <span class="guide-prio p${level}">${escapeHtml(prioLabel)}</span>
+                <span style="font-size:11.5px;color:var(--muted);">${doc ? escapeHtml(doc.article_count_label || "") : ""}</span>
+              </div>
+              <div class="guide-rect-title">${escapeHtml(item.title)}</div>
+              <div class="guide-rect-summary">🟢 ${escapeHtml(simp ? simp.summary : item.note)}</div>
+              <div class="guide-rect-note">📌 ${escapeHtml(item.note)}</div>
+            </div>
+            <div class="guide-rect-actions">
+              <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე</button>
+              <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
+              <button class="mini-btn detail btn-modal-official" type="button">📖 სრული ვიკი</button>
+            </div>
+          `;
+          if (doc) {
+            card.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
+            card.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
+            card.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
+          }
+          guidesGrid.appendChild(card);
+        }
+
+        if (org.quickCards && org.quickCards.length) {
+          sectionDetailBody.querySelector("#secQuickWrap").classList.remove("hidden");
+          const qGrid = sectionDetailBody.querySelector("#secQuickGrid");
+          for (const card of org.quickCards) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "topic-card";
+            btn.innerHTML = `
+              <div class="topic-top"><span class="topic-icon">${card.icon}</span><span class="topic-tag">${escapeHtml(card.tag)}</span></div>
+              <div class="topic-title">${escapeHtml(card.title)}</div>
+              <div class="topic-desc">${escapeHtml(card.desc)}</div>
+            `;
+            btn.addEventListener("click", () => {
+              qGrid.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
+              btn.classList.add("active");
+              const sr = engine.search(card.searchQuery, { docHints: card.docHints || [], skipAdvice: true });
+              const sents = card.speech.split(/(?<=[.!?])\s+/).filter(Boolean);
+              showAnswer({
+                title: `${card.icon} ${card.title}`,
+                intentLabel: `${org.shortName} · ${card.tag}`,
+                summary: sents[0] || card.speech,
+                bullets: sents.slice(1),
+                speech: card.speech,
+                matches: sr.results,
+                tokens: sr.tokens,
+                primaryDocId: sr.results[0] ? sr.results[0].docId : null
+              });
+            });
+            qGrid.appendChild(btn);
+          }
+        }
+      }
+
+      function renderLibrarySection() {
         const counts = new Map();
         for (const d of DB.docs) counts.set(d.category, (counts.get(d.category) || 0) + 1);
-        catTabsEl.innerHTML = "";
+
+        sectionDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>📚</span><span>ყველა ოფიციალური გაიდი (${DB.docs.length})</span></h2>
+              <p class="section-banner-sub">Shinauri MMORPG Survival-ის სრული ვიკი ბიბლიოთეკა — აირჩიე კატეგორია ან მოძებნე სათაურით.</p>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <div class="tabs" id="libCatTabs"></div>
+            <input id="libDocFilter" class="doc-filter" type="text" placeholder="🔍 გაფილტრე გაიდები..." value="${escapeHtml(libraryQuery)}" />
+          </div>
+          <div class="cards-grid-2" id="libDocsGrid"></div>
+        `;
+
+        const catTabs = sectionDetailBody.querySelector("#libCatTabs");
+        const filterInput = sectionDetailBody.querySelector("#libDocFilter");
+        const docsGrid = sectionDetailBody.querySelector("#libDocsGrid");
+
         const allTab = document.createElement("button");
-        allTab.className = "tab-btn" + (activeCat === "ALL" ? " active" : "");
-        allTab.dataset.cat = "ALL"; allTab.type = "button";
+        allTab.type = "button";
+        allTab.className = "tab-btn" + (activeLibraryCat === "ALL" ? " active" : "");
+        allTab.dataset.cat = "ALL";
         allTab.textContent = `ყველა (${DB.docs.length})`;
-        catTabsEl.appendChild(allTab);
+        catTabs.appendChild(allTab);
         for (const [cat, cnt] of counts.entries()) {
           const btn = document.createElement("button");
-          btn.className = "tab-btn" + (activeCat === cat ? " active" : "");
-          btn.dataset.cat = cat; btn.type = "button";
+          btn.type = "button";
+          btn.className = "tab-btn" + (activeLibraryCat === cat ? " active" : "");
+          btn.dataset.cat = cat;
           btn.textContent = `${cat} (${cnt})`;
-          catTabsEl.appendChild(btn);
+          catTabs.appendChild(btn);
         }
-      }
 
-      function renderDocs() {
-        const q = docFilter.value.trim().toLowerCase();
-        const geoQ = engine.latinToGeorgian(q).toLowerCase();
-        docsGrid.innerHTML = "";
-        const filtered = DB.docs.filter((d) => {
-          if (activeCat !== "ALL" && d.category !== activeCat) return false;
-          if (!q) return true;
-          const simp = window.getShinauriSimplifiedDoc(d);
-          const hay = (d.title + " " + d.category + " " + d.subcategory + " " + simp.summary).toLowerCase();
-          return hay.includes(q) || (geoQ && hay.includes(geoQ)) || engine.looseKa(hay).includes(engine.looseKa(q + " " + geoQ));
+        function fillDocs() {
+          const q = libraryQuery.trim().toLowerCase();
+          const geoQ = engine.latinToGeorgian(q).toLowerCase();
+          docsGrid.innerHTML = "";
+          const filtered = DB.docs.filter((d) => {
+            if (activeLibraryCat !== "ALL" && d.category !== activeLibraryCat) return false;
+            if (!q) return true;
+            const simp = window.getShinauriSimplifiedDoc(d);
+            const hay = (d.title + " " + d.category + " " + d.subcategory + " " + simp.summary).toLowerCase();
+            return hay.includes(q) || (geoQ && hay.includes(geoQ)) || engine.looseKa(hay).includes(engine.looseKa(q + " " + geoQ));
+          });
+          for (const d of filtered) {
+            const simp = window.getShinauriSimplifiedDoc(d);
+            const item = document.createElement("div");
+            item.className = "guide-rect";
+            item.innerHTML = `
+              <div>
+                <div style="font-size:11.5px;color:var(--accent);margin-bottom:3px;">${escapeHtml(d.category)} › ${escapeHtml(d.subcategory)}</div>
+                <div class="guide-rect-title">${escapeHtml(d.title)}</div>
+                <div class="guide-rect-summary">🟢 ${escapeHtml(simp.summary)}</div>
+              </div>
+              <div class="guide-rect-actions">
+                <button class="mini-btn ok btn-exp-speak" type="button">🔊 მარტივად</button>
+                <button class="mini-btn btn-exp-simple" type="button">🟢 შინაარსი</button>
+                <button class="mini-btn detail btn-exp-official" type="button">📖 სრული ვიკი</button>
+              </div>
+            `;
+            item.querySelector(".btn-exp-speak").addEventListener("click", () => explainDocSimply(d));
+            item.querySelector(".btn-exp-simple").addEventListener("click", () => openDocModal(d.id, "simple"));
+            item.querySelector(".btn-exp-official").addEventListener("click", () => openDocModal(d.id, "official"));
+            docsGrid.appendChild(item);
+          }
+          if (!filtered.length) {
+            docsGrid.innerHTML = `<div style="color:var(--muted);padding:14px;">ამ ფილტრით გაიდი ვერ მოიძებნა.</div>`;
+          }
+        }
+
+        catTabs.addEventListener("click", (e) => {
+          const btn = e.target.closest(".tab-btn");
+          if (!btn) return;
+          activeLibraryCat = btn.dataset.cat;
+          catTabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          fillDocs();
         });
-        for (const d of filtered) {
-          const simp = window.getShinauriSimplifiedDoc(d);
-          const item = document.createElement("div");
-          item.className = "doc-item";
-          item.innerHTML = `
-            <div>
-              <div class="doc-item-cat">${escapeHtml(d.category)} › ${escapeHtml(d.subcategory)} · ${escapeHtml(d.article_count_label)}</div>
-              <div class="doc-item-title">${escapeHtml(d.title)}</div>
-              <div class="doc-item-summary">🟢 ${escapeHtml(simp.summary)}</div>
-            </div>
-            <div class="doc-item-actions">
-              <button class="mini-btn ok btn-exp-speak" type="button">🔊 მარტივად</button>
-              <button class="mini-btn btn-exp-simple" type="button">🟢 შინაარსი</button>
-              <button class="mini-btn detail btn-exp-official" type="button">📖 კონკრეტიკა</button>
-            </div>
-          `;
-          item.querySelector(".btn-exp-speak").addEventListener("click", () => explainDocSimply(d));
-          item.querySelector(".btn-exp-simple").addEventListener("click", () => openDocModal(d.id, "simple"));
-          item.querySelector(".btn-exp-official").addEventListener("click", () => openDocModal(d.id, "official"));
-          docsGrid.appendChild(item);
-        }
+        filterInput.addEventListener("input", () => {
+          libraryQuery = filterInput.value;
+          fillDocs();
+        });
+        fillDocs();
       }
-      catTabsEl.addEventListener("click", (e) => {
-        const btn = e.target.closest(".tab-btn");
-        if (!btn) return;
-        catTabsEl.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeCat = btn.dataset.cat;
-        renderDocs();
-      });
-      docFilter.addEventListener("input", renderDocs);
 
+      document.getElementById("backToTilesBtn").addEventListener("click", () => showHomeTiles(true));
+      window.addEventListener("hashchange", () => {
+        const h = (window.location.hash || "").replace(/^#/, "").trim();
+        if (h) openSection(h, false);
+        else showHomeTiles(false);
+      });
+
+      // =========================================================
+      // 4. Document Modal
+      // =========================================================
       const docModal = document.getElementById("docModal");
       const modalMeta = document.getElementById("modalMeta");
       const modalTitle = document.getElementById("modalTitle");
@@ -1927,7 +2226,7 @@
           blk.className = "article-block";
           if (currentHighlightChunkId && ch.id === currentHighlightChunkId) { blk.style.borderColor = "var(--accent)"; scrollTarget = blk; }
           blk.innerHTML = `
-            <div class="article-block-head"><span>${escapeHtml(ch.heading)}</span><button class="mini-btn" type="button">🔊 მოისმინე სექცია</button></div>
+            <div class="article-block-head"><span>${escapeHtml(ch.heading)}</span><button class="mini-btn" type="button">🔊 მოისმინე</button></div>
             <div class="article-block-text">${escapeHtml(ch.text)}</div>
           `;
           blk.querySelector("button").addEventListener("click", () => speakText(buildChunkSpeech(ch, doc.title)));
@@ -1971,7 +2270,7 @@
       rateSelect.addEventListener("change", () => setSpeed(parseFloat(rateSelect.value)));
       document.getElementById("speakSummaryBtn").addEventListener("click", () => { if (lastSpokenText) speakText(lastSpokenText); });
       document.getElementById("replayBtn").addEventListener("click", () => {
-        speakText(lastSpokenText || "გამარჯობა! მე ვარ Shinauri MMORPG Survival სერვერის ვიკი და აუდიო ბოტი. სერვერის IP არის Shinauri წერტილი online, ვერსია 1.20.4. აირჩიე კლასი, გაიდი ან ბოსი და მარტივად აგიხსნი.");
+        speakText(lastSpokenText || "გამარჯობა! მე ვარ Shinauri MMORPG Survival სერვერის ვიკი და აუდიო ბოტი. სერვერის IP არის Shinauri წერტილი online, ვერსია 1.20.4. აირჩიე განყოფილება ან დამისვი კითხვა და მარტივად აგიხსნი.");
       });
       document.getElementById("pauseBtn").addEventListener("click", togglePauseOrPlay);
       document.getElementById("stopBtn").addEventListener("click", stopSpeaking);
@@ -1992,11 +2291,9 @@
 
       // Boot
       syncAudioControlsUI();
-      renderOrgNav();
-      renderActiveOrg();
-      renderAdviceCards();
-      renderCatTabs();
-      renderDocs();
+      renderHomeTiles();
+      const initialHash = (window.location.hash || "").replace(/^#/, "").trim();
+      if (initialHash) openSection(initialHash, false);
       detectTTSEngine();
     })();
   </script>
