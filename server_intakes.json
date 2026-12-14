@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T16:44:32.963Z",
+  "updatedAt": "2026-12-14T20:20:37.029Z",
   "keys": [
+    {
+      "id": "key_mxnpw33x",
+      "prefix": "JMR-4E36••••",
+      "keyHash": "9740d36d2a099e429cf39264e50ad1ede729e50d95b2c2e9e56294e2802e5979",
+      "label": "shinauri",
+      "game": "minecraft",
+      "updateMode": "manual_update",
+      "autoPublish": false,
+      "status": "active",
+      "uses": 0,
+      "maxUses": 500,
+      "createdBy": "un2",
+      "createdAt": "2026-12-14T20:20:36.669Z"
+    },
     {
       "id": "key_mxni67zf",
       "prefix": "JMR-6257••••",
