@@ -8,7 +8,7 @@ import vm from "node:vm";
 import { readAnalyticsStore, buildAnalyticsReport, resetAnalyticsStore } from "./_analytics.js";
 
 const COOKIE_NAME = "ng_admin_sess";
-const DEFAULT_ALLOWED_IPS = "89.232.6.13";
+const DEFAULT_ALLOWED_IPS = "89.232.6.13,89.232.6.108";
 const DEFAULT_REPO = "reklamanoobtan-ui/ngjamer";
 const DEFAULT_BRANCH = "main";
 

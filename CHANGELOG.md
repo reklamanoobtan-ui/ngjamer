@@ -4,6 +4,11 @@
 
 ---
 
+## [2026-12-14] ადმინ პანელის დაშვებულ IP-ებში დაემატა 89.232.6.108
+- `api/admin.js`, `admin_backend.py`: `DEFAULT_ALLOWED_IPS` განახლდა `89.232.6.13,89.232.6.108`-ზე (პროვაიდერის დინამიკური IP-ის შეცვლის გამო).
+
+---
+
 ## [2026-12-14] საიტის სრული სტატისტიკა ადმინ პანელში (დღე/კვირა/თვე/წელი, კატეგორიები, ბოტი vs უჯრები)
 - `api/_analytics.js`, `api/track.js`, `analytics_local.py`, `api/admin.js`, `admin_backend.py`, `server.py`, `vercel.json`, `validate_repo.py`, `.gitignore`:
   - დაემატა მსუბუქი ანონიმური ტრეკინგის ენდპოინტი `POST /api/track` და ადმინ პანელის ენდპოინტები `GET /api/admin?action=analytics` / `POST /api/admin?action=reset_analytics`.

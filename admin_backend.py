@@ -35,7 +35,7 @@ def _get_config() -> dict:
     secret = os.environ.get("ADMIN_SECRET") or hashlib.sha256(
         f"{user}::{pass_}::ng_paneloba_v1".encode("utf-8")
     ).hexdigest()
-    allowed_raw = os.environ.get("ADMIN_ALLOWED_IPS", "89.232.6.13")
+    allowed_raw = os.environ.get("ADMIN_ALLOWED_IPS", "89.232.6.13,89.232.6.108")
     allowed_ips = [x.strip() for x in re.split(r"[\s,;]+", allowed_raw) if x.strip()]
     return {
         "user": user,
