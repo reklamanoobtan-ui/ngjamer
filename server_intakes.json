@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T16:40:20.775Z",
+  "updatedAt": "2026-12-14T16:44:22.365Z",
   "keys": [
     {
       "id": "key_mxni0td8",
@@ -10,7 +10,7 @@
       "game": "minecraft",
       "updateMode": "manual_update",
       "autoPublish": false,
-      "status": "active",
+      "status": "revoked",
       "uses": 0,
       "maxUses": 500,
       "createdBy": "un2",
