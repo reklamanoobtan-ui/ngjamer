@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-14T15:44:14.223Z",
+  "keys": [
+    {
+      "id": "key_mxng0nq5",
+      "prefix": "JMR-8C99••••",
+      "keyHash": "23dc08fb35f7e9c89764e1d1ab3333d20dcbd08ad3f5c69b635e58572a7bcd75",
+      "label": "CFX FiveM Test2 (D:\\txData)",
+      "game": "gta5rp",
+      "status": "active",
+      "uses": 0,
+      "maxUses": 3,
+      "createdBy": "unoobi",
+      "createdAt": "2026-12-14T15:44:13.853Z"
+    }
+  ],
+  "submissions": []
+}
