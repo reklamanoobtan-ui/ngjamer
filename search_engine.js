@@ -988,24 +988,34 @@
       if (!playbooks || !playbooks.length) return null;
       const qLow = query.toLowerCase();
       const geoLow = latinToGeorgian(query).toLowerCase();
-      const hay = `${qLow} ${geoLow}`;
+      const geoForce = latinToGeorgianForce(query).toLowerCase();
+      const hay = `${qLow} ${geoLow} ${geoForce}`;
       const hayLoose = looseKa(hay);
+      const hayCompact = compactNorm(qLow);
 
-      // Only trigger situation playbooks when the user asks for action/advice or describes a live situation
-      const asksAdvice = /(რა ვკნა|რავკნა|რა ვკნატ|რავკნატ|რა გავაკეტ|როგორ მოვიკც|მირჩი|რჩევ|გავიტაცე|მოვიპარე|დავიჩირ|დავიჩრ|დავაკავე|დამაკავ|დამიჩირ|გამიტაც|მზევლად|მზევალი ვარ|მაზარცვ|მზარცვ|გამიკრაშ|გამეტიშ|მომკლეს|მოვკვდი|დამირგვი|გავდივარ|ვგეგმავ|გვინდა|ყიდვა მინდა|როგორ ვიკიდ|როგორ ავიგ|როგორ დავაკავ|როგორ გავზარცვ|როგორ გავიტაც|როგორ დავცერ|როგორ ჩავატარ)/.test(hayLoose);
-      if (!asksAdvice) return null;
+      // Only trigger situation playbooks when the user asks for action/advice, describes a live situation, or hits an explicit trigger
+      const asksAdvice = /(რა ვკნა|რავკნა|რა ვკნატ|რავკნატ|რა გავაკეტ|როგორ მოვიკც|მირჩი|რჩევ|გავიტაცე|მოვიპარე|დავიჩირ|დავიჩრ|დავაკავე|დამაკავ|დამიჩირ|გამიტაც|მზევლად|მზევალი ვარ|მაზარცვ|მზარცვ|გამიკრაშ|გამეტიშ|მომკლეს|მოვკვდი|დამირგვი|გავდივარ|ვგეგმავ|გვინდა|ყიდვა მინდა|როგორ ვიკიდ|როგორ ავიგ|როგორ დავაკავ|როგორ გავზარცვ|როგორ გავიტაც|როგორ დავცერ|როგორ ჩავატარ|რაარი|რა არი|სადაა|რისია|როგორ ვისცავლ|როგორ გავიაზრ|როგორ ჩავსვა|რამდენი ხნიტ|რამდენი ცუტ|რა მუხლ|მესროდ|მესროლ|ესროლ|არ დამემორჩ|არ მემორჩ|გამეკცა|გაიტაცა|გაზარცვ|შეიპარ|მოიპარა|ვუპოვე|შემომტავაზ|მტავაზობ|მაგინა|აგინა|დამცკები|პოლიციაში დავიცკ|სსკ|კოდეკსი როგორ)/.test(hayLoose);
 
       let best = null;
       let bestScore = 0;
 
       for (const pb of playbooks) {
         let score = 0;
+        let hitSingle = false;
         for (const trig of pb.singleTriggers || []) {
           const tl = looseKa(trig);
-          if (hay.includes(trig.toLowerCase()) || hayLoose.includes(tl)) {
+          const tc = compactNorm(trig);
+          if (
+            hay.includes(trig.toLowerCase()) ||
+            hayLoose.includes(tl) ||
+            (tc.length >= 6 && hayCompact.includes(tc))
+          ) {
             score += 6;
+            hitSingle = true;
           }
         }
+        if (!asksAdvice && !hitSingle) continue;
+
         if (pb.anyGroups && pb.anyGroups.length === 2) {
           const g1 = pb.anyGroups[0].some((w) => hay.includes(w) || hayLoose.includes(looseKa(w)));
           const g2 = pb.anyGroups[1].some((w) => hay.includes(w) || hayLoose.includes(looseKa(w)));
@@ -1013,11 +1023,15 @@
         }
 
         // Disambiguate closely related situations cleanly
-        if (pb.id === "advice_stole_car" && /(მანკან|ავტო|მოტო)/.test(hayLoose) && /(გავიტაც|გატაც|მოვიპარ|მომსდევ|დევნ)/.test(hayLoose)) {
+        const isCopArrestQuery = /(დავიჩირ|დავიჩრ|დავაკავ|ჩავსვა|რა მუხლ|მესროდ|მესროლ|ესროლ|გაიტაცა|მოიპარა|გაზარცვა|შეიპარა|არ დამემორჩ|ვუპოვე|კრტამ)/.test(hayLoose);
+        if (pb.id === "advice_stole_car" && !isCopArrestQuery && /(მანკან|ავტო|მოტო)/.test(hayLoose) && /(გავიტაც|მოვიპარ|მომსდევ|დევნ)/.test(hayLoose)) {
           score += 4;
         }
         if (pb.id === "advice_caught_criminal" && /(დავიჩირ|დავიჩრ|დავაკავ|ჩავიჩირ|ავიკვან)/.test(hayLoose)) {
-          score += 5;
+          score += 3;
+        }
+        if (pb.id && pb.id.startsWith("advice_police_") && score >= 5) {
+          score += 4;
         }
         if (pb.id === "advice_got_arrested" && /(დამაკავ|დამიჩირ|დამადეს)/.test(hayLoose)) {
           score += 5;
