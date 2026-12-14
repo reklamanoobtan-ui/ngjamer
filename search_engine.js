@@ -22,7 +22,7 @@
   function latinToGeorgian(str) {
     if (!/[a-zA-Z]/.test(str)) return "";
     let out = str;
-    const acronyms = /\b(dm|mdm|mg|pg|rk|nlr|db|tk|sk|nrd|nrp|nonrp|ooc|ic|gz|rz|lz|fz|hw|rp|ck|afk|warn|ban|mute|gunban|demorgan|ssg|sis|sps|ems|ng|swap|loot|code|gov|capture|airdrop|raid)\b/gi;
+    const acronyms = /\b(dm|mdm|mg|pg|rk|nlr|db|tk|sk|nrd|nrp|nonrp|ooc|ic|gz|rz|lz|fz|hw|rp|ck|fck|afk|warn|ban|mute|gunban|demorgan|ssg|sis|sps|ems|ng|swap|loot|code|gov|capture|airdrop|raid|vdm|rdm|ten|taser|bodycam|vip)\b/gi;
     const placeholders = [];
     out = out.replace(acronyms, (m) => {
       placeholders.push(m);
@@ -34,6 +34,37 @@
     out = out.replace(/[A-Za-z]/g, (ch) => LATIN_CHARS[ch] || LATIN_CHARS[ch.toLowerCase()] || ch);
     out = out.replace(/\u0001(\d+)\u0002/g, (_, i) => placeholders[Number(i)]);
     return out;
+  }
+
+  // Phonetic Latin -> Georgian for mixed-script & compound matching (e.g. "ten-კოდები" <-> "ტენკოდები", "AirDrop" <-> "აირდროპი")
+  function latinToGeorgianForce(str) {
+    if (!str) return "";
+    if (!/[a-zA-Z]/.test(str)) return str;
+    let out = String(str).toLowerCase();
+    const phonetic = [
+      ["tencode", "ტენკოდ"], ["ten-code", "ტენკოდ"], ["ten", "ტენ"], ["code", "კოდ"],
+      ["airdrop", "აირდროპ"], ["gunban", "განბან"], ["demorgan", "დემორგან"],
+      ["taser", "ტეიზერ"], ["bodycam", "ბოდიკამ"], ["nonrp", "ნონრპ"],
+      ["metagaming", "მეტაგეიმინგ"], ["powergaming", "პაუერგეიმინგ"],
+      ["deathmatch", "დესმაჩ"], ["drive-by", "დრაივბაი"], ["driveby", "დრაივბაი"],
+      ["combat", "კომბატ"], ["green", "გრინ"], ["red", "რედ"], ["light", "ლაით"], ["zone", "ზონ"],
+      ["voice", "ვოის"], ["changer", "ჩეინჯერ"], ["bad-leader", "ბადლიდერ"], ["leader", "ლიდერ"],
+      ["freeshot", "ფრიშოტ"], ["swap", "სვაპ"], ["loot", "ლუთ"], ["cheats", "ჩეთ"], ["cheat", "ჩეთ"],
+      ["barracks", "ბარაქს"], ["insurgent", "ინსურჯენტ"], ["zancudo", "ზანკუდო"], ["cayo", "კაიო"],
+      ["ammu-nation", "ამუნეიშენ"], ["ghetto", "გეტო"], ["news", "ნიუს"], ["warn", "ვარნ"],
+      ["mute", "მიუთ"], ["kick", "კიკ"], ["ban", "ბან"], ["afk", "აფკ"], ["vip", "ვიპ"],
+      ["caps", "კაპს"], ["static", "სტატიკ"], ["nickname", "ნიკნეიმ"], ["discord", "დისკორდ"],
+      ["sh", "შ"], ["ch", "ჩ"], ["dz", "ძ"], ["ts", "ც"], ["gh", "ღ"], ["kh", "ხ"], ["zh", "ჟ"], ["ph", "ფ"], ["th", "თ"]
+    ];
+    for (const [lat, geo] of phonetic) {
+      out = out.split(lat).join(geo);
+    }
+    out = out.replace(/[a-z]/g, (ch) => LATIN_CHARS[ch] || ch);
+    return out;
+  }
+
+  function compactNorm(str) {
+    return looseKa(latinToGeorgianForce(str)).replace(/[^ა-ჰ0-9]+/g, "");
   }
 
   const KA_SUFFIXES = [
@@ -55,24 +86,81 @@
 
   const STOP_WORDS = new Set([
     "რა", "არის", "არი", "იყო", "იყოს", "როგორ", "რამდენი", "რამდენ", "შეიძლება", "თუ", "არა", "და", "ან",
-    "რომ", "აქვს", "აქვთ", "მითხარი", "ამიხსენი", "წესი", "წესები", "კანონი", "მუხლი", "შესახებ",
+    "რომ", "აქვს", "აქვთ", "მითხარი", "მითხარით", "გვითხარი", "ამიხსენი", "წესი", "წესები", "კანონი", "მუხლი", "შესახებ",
     "მიხედვით", "დროს", "შემთხვევაში", "უნდა", "მე", "შენ", "ის", "მათ", "ჩემი", "ჩვენ", "ვინმე", "ვინმეს",
     "მაინტერესებს", "გთხოვ", "სად", "ვინ", "ვის", "რას", "ნიშნავს", "ხდება", "სასჯელი", "მომივა",
     "მოსულა", "მაქვს", "შემიძლია", "მერე", "როცა", "თუკი", "რატომ", "ხომ", "არსებობს", "საჭიროა", "მჭირდება",
-    "რავქნა", "ვქნა", "რავქნათ", "ვქნათ", "გავაკეთო", "მირჩიე", "რჩევა", "რჩევები", "მოვიქცე", "ქნა"
+    "რავქნა", "ვქნა", "რავქნათ", "ვქნათ", "გავაკეთო", "მირჩიე", "რჩევა", "რჩევები", "მოვიქცე", "ქნა",
+    "მინდა", "გვინდა", "მაჩვენე", "მომეცი", "მომე", "დამიწერე", "გამიგე", "მიპოვე", "ვნახო", "ნახვა",
+    "მოვისმინო", "გახსენი", "იცი", "ბოტ", "ბოტო", "თამაშში", "სერვერზე", "საიტზე", "ახსნა", "ინფორმაცია", "ინფო", "დეტალები", "ყველა"
   ]);
 
-  // Colloquial Georgian & RP slang -> Official legal/rule vocabulary
+  // Colloquial Georgian, mixed-script, glued words & RP slang -> Official legal/rule vocabulary
   const CONCEPT_SYNONYMS = {
+    // Ten-codes & radio communication
+    "ტენკოდ": ["ten-კოდები", "10-კოდები", "10-4", "10-20", "code 0", "რადიოკავშირი"],
+    "ტენ": ["ten-კოდები", "10-კოდები", "code 0", "10-4"],
+    "10-კოდ": ["ten-კოდები", "10-კოდები", "10-4", "code 0"],
+    "10კოდ": ["ten-კოდები", "10-კოდები", "10-4", "code 0"],
+    "tencode": ["ten-კოდები", "10-კოდები", "code 0", "10-4"],
+    "tencodes": ["ten-კოდები", "10-კოდები", "code 0", "10-4"],
+    "რადიოკოდ": ["ten-კოდები", "10-კოდები", "რადიოკავშირი", "code 0"],
+    "რაცი": ["რადიოკავშირი", "ten-კოდები", "კოდი"],
+    "კოდ": ["ten-კოდები", "კოდი"],
+    "code": ["ten-კოდები", "code 0", "code 4", "code red", "კოდი"],
+    "კოდე": ["ten-კოდები", "code 0", "code 4", "code red"],
+
+    // Codes & State Agencies / Factions
     "სსკ": ["სისხლის სამართლის კოდექსი", "სსკ"],
     "ასკ": ["ადმინისტრაციულ სამართალდარღვევათა კოდექსი", "ასკ"],
     "სუს": ["სახელმწიფო უსაფრთხოების სამსახური", "სუს"],
+    "ssg": ["სახელმწიფო უსაფრთხოების სამსახური", "სუს"],
+    "ფბი": ["სახელმწიფო უსაფრთხოების სამსახური", "სუს"],
+    "ფიბ": ["სახელმწიფო უსაფრთხოების სამსახური", "სუს"],
+    "fib": ["სახელმწიფო უსაფრთხოების სამსახური", "სუს"],
+    "fbi": ["სახელმწიფო უსაფრთხოების სამსახური", "სუს"],
     "სსს": ["სპეციალური საგამოძიებო სამსახური", "სსს"],
-    "სპს": ["სპეციალური პენიტენციური სამსახური", "სპს"],
+    "sis": ["სპეციალური საგამოძიებო სამსახური", "სსს"],
+    "სპს": ["სპეციალური პენიტენციური სამსახური", "სპს", "ციხე", "ბადრაგი"],
+    "sps": ["სპეციალური პენიტენციური სამსახური", "სპს"],
+    "ბადრაგ": ["სპს", "სპეციალური პენიტენციური სამსახური", "პატიმართა"],
+    "პენიტენც": ["სპს", "სპეციალური პენიტენციური სამსახური"],
     "სსდ": ["სასწრაფო სამედიცინო დახმარება", "სსდ"],
+    "ems": ["სასწრაფო სამედიცინო დახმარება", "სსდ"],
+    "ემს": ["სასწრაფო სამედიცინო დახმარება", "სსდ"],
     "მედიკოს": ["სსდ", "სასწრაფო სამედიცინო"],
+    "მედიკ": ["სსდ", "სასწრაფო სამედიცინო"],
     "ექიმ": ["სსდ", "სასწრაფო სამედიცინო"],
-    "სასწრაფ": ["სსდ"],
+    "სასწრაფ": ["სსდ", "სასწრაფო სამედიცინო"],
+    "წამალ": ["ფარმაკოლოგია", "სსდ"],
+    "ფარმაკოლ": ["სსდ-ის ფარმაკოლოგია", "წამალი"],
+    "პდ": ["პოლიცია", "პოლიციის"],
+    "ლსპდ": ["პოლიცია", "პოლიციის"],
+    "pd": ["პოლიცია", "პოლიციის"],
+    "lspd": ["პოლიცია", "პოლიციის"],
+    "police": ["პოლიცია", "პოლიციის"],
+    "კოპ": ["პოლიცია", "პოლიციის"],
+    "მენტ": ["პოლიცია", "პოლიციის"],
+    "სანგ": ["ეროვნული გვარდია", "გვარდიის", "fz"],
+    "sang": ["ეროვნული გვარდია", "გვარდიის", "fz"],
+    "არმი": ["ეროვნული გვარდია", "გვარდიის"],
+    "ჯარ": ["ეროვნული გვარდია", "გვარდიის", "სამხედრო"],
+    "სამხედრო": ["ეროვნული გვარდია", "გვარდიის", "fz"],
+    "ნიუს": ["ng news", "მედია", "ეთერების", "განცხადებების"],
+    "news": ["ng news", "მედია"],
+    "ჟურნალისტ": ["ng news", "მედია"],
+    "ეჩწ": ["ეთერების ჩატარების წესები", "ng news"],
+    "გრწ": ["განცხადებების რედაქტირების წესები", "ng news"],
+    "მერია": ["მთავრობა", "მთავრობის", "პრემიერ"],
+    "გოვ": ["/gov", "მთავრობა", "მთავრობის"],
+    "gov": ["/gov", "მთავრობა", "მთავრობის"],
+    "ადვოკატ": ["ადვოკატურისა", "ადვოკატი", "საპროცესო"],
+    "პროკურორ": ["პროკურატურის", "პროკურორი"],
+    "მოსამართლ": ["სასამართლო", "მართლმსაჯულების"],
+    "იმუნიტეტ": ["ხელშეუხებლობის"],
+    "ხელშეუხებ": ["ხელშეუხებლობის", "იმუნიტეტი"],
+
+    // Crime, Gangs, Bikers, Families
     "კრაიმ": ["კრიმინალურ", "ბანდ", "ბაიკერ"],
     "ბანდ": ["კრიმინალურ", "ბანდ"],
     "მაფი": ["კრიმინალურ", "ბანდ", "ბაიკერ", "საოჯახო"],
@@ -84,23 +172,50 @@
     "ფემილი": ["families", "საოჯახო"],
     "ლოსტ": ["the lost mc"],
     "ანგელ": ["angels of death"],
+    "გეტო": ["ghetto", "red zone", "სახიფათო უბანი"],
+    "დრესკოდ": ["დრეს-კოდ", "70%", "ტანსაცმელი"],
+    "დრეს": ["დრეს-კოდ", "70%"],
+    "dresscode": ["დრეს-კოდ", "70%"],
+    "კაპტ": ["ტერიტორიისთვის ომის"],
+    "კაპტურ": ["ტერიტორიისთვის ომის"],
+    "ბიზვარ": ["ბენზინგასამართი", "ტერიტორიისთვის ომის", "ოჯახების ომის"],
+    "კალონკ": ["ბენზინგასამართი სადგურებისთვის"],
+    "დილერ": ["უბნის კონტაქტები"],
+    "ზაკლადკ": ["უბნის კონტაქტები", "ნარკოტიკ"],
+    "ნარკოტ": ["ნარკოტიკულ", "უბნის კონტაქტები"],
+    "ხამუთ": ["ხამუთებით", "ძარცვისა და გატაცების"],
+
+    // Traffic, Arrest, Weapons, Prison, Evidence
     "პრავა": ["მართვის მოწმობა", "მართვის უფლებ"],
     "პრავ": ["მართვის მოწმობა"],
+    "ტრაფიკსტოპ": ["ტრაფიკ-სტოპი", "საგზაო კოდექსი", "გაჩერებისას"],
+    "trafficstop": ["ტრაფიკ-სტოპი", "საგზაო კოდექსი"],
+    "შტრაფ": ["ჯარიმა", "ადმინისტრაციულ", "საგზაო"],
     "ბრონ": ["ჯავშანჟილეტ"],
     "ჟილეტ": ["ჯავშანჟილეტ"],
     "სროკ": ["თავისუფლების აღკვეთა", "პატიმრობა", "ვადა"],
     "ციხ": ["თავისუფლების აღკვეთა", "პატიმრობა", "სპს"],
-    "ოტკატ": ["ვიდეოჩანაწერ", "ვიდეოფიქსაც"],
+    "მირანდ": ["მირანდას წესი", "დაკავების", "საპროცესო"],
+    "miranda": ["მირანდას წესი", "საპროცესო"],
+    "ბოდიკამ": ["სხეულის კამერა", "ბოდიკამერა", "48 საათ"],
+    "bodycam": ["სხეულის კამერა", "48 საათ"],
+    "კაფ": ["ხელბორკილ", "დაკავებ"],
+    "cuff": ["ხელბორკილ", "დაკავებ"],
+    "ბორკილ": ["ხელბორკილ", "დაკავებ"],
+    "ჩხრეკ": ["ჩხრეკა", "დაკავება", "საპროცესო", "ორდერ"],
+    "გაჩხრეკ": ["ჩხრეკა", "საპროცესო", "ორდერ"],
+    "ოტკატ": ["ვიდეოჩანაწერ", "ვიდეოფიქსაც", "72 საათ"],
+    "ატკატ": ["ვიდეოჩანაწერ", "ვიდეოფიქსაც"],
     "ფრაპს": ["ვიდეოჩანაწერ", "ვიდეოფიქსაც"],
-    "ლივ": ["თამაშიდან გასვლა"],
+    "ობს": ["obs", "ვიდეოჩანაწერ"],
+    "ლივ": ["თამაშიდან გასვლა", "combat log"],
+    "კომბატლოგ": ["თამაშიდან გასვლა", "combat log", "rp-ისთვის თავის არიდება"],
+    "კომბატ": ["თამაშიდან გასვლა", "combat log"],
     "ქრაშ": ["ტექნიკური გაუმართაობა", "თამაშიდან გასვლა"],
     "კრაშ": ["ტექნიკური გაუმართაობა", "თამაშიდან გასვლა"],
     "ტვინკ": ["ტვინკ", "მულტიაქაუნთინგი", "ორი სხვადასხვა პერსონაჟი"],
-    "კაპტ": ["ტერიტორიისთვის ომის"],
-    "კაპტურ": ["ტერიტორიისთვის ომის"],
-    "ფზ": ["fz", "გვარდია"],
-    "გეტო": ["ghetto", "red zone"],
-    "დრესკოდ": ["დრეს-კოდ", "70%"],
+    "ფზ": ["fz", "გვარდია", "fort zancudo"],
+    "ზანკუდო": ["fz", "fort zancudo", "გვარდია"],
     "ფურა": ["შორეული რეისების მძღოლ"],
     "დალნობო": ["შორეული რეისების მძღოლ"],
     "მაგინ": ["შეურაცხყოფ", "კამათი", "dm"],
@@ -113,33 +228,96 @@
     "გადასვლ": ["ავტომობილიდან", "გადმოსვლა"],
     "მანქან": ["სატრანსპორტო საშუალებ", "ავტომობილ"],
     "პატრულ": ["პოლიცი", "სპრგ", "ტრაფიკ-სტოპ"],
-    "ბორკილ": ["ხელბორკილ", "დაკავებ"],
     "ტეიზერ": ["taser", "ელექტროშოკერ", "სპეციალურ"],
+    "თაიზერ": ["taser", "ელექტროშოკერ"],
+    "შოკერ": ["taser", "ელექტროშოკერ"],
     "დუბინკ": ["ხელკეტ"],
     "დანა": ["ცივი იარაღი"],
     "კასტეტ": ["ცივი იარაღი"],
-    "gz": ["green zone"],
-    "rz": ["red zone"],
-    "lz": ["light zone"],
-    "დმ": ["dm"],
-    "მგ": ["mg"],
-    "პგ": ["pg"],
-    "რკ": ["rk"],
-    "დბ": ["db"],
-    "ტკ": ["tk"],
-    "სკ": ["sk"],
+    "ამუნეიშენ": ["ammu-nation", "იარაღის"],
+
+    // RP Terms, Zones & Sanctions (Georgian <-> Latin)
+    "gz": ["green zone", "მწვანე ზონა"],
+    "გზ": ["green zone", "მწვანე ზონა"],
+    "ზზ": ["green zone", "მწვანე ზონა"],
+    "გრინზონ": ["green zone", "მწვანე ზონა", "სათამაშო ზონები"],
+    "greenzone": ["green zone", "მწვანე ზონა"],
+    "rz": ["red zone", "წითელი ზონა"],
+    "რზ": ["red zone", "წითელი ზონა"],
+    "რედზონ": ["red zone", "წითელი ზონა", "სათამაშო ზონები"],
+    "redzone": ["red zone", "წითელი ზონა"],
+    "lz": ["light zone", "სათამაშო ზონები"],
+    "ლზ": ["light zone", "სათამაშო ზონები"],
+    "ლაითზონ": ["light zone", "სათამაშო ზონები"],
+    "დმ": ["dm", "deathmatch"],
+    "რდმ": ["dm", "deathmatch", "უმიზეზო მკვლელობა"],
+    "rdm": ["dm", "deathmatch", "უმიზეზო მკვლელობა"],
+    "მდმ": ["mdm", "dm"],
+    "დმქარ": ["dm-car", "dm"],
+    "dmcar": ["dm-car", "dm"],
+    "ვდმ": ["4.5. db", "db", "სატრანსპორტო საშუალების განზრახ გამოყენება"],
+    "vdm": ["4.5. db", "db", "სატრანსპორტო საშუალების განზრახ გამოყენება"],
+    "დრაივბაი": ["db", "drive-by"],
+    "მგ": ["mg", "metagaming"],
+    "მეტაგეიმ": ["mg", "metagaming"],
+    "პგ": ["pg", "powergaming"],
+    "პაუერგეიმ": ["pg", "powergaming"],
+    "პავერგეიმ": ["pg", "powergaming"],
+    "რკ": ["rk", "revenge kill"],
+    "ნლრ": ["nlr", "new life rule"],
+    "ცკ": ["ck", "character kill"],
+    "ჩკ": ["ck", "character kill"],
+    "ფცკ": ["fck", "character kill"],
+    "დბ": ["db", "drive-by"],
+    "ტკ": ["tk", "team kill"],
+    "სკ": ["sk", "spawn kill"],
+    "ნონრპ": ["nonrp", "nrp", "nrd"],
+    "ნრპ": ["nonrp", "nrp"],
+    "ნრდ": ["nrd", "nonrp"],
+    "ოოც": ["ooc"],
+    "აიცი": ["ic"],
+    "აფკ": ["afk"],
     "დემორგან": ["demorgan"],
     "ვარნ": ["warn"],
     "ვორნ": ["warn"],
     "ბან": ["ban"],
+    "კიკ": ["kick"],
     "განბან": ["gunban"],
+    "გუნბან": ["gunban"],
     "მიუთ": ["mute"],
     "მუტ": ["mute"],
-    "გოვ": ["/gov", "მთავრობ"],
-    "აირდროპ": ["airdrop"],
+    "სვაპ": ["swap", "იარაღის შენახვა"],
+    "ლუთ": ["loot", "ნივთების აღება"],
+    "ლოოტ": ["loot"],
+    "ფრიშოტ": ["freeshot"],
+    "ჩეთ": ["cheats", "soft"],
+    "ჩით": ["cheats", "soft"],
+    "სოფტ": ["cheats", "soft"],
+    "ბადლიდერ": ["bad-leader", "ლიდერების"],
+    "ვოისჩეინჯერ": ["voice changer"],
+    "კაპს": ["caps", "capslock"],
+    "ნიკნეიმ": ["nickname"],
+    "ვიპ": ["vip"],
+
+    // Events & Special Laws
+    "აირდროპ": ["airdrop", "ომი airdrop-ისთვის"],
+    "ეარდროპ": ["airdrop", "ომი airdrop-ისთვის"],
     "ჰამერ": ["ჰამერების ომი"],
-    "დილერ": ["უბნის კონტაქტები"],
-    "რეიდ": ["რეიდის წესები"]
+    "ბარაქს": ["barracks", "მომარაგების წესები"],
+    "კოლონ": ["მომარაგების წესები", "barracks"],
+    "რეიდ": ["რეიდის წესები"],
+    "ნადირობ": ["ნადირობისა და თევზჭერის"],
+    "თევზ": ["ნადირობისა და თევზჭერის"],
+    "ვერტმფრენ": ["საჰაერო კოდექსი", "საჰაერო"],
+    "თვითმფრინავ": ["საჰაერო კოდექსი", "საჰაერო"],
+    "ფრენ": ["საჰაერო კოდექსი"],
+    "ტერაქტ": ["სახელმწიფო ორგანიზაციების ხელში ჩაგდება", "საომარი მდგომარეობის"],
+    "ხელფას": ["შრომის კოდექსი"],
+    "შვებულებ": ["შრომის კოდექსი"],
+    "ბიოგრაფ": ["rp-ბიოგრაფიების"],
+    "საიდუმლ": ["სახელმწიფო და სამსახურებრივი საიდუმლოების"],
+    "დახურულ": ["დახურული და დაცული ტერიტორიების"],
+    "დაცულ": ["დახურული და დაცული ტერიტორიების"]
   };
 
   // Semantic Intents: understand what the player is REALLY asking in conversational Georgian
@@ -357,16 +535,58 @@
       extraTerms: ["სამოქალაქო იარაღი", "სამედიცინო ბარათი", "პრეფიქსი a", "სპეციალური საშუალებები"]
     },
     {
+      id: "rp_terms_definitions",
+      label: "RP ტერმინები და სანქციები (DM, RDM, VDM/DB, PG, MG, RK, NLR, SK, TK, NonRP, NRD)",
+      anyGroups: [
+        ["dm", "დმ", "rdm", "რდმ", "mdm", "მდმ", "vdm", "ვდმ", "db", "დბ", "pg", "პგ", "mg", "მგ", "rk", "რკ", "nlr", "ნლრ", "sk", "სკ", "tk", "ტკ", "ck", "ცკ", "fck", "ფცკ", "nonrp", "ნონრპ", "nrp", "ნრპ", "nrd", "ნრდ", "ooc", "ოოც", "afk", "აფკ", "swap", "სვაპ", "loot", "ლუთ", "freeshot", "ფრიშოტ"],
+        ["რა", "რას", "ნიშნავ", "წეს", "სასჯელ", "ბან", "ვარნ", "დემორგან", "დრაივ", "მკვლელ", "მანქან", "ტერმინ"]
+      ],
+      singleTriggers: ["რდმ", "rdm", "ვდმ", "vdm", "ნონრპ", "nonrp", "nrd", "ნრდ", "powergaming", "პაუერგეიმ", "deathmatch", "drive-by", "დრაივბაი", "freeshot", "ფრიშოტ", "სვაპი"],
+      boostDocs: ["NG GTA 5 RP პროექტის ოფიციალური წესები"],
+      boostHeadings: ["3.", "4.", "4.1.", "4.2.", "4.3.", "4.4.", "4.5.", "4.6.", "4.7.", "4.8.", "4.9."],
+      extraTerms: ["dm", "db", "pg", "mg", "rk", "nlr", "nonrp", "nrd", "loot", "swap", "სასჯელი"]
+    },
+    {
+      id: "sps_ten_codes",
+      label: "სპს-ის ten-კოდები — ციხისა და ბადრაგის განგაშის კოდები (კოდი 0–5)",
+      anyGroups: [
+        ["სპს", "ციხ", "ბადრაგ", "პენიტენც", "მსჯავრდებ", "პატიმ"],
+        ["კოდ", "ტენკოდ", "ტენ-კოდ", "ტენ კოდ", "ten", "10-კოდ", "10 კოდ", "რაცი", "რადიო", "განგაშ", "ბუნტ", "გაქცევ", "კონტრაბანდ"]
+      ],
+      singleTriggers: ["სპს-ის ten-კოდ", "სპს ტენკოდ", "სპს-ის ტენკოდ", "სპს კოდ", "ციხის კოდ", "ციხის ტენკოდ", "ბადრაგის კოდ", "კოდი 0", "კოდი 1", "კოდი 2", "კოდი 3", "კოდი 4", "კოდი 5"],
+      boostDocs: ["სპს-ის ten-კოდები"],
+      boostHeadings: ["კარი i.", "კარი iii.", "კოდი 0", "კოდი 1", "კოდი 2", "კოდი 3", "კოდი 4", "კოდი 5"],
+      extraTerms: ["სპს-ის ten-კოდები", "კოდი 0", "კოდი 1", "კოდი 2", "კოდი 3", "კოდი 4", "კოდი 5"]
+    },
+    {
+      id: "police_ten_codes",
+      label: "პოლიციის ten-კოდები — რადიოკავშირისა და განგაშის კოდები (Code 0/4/Red, 10-4..10-90, 5-1..4-2)",
+      excludeIf: ["სპს", "ციხ", "ბადრაგ", "პენიტენც", "მსჯავრდებ"],
+      anyGroups: [
+        ["პოლიცი", "პდ", "ლსპდ", "პატრულ", "კოპ", "რადიო", "რაცი"],
+        ["ტენკოდ", "ტენ-კოდ", "ტენ კოდ", "ten-კოდ", "ten კოდ", "10-კოდ", "10 კოდ", "10კოდ", "tencode", "კოდებ", "კოდი", "code"]
+      ],
+      singleTriggers: [
+        "პოლიციის ten-კოდ", "პოლიციის ტენკოდ", "პოლიციის ტენ კოდ", "პოლიციის 10-კოდ", "პოლიციის კოდები",
+        "ტენკოდები", "ტენ-კოდები", "ტენ კოდები", "ten-კოდები", "ten code", "tencode", "tencodes", "10-კოდები", "რადიოკოდები",
+        "code 0", "code 4", "code red", "კოდ 0", "კოდ 4", "კოდ რედ", "კოდე 0", "კოდე 4",
+        "10-0", "10-4", "10-9", "10-15", "10-20", "10-23", "10-34", "10-90", "5-1", "5-2", "5-3", "4-1", "4-2"
+      ],
+      boostDocs: ["პოლიციის ten-კოდები"],
+      boostHeadings: ["1.3.", "პატრულირების კოდები", "შესვენებისა და დასვენების კოდები", "1.2."],
+      extraTerms: ["პოლიციის ten-კოდები", "code 0", "code 4", "code red", "10-4", "10-15", "10-20", "10-34", "10-90", "5-1", "4-1"]
+    },
+    {
       id: "police_ranks_patrol",
       label: "პოლიცია — კადეტი/რიგითი/კაპრალი პატრულირება, წოდებები და დაწინაურება",
       anyGroups: [
-        ["პოლიცი", "კადეტ", "რიგით", "კაპრალ", "სერჟანტ", "ოსრკ", "სპრგ", "სსგ", "შუს"],
-        ["პატრულ", "მარტო", "მანქან", "რანგ", "დაწინაურ", "წოდებ", "სამხედრო ბილეთ", "შესვლ", "შეიძლებ"]
+        ["პოლიცი", "პდ", "ლსპდ", "კადეტ", "რიგით", "კაპრალ", "სერჟანტ", "ოსრკ", "სპრგ", "სსგ", "შუს"],
+        ["პატრულ", "მარტო", "მანქან", "რანგ", "დაწინაურ", "წოდებ", "სამხედრო ბილეთ", "შესვლ", "შინაგანაწეს", "დისციპლინ", "შეიძლებ"]
       ],
-      singleTriggers: ["პოლიციის შინაგანაწეს", "პოლიციის დაწინაურებ", "პოლიციის ten-კოდ", "code 0", "10-4", "10-20"],
-      boostDocs: ["პოლიციის შინაგანაწესი", "პოლიციის დაწინაურების სისტემა", "პოლიციის ten-კოდები"],
+      singleTriggers: ["პოლიციის შინაგანაწეს", "პოლიციის დაწინაურებ", "პოლიციის დისციპლინ"],
+      boostDocs: ["პოლიციის შინაგანაწესი", "პოლიციის დაწინაურების სისტემა", "პოლიციის დისციპლინური წესდება"],
       boostHeadings: ["2.3.", "2.4.1.", "5.22.", "კარი ii", "კარი iii"],
-      extraTerms: ["პოლიციის კაპრალ", "სერჟანტ", "პატრულირებაში", "ten-კოდები"]
+      extraTerms: ["პოლიციის კაპრალ", "სერჟანტ", "პატრულირებაში"]
     },
     {
       id: "bodycam_state_rules",
@@ -387,7 +607,7 @@
         ["ბანდ", "კრაიმ", "კრიმინალ", "მაფი", "ბაიკერ", "მოტოკლუბ", "ballas", "vagos", "marabunta", "families", "lost", "angels"],
         ["ფერ", "დრეს", "ტანსაცმ", "70%", "ნიღაბ", "მანქან", "მიღებ", "შესვლ", "3 წელ", "რანგ", "გაპარს", "გათავისუფლ", "ალიანს", "ისტორ", "წეს", "არის", "რომელ"]
       ],
-      singleTriggers: ["ბანდის ფერ", "70%-ს", "საწყისი რანგების", "გაპარსვა", "the lost mc", "angels of death", "marabunta grande", "ballas", "vagos", "მაფია", "მაფიის"],
+      singleTriggers: ["ბანდის ფერ", "დრესკოდ", "დრეს-კოდ", "70%-ს", "საწყისი რანგების", "გაპარსვა", "the lost mc", "angels of death", "marabunta grande", "ballas", "vagos", "მაფია", "მაფიის"],
       boostDocs: ["კრიმინალური ორგანიზაციების ზოგადი წესები", "კრიმინალური ორგანიზაციების ისტორია", "საოჯახო ორგანიზაციების წესები"],
       boostHeadings: ["1.1.", "1.3.", "1.4.", "1.6.", "2.3.", "2.5.", "2.7."],
       extraTerms: ["70%", "ნიღბით", "3 წელი", "საფრაქციო ავტომობილ", "ბანდები", "ბაიკერები"]
@@ -429,6 +649,18 @@
       extraTerms: ["ტვინკ", "სესხ", "ოoc-თაღლითობა", "ბიზნეს"]
     },
     {
+      id: "fz_zancudo_attack",
+      label: "FZ-ზე (Fort Zancudo) თავდასხმის წესები — გვარდიის ბაზა",
+      anyGroups: [
+        ["fz", "ფზ", "ზანკუდო", "zancudo", "სამხედრო ბაზ"],
+        ["თავდასხმ", "წეს", "შეჭრ", "კრაიმ", "ბანდ", "გვარდი", "დრო", "რაოდენობ", "შეიძლებ"]
+      ],
+      singleTriggers: ["fz-ზე თავდასხმ", "ზანკუდოზე თავდასხმ", "fort zancudo"],
+      boostDocs: ["FZ-ზე თავდასხმის წესები (გვარდია)"],
+      boostHeadings: [],
+      extraTerms: ["fz-ზე თავდასხმის წესები", "fort zancudo"]
+    },
+    {
       id: "crime_events_wars",
       label: "კრაიმ ივენთები — FZ, მომარაგება, რეიდი, AirDrop, მატარებელი, ჰამერი, გრაფიტი",
       anyGroups: [
@@ -445,13 +677,123 @@
       extraTerms: ["ღონისძიებ", "ომის წესები"]
     },
     {
+      id: "hunting_fishing",
+      label: "ნადირობა და თევზჭერა — ლიცენზიები, ზონები და წესები",
+      anyGroups: [
+        ["ნადირობ", "მონადირ", "თევზ", "მეთევზ"],
+        ["წეს", "ლიცენზ", "ზონ", "იარაღ", "ჯარიმ", "შეიძლებ", "კანონ", "სად", "რა"]
+      ],
+      singleTriggers: ["ნადირობისა და თევზჭერის", "ნადირობის ლიცენზია", "თევზჭერის ლიცენზია", "თევზაობის წეს"],
+      boostDocs: ["NG შტატის კანონი ნადირობისა და თევზჭერის შესახებ"],
+      boostHeadings: [],
+      extraTerms: ["ნადირობისა და თევზჭერის", "ნადირობა", "თევზჭერა"]
+    },
+    {
+      id: "aviation_airspace",
+      label: "საჰაერო კოდექსი — ვერტმფრენები, თვითმფრინავები და ფრენის წესები",
+      anyGroups: [
+        ["საჰაერო", "ვერტმფრენ", "თვითმფრინავ", "ფრენ", "პილოტ"],
+        ["კოდექს", "წეს", "ლიცენზ", "დაჯდომ", "აკრძალ", "ზონ", "ჯარიმ", "შეიძლებ"]
+      ],
+      singleTriggers: ["საჰაერო კოდექს", "ვერტმფრენის დაჯდომ", "ფრენის წეს"],
+      boostDocs: ["NG შტატის საჰაერო კოდექსი"],
+      boostHeadings: [],
+      extraTerms: ["საჰაერო კოდექსი", "ფრენა", "საჰაერო ხომალდი"]
+    },
+    {
+      id: "closed_territories",
+      label: "დახურული და დაცული ტერიტორიები — შესვლის წესები და შეჭრა",
+      anyGroups: [
+        ["დახურულ", "დაცულ", "აკრძალულ"],
+        ["ტერიტორი", "ზონ", "შესვლ", "შეჭრ", "საშვ", "კანონ"]
+      ],
+      singleTriggers: ["დახურული და დაცული ტერიტორი", "დახურულ ტერიტორი", "დაცულ ტერიტორი"],
+      boostDocs: ["NG შტატის კანონი დახურული და დაცული ტერიტორიების შესახებ"],
+      boostHeadings: [],
+      extraTerms: ["დახურული და დაცული ტერიტორიების", "დახურული ტერიტორია"]
+    },
+    {
+      id: "war_emergency_capture",
+      label: "საგანგებო/საომარი მდგომარეობა და სახელმწიფო ორგანიზაციების ხელში ჩაგდება",
+      anyGroups: [
+        ["საომარ", "საგანგებ", "ხელში ჩაგდ", "ტერაქტ", "შტურმ"],
+        ["მდგომარეობ", "წეს", "კანონ", "ორგანიზაცი", "შენობ", "შეიძლებ", "დრო"]
+      ],
+      singleTriggers: ["საომარი მდგომარეობ", "საგანგებო მდგომარეობ", "ხელში ჩაგდებ", "ტერაქტის წეს"],
+      boostDocs: [
+        "სახელმწიფო ორგანიზაციების ხელში ჩაგდება",
+        "საომარი მდგომარეობის შემოღების წესები",
+        "NG შტატის კანონი საგანგებო და საომარი მდგომარეობის შესახებ"
+      ],
+      boostHeadings: [],
+      extraTerms: ["საომარი მდგომარეობა", "საგანგებო მდგომარეობა", "ხელში ჩაგდება"]
+    },
+    {
+      id: "advocacy_court_prosecutor",
+      label: "ადვოკატურა, პროკურატურა, სასამართლო, ორდერები და ხელშეუხებლობა",
+      anyGroups: [
+        ["ადვოკატ", "პროკურორ", "პროკურატ", "სასამართლ", "მოსამართლ", "ორდერ", "იმუნიტეტ", "ხელშეუხებ"],
+        ["უფლებ", "წეს", "კანონ", "დაკავ", "ჩხრეკ", "სარჩელ", "ლიცენზ", "ვინ", "რა"]
+      ],
+      singleTriggers: ["ადვოკატურის", "ხელშეუხებლობის კანონ", "იმუნიტეტის", "პროკურატურის ორგანო", "სასამართლო სისტემ"],
+      boostDocs: [
+        "NG შტატის კანონი ადვოკატურისა და ადვოკატური საქმიანობის შესახებ",
+        "NG შტატის კანონი პროკურატურის ორგანოების შესახებ",
+        "NG შტატის კანონი სასამართლო სისტემისა და მართლმსაჯულების განხორციელების შესახებ",
+        "NG შტატის კანონი ხელშეუხებლობის შესახებ"
+      ],
+      boostHeadings: [],
+      extraTerms: ["ადვოკატი", "პროკურორი", "სასამართლო", "ხელშეუხებლობა"]
+    },
+    {
+      id: "labor_ethics_secrets",
+      label: "შრომის კოდექსი, ეთიკის კოდექსი, სახელმწიფო დოკუმენტები და საიდუმლოება",
+      anyGroups: [
+        ["შრომის", "ხელფას", "შვებულებ", "გათავისუფლ", "ეთიკ", "სახელმწიფო საიდუმლ", "სამსახურებრივი საიდუმლ", "სახელმწიფო დოკუმენტ"],
+        ["კოდექს", "კანონ", "წეს", "უფლებ", "სამუშაო", "დრო", "თანამშრომ"]
+      ],
+      singleTriggers: ["შრომის კოდექს", "ეთიკის კოდექს", "სახელმწიფო დოკუმენტების შესახებ", "სახელმწიფო და სამსახურებრივი საიდუმლო"],
+      boostDocs: [
+        "NG შტატის შრომის კოდექსი",
+        "NG შტატის ეთიკის კოდექსი",
+        "NG შტატის კანონი სახელმწიფო დოკუმენტების შესახებ",
+        "NG შტატის კანონი სახელმწიფო და სამსახურებრივი საიდუმლოების შესახებ"
+      ],
+      boostHeadings: [],
+      extraTerms: ["შრომის კოდექსი", "ეთიკის კოდექსი", "სახელმწიფო საიდუმლოება"]
+    },
+    {
+      id: "leader_rules",
+      label: "ლიდერების ოფიციალური წესები (ფრაქციის ლიდერი, Bad-Leader, ვადა)",
+      anyGroups: [
+        ["ლიდერ", "ბადლიდერ", "bad-leader"],
+        ["წეს", "ვადა", "მოხსნ", "ვარნ", "ფრაქცი", "სახდელ", "მოვალეობ", "შეიძლებ"]
+      ],
+      singleTriggers: ["ლიდერების ოფიციალური წეს", "ლიდერის წეს", "bad-leader", "ბადლიდერ"],
+      boostDocs: ["NG პროექტის ლიდერების ოფიციალური წესები"],
+      boostHeadings: [],
+      extraTerms: ["ლიდერების ოფიციალური წესები", "ლიდერი"]
+    },
+    {
+      id: "bank_business_robbery",
+      label: "ბიზნესებისა და ბანკების ძარცვის წესები",
+      anyGroups: [
+        ["ბანკ", "ბიზნეს", "მაღაზი"],
+        ["ძარცვ", "გაძარცვ", "შტურმ", "მძევ", "კაც", "წეს", "დრო", "მანქან"]
+      ],
+      singleTriggers: ["ბიზნესებისა და ბანკების ძარცვ", "ბანკის ძარცვ", "ბიზნესის ძარცვ", "მაღაზიის ძარცვ"],
+      boostDocs: ["ბიზნესებისა და ბანკების ძარცვა", "ძარცვისა და გატაცების წესები"],
+      boostHeadings: [],
+      extraTerms: ["ბიზნესებისა და ბანკების ძარცვა", "ბანკის ძარცვა"]
+    },
+    {
       id: "ssg_sis_sps_ems_news_gov",
       label: "სპეციალური უწყებები — სუს, სსს, სპს, სსდ, გვარდია, NG News, მთავრობა",
       anyGroups: [
-        ["სუს", "სსს", "სპს", "სსდ", "გვარდი", "ng news", "მედი", "მთავრობ", "პროკურატ", "სასამართლ", "მოსამართლ", "პრემიერ"],
-        ["აკრძალვ", "უფლებ", "დამოუკიდ", "ფარმაკოლ", "წამალ", "ეთერ", "განცხადებ", "არჩევნ", "ხელშეუხებ", "ფიც", "სტაჟირებ", "ბადრაგ", "პოსტ"]
+        ["სუს", "სსს", "სპს", "სსდ", "ემს", "გვარდი", "ng news", "ნიუს", "მედი", "მთავრობ", "პროკურატ", "სასამართლ", "მოსამართლ", "პრემიერ"],
+        ["აკრძალვ", "უფლებ", "დამოუკიდ", "ფარმაკოლ", "წამალ", "აბი", "ეთერ", "განცხადებ", "არჩევნ", "ხელშეუხებ", "ფიც", "სტაჟირებ", "ბადრაგ", "პოსტ", "აღდგენ", "ეჩწ", "გრწ"]
       ],
-      singleTriggers: ["სუს-ის ფიც", "სსდ-ის ფარმაკოლოგ", "განცხადებების რედაქტირებ", "ეთერების ჩატარებ", "ხელშეუხებლობ", "პრემიერ-მინისტრის არჩევნ"],
+      singleTriggers: ["სუს-ის ფიც", "სსდ-ის ფარმაკოლოგ", "სსდ წამლ", "განცხადებების რედაქტირებ", "ეთერების ჩატარებ", "ხელშეუხებლობ", "პრემიერ-მინისტრის არჩევნ", "ე.ჩ.წ", "გ.რ.წ"],
       boostDocs: [],
       boostHeadings: [],
       extraTerms: []
@@ -459,7 +801,7 @@
   ];
 
   function makeTrigrams(str) {
-    const s = looseKa(str).replace(/[^ა-ჰa-z0-9]+/g, " ").trim();
+    const s = looseKa(latinToGeorgianForce(str)).replace(/[^ა-ჰa-z0-9]+/g, " ").trim();
     const set = new Set();
     if (s.length < 3) return set;
     for (const word of s.split(" ")) {
@@ -473,7 +815,8 @@
 
   function tokenize(query) {
     const geo = latinToGeorgian(query);
-    const combined = (query + " " + geo).toLowerCase();
+    const geoForce = latinToGeorgianForce(query);
+    const combined = (query + " " + geo + " " + geoForce).toLowerCase();
     const rawTokens = combined.match(/[ა-ჰa-z0-9.\-]+/g) || [];
     const tokens = [];
     const seen = new Set();
@@ -487,23 +830,47 @@
       }
     }
 
+    function expandSynonymsFor(tok, st) {
+      const tLoose = looseKa(tok);
+      const tCompact = compactNorm(tok);
+      for (const [k, vals] of Object.entries(CONCEPT_SYNONYMS)) {
+        const kLoose = looseKa(k);
+        const kCompact = compactNorm(k);
+        if (
+          tok === k ||
+          st === k ||
+          tCompact === kCompact ||
+          (kLoose.length >= 4 && tLoose.startsWith(kLoose)) ||
+          (kCompact.length >= 4 && tCompact.startsWith(kCompact))
+        ) {
+          for (const phrase of vals) {
+            for (const pw of phrase.toLowerCase().split(/\s+/)) {
+              addTok(pw);
+              if (pw.includes("-")) {
+                for (const part of pw.split("-")) addTok(part);
+              }
+            }
+          }
+        }
+      }
+    }
+
     for (const t of rawTokens) {
       if (t.length < 2 && !/^\d+$/.test(t)) continue;
       if (STOP_WORDS.has(t)) continue;
       addTok(t);
       const st = /^[ა-ჰ]+$/.test(t) ? stemKa(t) : t;
       if (st.length >= 3) addTok(st);
+      expandSynonymsFor(t, st);
 
-      // Exact or prefix concept synonym match (loose Georgian aware)
-      const tLoose = looseKa(t);
-      for (const [k, vals] of Object.entries(CONCEPT_SYNONYMS)) {
-        const kLoose = looseKa(k);
-        if (t === k || st === k || (kLoose.length >= 4 && tLoose.startsWith(kLoose))) {
-          for (const phrase of vals) {
-            for (const pw of phrase.toLowerCase().split(/\s+/)) {
-              addTok(pw);
-            }
-          }
+      // Also split hyphenated words (e.g. "ten-კოდები" -> "ten", "კოდები", "10-კოდები" -> "10", "კოდები")
+      if (t.includes("-")) {
+        for (const sub of t.split("-")) {
+          if (!sub || STOP_WORDS.has(sub)) continue;
+          addTok(sub);
+          const subSt = /^[ა-ჰ]+$/.test(sub) ? stemKa(sub) : sub;
+          if (subSt.length >= 3) addTok(subSt);
+          expandSynonymsFor(sub, subSt);
         }
       }
     }
@@ -513,22 +880,36 @@
   function detectIntents(query) {
     const qLow = query.toLowerCase();
     const geoLow = latinToGeorgian(query).toLowerCase();
-    const hay = `${qLow} ${geoLow}`;
+    const geoForce = latinToGeorgianForce(query).toLowerCase();
+    const hay = `${qLow} ${geoLow} ${geoForce}`;
     const hayLoose = looseKa(hay);
+    const hayCompact = compactNorm(qLow);
 
     const matched = [];
     for (const intent of INTENTS) {
+      if (intent.excludeIf && intent.excludeIf.some((w) => hay.includes(w) || hayLoose.includes(looseKa(w)))) {
+        continue;
+      }
       let score = 0;
       for (const trig of intent.singleTriggers || []) {
         const tL = looseKa(trig);
-        if (hay.includes(trig.toLowerCase()) || hayLoose.includes(tL)) {
+        const tC = compactNorm(trig);
+        if (
+          hay.includes(trig.toLowerCase()) ||
+          hayLoose.includes(tL) ||
+          (tC.length >= 5 && hayCompact.includes(tC))
+        ) {
           score += 3;
         }
       }
       if (intent.anyGroups && intent.anyGroups.length === 2) {
-        const g1 = intent.anyGroups[0].some((w) => hay.includes(w) || hayLoose.includes(looseKa(w)));
-        const g2 = intent.anyGroups[1].some((w) => hay.includes(w) || hayLoose.includes(looseKa(w)));
-        if (g1 && g2) score += 4;
+        const hasGroup = (grp) =>
+          grp.some((w) => {
+            const wl = looseKa(w);
+            const wc = compactNorm(w);
+            return hay.includes(w) || hayLoose.includes(wl) || (wc.length >= 4 && hayCompact.includes(wc));
+          });
+        if (hasGroup(intent.anyGroups[0]) && hasGroup(intent.anyGroups[1])) score += 4;
       }
       if (score > 0) {
         matched.push({ intent, score });
@@ -566,6 +947,10 @@
       const headLoose = looseKa(headLow);
       const titleLoose = looseKa(titleLow);
       const textLoose = looseKa(textLow);
+      const titleGeo = looseKa(latinToGeorgianForce(titleLow));
+      const headGeo = looseKa(latinToGeorgianForce(headLow));
+      const titleCompact = compactNorm(titleLow);
+      const headCompact = compactNorm(headLow);
 
       const uniq = new Set((textLow.match(/[ა-ჰa-z0-9]{3,}/g) || []).map((w) => (/^[ა-ჰ]+$/.test(w) ? stemKa(w) : w)));
       for (const u of uniq) {
@@ -583,7 +968,11 @@
         textLow,
         headLoose,
         titleLoose,
-        textLoose
+        textLoose,
+        titleGeo,
+        headGeo,
+        titleCompact,
+        headCompact
       };
     });
 
@@ -741,11 +1130,16 @@
           if (textHasToken(ch.textLow, tok)) score += 5 * w;
         }
 
-        // Loose typo/transliteration fallback match (e.g., "პოლიციისტვის", "iaragi", "გატაცემა")
+        // Loose typo/transliteration/compound fallback match (e.g., "პოლიციისტვის", "ტენკოდები" <-> "ten-კოდები", "აირდროპი" <-> "AirDrop")
         for (const lt of looseBaseTokens) {
           const w = idf(lt);
-          if (ch.titleLoose.includes(lt)) score += 6 * w;
-          if (ch.headLoose.includes(lt)) score += 11 * w;
+          const ltCompact = compactNorm(lt);
+          if (ch.titleLoose.includes(lt) || ch.titleGeo.includes(lt) || (ltCompact.length >= 4 && ch.titleCompact.includes(ltCompact))) {
+            score += 10 * w;
+          }
+          if (ch.headLoose.includes(lt) || ch.headGeo.includes(lt) || (ltCompact.length >= 4 && ch.headCompact.includes(ltCompact))) {
+            score += 12 * w;
+          }
           if (ch.textLoose.includes(lt)) score += 5 * w;
         }
 
@@ -754,7 +1148,7 @@
         }
 
         // Core rulebook gentle tie-breaker when no specific faction was asked
-        if (score > 16 && (ch.docCategory === "კონსტიტუცია" || ch.docCategory === "კოდექსები" || ch.docTitle === "NG GTA 5 RP პროექტის ოფიციალური წესები")) {
+        if (score > 16 && !boostDocs.size && (ch.docCategory === "კონსტიტუცია" || ch.docCategory === "კოდექსები" || ch.docTitle === "NG GTA 5 RP პროექტის ოფიციალური წესები")) {
           score += 8;
         }
 
@@ -768,7 +1162,7 @@
         for (const ch of indexedChunks) {
           if (allowedDocTitles && !allowedDocTitles.has(ch.docTitle)) continue;
           let hits = 0;
-          const hay = ch.titleLoose + " " + ch.headLoose + " " + ch.textLoose.slice(0, 600);
+          const hay = ch.titleGeo + " " + ch.headGeo + " " + ch.textLoose.slice(0, 600);
           for (const tri of qTrigrams) {
             if (hay.includes(tri)) hits++;
           }
@@ -797,7 +1191,7 @@
       const topScore = scored[0].score;
       const minKeep = topScore >= 55 ? topScore * 0.42 : 16;
 
-      const results = [];
+      let results = [];
       const seen = new Set();
       for (const s of scored) {
         if (s.score < minKeep) break;
@@ -823,6 +1217,34 @@
       }
 
       const matchedDoc = findWholeDocMatch(qClean, baseTokens, articleNums, allowedDocTitles);
+      if (matchedDoc) {
+        // Ensure the matched document's actual chunks are at the very front for both UI & grounded AI
+        const docChunks = (chunksByDoc.get(matchedDoc.id) || []).map((c) => ({
+          ...c,
+          docTitle: matchedDoc.title,
+          docCategory: matchedDoc.category,
+          docSubcategory: matchedDoc.subcategory,
+          docUrl: matchedDoc.url
+        }));
+        if (docChunks.length) {
+          const prioritized = [];
+          const pSeen = new Set();
+          for (const r of results) {
+            if (r.docId === matchedDoc.id && !pSeen.has(r.id)) {
+              pSeen.add(r.id);
+              prioritized.push(r);
+            }
+          }
+          for (const dc of docChunks) {
+            if (prioritized.length >= 6) break;
+            if (!pSeen.has(dc.id)) {
+              pSeen.add(dc.id);
+              prioritized.push(dc);
+            }
+          }
+          results = prioritized.slice(0, 6);
+        }
+      }
       const composed = composeGroundedAnswer(qClean, intents, results, articleNums, matchedDoc);
       return {
         intents,
@@ -837,8 +1259,10 @@
     // Detect if the user is asking generally about a whole document/code/charter
     function findWholeDocMatch(query, baseTokens, articleNums, allowedDocTitles) {
       if (articleNums && articleNums.length > 0) return null;
-      if (baseTokens.length === 0 || baseTokens.length > 6) return null;
-      const qL = looseKa(query + " " + latinToGeorgian(query));
+      const rawWords = (query || "").trim().split(/\s+/).filter(Boolean);
+      if (rawWords.length === 0 || rawWords.length > 8) return null;
+      const qL = looseKa(query + " " + latinToGeorgian(query) + " " + latinToGeorgianForce(query));
+      const qCompact = compactNorm(query);
       // If user asks a narrow yes/no/how-much operational question, prefer specific clause simplification
       if (/(შეიზლებ|მოსულა|რამდენ|გამაჩერ|გადმოვიდ|გადავიდ|მაგინ|მოვკლ|სასჯელ|ჯარიმ|წუთ|კაცი|გამოსასყიდ|მარტო)/.test(qL)) {
         return null;
@@ -846,25 +1270,36 @@
 
       let bestDoc = null;
       let bestRatio = 0;
+      let bestWordCount = 0;
       for (const doc of DB.docs) {
         if (allowedDocTitles && !allowedDocTitles.has(doc.title)) continue;
         const tClean = doc.title
           .replace(/^NG შტატის\s*/i, "")
           .replace(/^NG GTA 5 RP\s*/i, "")
           .replace(/^NG პროექტის\s*/i, "");
-        const tLoose = looseKa(tClean);
-        const titleWords = (tLoose.match(/[ა-ჰa-z0-9]{3,}/g) || []).filter((w) => !STOP_WORDS.has(w) && w !== "შესახებ" && w !== "წესები" && w !== "კანონი");
+        const tGeo = looseKa(latinToGeorgianForce(tClean));
+        const titleWords = (tGeo.match(/[ა-ჰ0-9]{2,}/g) || []).filter(
+          (w) => !STOP_WORDS.has(w) && w !== "შესახებ" && w !== "წესები" && w !== "კანონი" && w !== "ის" && w !== "და"
+        );
         if (!titleWords.length) continue;
 
         let hits = 0;
         for (const tw of titleWords) {
           const st = /^[ა-ჰ]+$/.test(tw) ? stemKa(tw) : tw;
-          if (qL.includes(tw) || (st.length >= 4 && qL.includes(st))) hits++;
+          if (
+            qL.includes(tw) ||
+            (st.length >= 3 && qL.includes(st)) ||
+            qCompact.includes(tw) ||
+            (st.length >= 3 && qCompact.includes(st))
+          ) {
+            hits++;
+          }
         }
         const ratio = hits / titleWords.length;
-        // Require strong title coverage
-        if (hits >= 1 && ratio >= 0.72 && ratio > bestRatio) {
+        // Require strong title coverage; break ties in favor of more specific (longer) titles
+        if (hits >= 1 && ratio >= 0.72 && (ratio > bestRatio || (ratio === bestRatio && titleWords.length > bestWordCount))) {
           bestRatio = ratio;
+          bestWordCount = titleWords.length;
           bestDoc = doc;
         }
       }

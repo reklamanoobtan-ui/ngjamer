@@ -5,15 +5,21 @@
     "და", "ან", "თუ", "რომ", "არის", "იყოს", "უნდა", "რა", "რას", "როგორ", "როდის", "სად", "ვინ",
     "რატომ", "რამდენი", "რამდენ", "შეიძლება", "თუარა", "მე", "შენ", "ის", "ჩვენ", "თქვენ",
     "აქვს", "აქვთ", "არ", "ვერ", "კი", "ხო", "ეს", "იმ", "ამ", "ზე", "ში", "დან", "თვის",
-    "მიერ", "შესახებ", "სერვერზე", "თამაშში", "მითხარი", "ამიხსენი", "მარტივად", "ვქნა"
+    "მიერ", "შესახებ", "სერვერზე", "თამაშში", "მითხარი", "ამიხსენი", "მარტივად", "ვქნა",
+    "მინდა", "გვინდა", "მაჩვენე", "მომეცი", "მომე", "დამიწერე", "გამიგე", "მიპოვე", "ვნახო", "ნახვა",
+    "მოვისმინო", "გახსენი", "ბოტ", "ბოტო", "ინფო", "ინფორმაცია", "სისტემა", "სისტემის"
   ]);
 
   const CONCEPT_SYNONYMS = {
     ip: ["shinauri.online", "ip", "აიპი", "მისამართი", "1.20.4", "java", "ვერსია"],
     აიპი: ["shinauri.online", "ip", "მისამართი", "1.20.4", "java"],
+    ვერსი: ["1.20.4", "java", "shinauri.online", "ip"],
+    შესვლ: ["shinauri.online", "1.20.4", "java", "ip"],
     ტელეფონ: ["pojavlauncher", "android", "ios", "მობილური", "ram", "mouse", "kbd"],
     მობილურ: ["pojavlauncher", "ტელეფონით", "android", "ios", "ram"],
     pojav: ["pojavlauncher", "ტელეფონით", "1.20.4", "ram"],
+    პოჯავ: ["pojavlauncher", "ტელეფონით", "1.20.4", "ram"],
+    ანდროიდ: ["pojavlauncher", "ტელეფონით", "android"],
     რაინდ: ["knight", "iron vanguard", "single blade", "sunder", "undying will", "ბანერი"],
     knight: ["რაინდი", "iron vanguard", "single blade", "undying will"],
     დუელისტ: ["duelist", "blade dancer", "momentum", "adrenaline", "parry", "riposte", "grand duel"],
@@ -21,28 +27,50 @@
     ტანკ: ["მცველი", "tank", "aegis", "iron fortress", "taunt", "hook", "ფარი", "ნაჯახი"],
     მცველ: ["tank", "ტანკი", "aegis", "iron fortress", "taunt", "ფარი"],
     მშვილდოსან: ["archer", "eagle eye", "wind step", "frost arrow", "arrow volley", "hunter's mark", "ისარი"],
+    არჩერ: ["archer", "მშვილდოსანი", "ისარი"],
     archer: ["მშვილდოსანი", "wind step", "frost arrow", "arrow volley", "hunter's mark"],
     მკურნალ: ["healer", "სანთელი", "candle", "eternal flame", "sanctuary", "divine miracle", "death ward", "გაცოცხლება"],
+    ჰილერ: ["healer", "მკურნალი", "სანთელი", "divine miracle"],
     healer: ["მკურნალი", "სანთელი", "divine miracle", "death ward"],
     ბაფერ: ["buffer", "მხარდამჭერი", "ბანერი", "რელიქვია", "goat horn", "war aura", "armor sunder", "fifo"],
     მხარდამჭერ: ["buffer", "ბაფერი", "ბანერი", "რელიქვია", "goat horn", "fifo"],
     buffer: ["მხარდამჭერი", "ბაფერი", "ბანერი", "რელიქვია", "fifo"],
+    კლას: ["პროგრესია", "/class", "/skills", "15+15+15", "რაინდი", "დუელისტი", "მცველი", "მშვილდოსანი", "მკურნალი", "მხარდამჭერი"],
+    სკილ: ["/skills", "15+15+15", "კლასების პროგრესია"],
     სამჭედლო: ["upgrade", "ვულკანის", "crumpled", "normal scroll", "შანსი", "ესენცია"],
-    upgrade: ["სამჭედლო", "ვულკანის", "crumpled", "ენერგია", "ესენცია"],
+    აპგრეიდ: ["სამჭედლო", "upgrade", "upgrade energy", "ვულკანის", "crumpled", "ესენცია"],
+    გაძლიერ: ["სამჭედლო", "upgrade", "upgrade energy", "ვულკანის", "რუნები", "ესენცია"],
+    upgrade: ["სამჭედლო", "upgrade energy", "ვულკანის", "crumpled", "ესენცია"],
+    სქროლ: ["crumpled", "normal scroll", "sealed scroll", "სამჭედლო", "ელიასი"],
+    გრაგნილ: ["crumpled", "normal scroll", "sealed scroll", "სამჭედლო", "ელიასი"],
     ელიას: ["elias", "რუნმაისტერი", "რუნები", "ტევადობა", "strength", "dexterity", "toughness", "sealed scroll"],
     elias: ["ელიასი", "რუნები", "ტევადობა", "სლოტი 38"],
     რუნ: ["ელიასი", "elias", "ტევადობა", "strength", "dexterity", "toughness"],
-    ესენცი: ["upgrade energy", "pity", "5%", "20 ცალი", "სლოტი 32", "სლოტი 42", "ocean necropolis"],
+    ესენცი: ["სამჭედლო", "upgrade energy", "pity", "5%", "20 ცალი", "სლოტი 32", "სლოტი 42"],
+    პიტი: ["სამჭედლო", "pity", "upgrade energy", "ესენცია", "20 ცალი"],
     დრაკონ: ["ender dragon", "end", "250,000", "14 კრისტალი", "dragon breath", "enddragon", "45,000,000", "shulker"],
+    ენდ: ["ender dragon", "end", "enddragon", "დრაკონი"],
     dragon: ["ender dragon", "დრაკონი", "კრისტალი", "enddragon", "loot table"],
+    ლუტ: ["loot table", "522 სლოტი", "დრაკონი", "კალდორი", "ბოსები"],
+    ლუთ: ["loot table", "522 სლოტი", "დრაკონი", "კალდორი", "ბოსები"],
+    შალკერ: ["shulker", "ender dragon", "loot table"],
     კალდორ: ["kaldor", "დაწყევლილი სასახლე", "abyss key", "10,000", "1,000,000", "noblesse", "guardian angel"],
+    დანჯენ: ["დაწყევლილი სასახლე", "kaldor", "abyss key", "raid dungeon"],
+    რეიდ: ["raid dungeon", "kaldor", "ender dragon", "დაწყევლილი სასახლე"],
+    ბოს: ["kaldor", "ender dragon", "king skeleton", "king of zombies"],
     kaldor: ["კალდორი", "დაწყევლილი სასახლე", "abyss key", "1,000,000"],
     ჩონჩხ: ["king skeleton", "ჩონჩხცხენი", "500 hp", "ფაზა", "leash"],
+    სკელეტონ: ["king skeleton", "ჩონჩხცხენი"],
     skeleton: ["king skeleton", "ჩონჩხცხენი", "2,000 hp"],
     ზომბ: ["king of zombies", "ტირანი", "100 def", "ფარი", "anti-pillar", "leash"],
     zombie: ["king of zombies", "ზომბების მეფე", "100 def"],
     წეს: ["წესები", "x-ray", "ჩეთი", "გრიფინგი", "რეკლამა", "optifine", "sodium", "ბანი"],
-    ჩეთ: ["x-ray", "hacked", "ავტო-კლიკერ", "გლიჩ", "ბანი", "optifine", "sodium"]
+    ჩეთ: ["x-ray", "hacked", "ავტო-კლიკერ", "გლიჩ", "ბანი", "optifine", "sodium"],
+    ჩით: ["x-ray", "hacked", "ჩეთი", "ბანი"],
+    გრიფ: ["გრიფინგი", "წესები", "ბანი"],
+    მოდ: ["optifine", "sodium", "iris", "litematica", "წესები"],
+    ოპტიფაინ: ["optifine", "sodium", "წესები"],
+    სოდიუმ: ["sodium", "optifine", "წესები"]
   };
 
   function latinToGeorgian(input) {
@@ -229,7 +257,8 @@
         }
         for (const ex of expanded) {
           if (baseTokens.includes(ex)) continue;
-          if (titleLow.includes(ex)) score += 7;
+          if (titleLow.includes(ex)) score += 16;
+          else if (headLow.includes(ex)) score += 9;
           else if (item.hay.includes(ex)) score += 3;
         }
 

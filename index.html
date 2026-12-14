@@ -3640,9 +3640,18 @@
           if (intentBadgeWrap) {
             intentBadgeWrap.innerHTML = `<div class="intent-badge">⏳ AI ამოწმებს NG ბაზაში...</div>`;
           }
-          askGroundedAI(q, res.results, null).then((ai) => {
+          const matchedCtx = res.matchedDoc ? {
+            id: `doc_${res.matchedDoc.id}`,
+            title: res.matchedDoc.title,
+            summary: res.simpleSummary || "",
+            bullets: res.simpleBullets || []
+          } : null;
+          askGroundedAI(q, res.results, matchedCtx).then((ai) => {
             if (seq !== activeSearchSeq) return;
-            if (!ai || !ai.ok) {
+            const aiLooksFalseRefusal =
+              ai && ai.ok && !ai.taught && (res.matchedDoc || (res.intents && res.intents.length)) &&
+              /(არ არის მოცემული|არ ფიგურირებს|ვერ მოიძებნა|ბაზაში არ არის|გამოგონება არ შემიძლია)/.test(String(ai.summary || ""));
+            if (!ai || !ai.ok || aiLooksFalseRefusal) {
               if (intentBadgeWrap) {
                 intentBadgeWrap.innerHTML = intentText
                   ? `<div class="intent-badge">🧠 გაგებული აზრი: ${escapeHtml(intentText)}</div>`
@@ -3713,7 +3722,7 @@
       }
 
       // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
-      const AI_CACHE_KEY = "ng_ai_qa_cache_v3";
+      const AI_CACHE_KEY = "ng_ai_qa_cache_v4";
       const AI_CACHE_LIMIT = 200;
 
       function normalizeAiQuestion(q) {
