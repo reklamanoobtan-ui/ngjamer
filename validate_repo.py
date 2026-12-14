@@ -193,6 +193,8 @@ def main() -> int:
         "assets/ng_logo.png",
         "assets/shinauri_logo.png",
         "assets/intro.mp3",
+        "assets/intro_second.mp3",
+        "assets/intro_quiet.mp3",
         "shinauri/rebuild_shinauri_db.py",
         "shinauri/manifest.json",
         "shinauri/shinauri_data.js",

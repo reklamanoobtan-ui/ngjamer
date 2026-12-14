@@ -4767,21 +4767,29 @@
         });
       }
 
-      // Preload Luka's intro audio right away so playback starts at 0ms
-      // Every 3rd activation/play uses the quieter intro clip.
+      // Preload intro audio right away so playback starts at 0ms.
+      // 4-step repeating rotation:
+      //   1st, 3rd (default, most frequent): assets/intro.mp3
+      //   2nd (2, 6, 10...): assets/intro_second.mp3
+      //   4th (4, 8, 12...): assets/intro_quiet.mp3
       const INTRO_AUDIO_SRC_DEFAULT = "assets/intro.mp3";
+      const INTRO_AUDIO_SRC_SECOND = "assets/intro_second.mp3";
       const INTRO_AUDIO_SRC_QUIET = "assets/intro_quiet.mp3";
       const INTRO_PLAY_COUNT_KEY = "rp_intro_play_count_v1";
       function nextIntroAudioSrc() {
         let n = 0;
         try { n = parseInt(localStorage.getItem(INTRO_PLAY_COUNT_KEY) || "0", 10) || 0; } catch (_) { n = 0; }
         const next = n + 1;
-        return { next, src: (next % 3 === 0) ? INTRO_AUDIO_SRC_QUIET : INTRO_AUDIO_SRC_DEFAULT };
+        const mod = next % 4;
+        const src = mod === 0
+          ? INTRO_AUDIO_SRC_QUIET
+          : (mod === 2 ? INTRO_AUDIO_SRC_SECOND : INTRO_AUDIO_SRC_DEFAULT);
+        return { next, src };
       }
       function commitIntroAudioPlay(next) {
         try { localStorage.setItem(INTRO_PLAY_COUNT_KEY, String(next)); } catch (_) {}
       }
-      introAudioEl = new Audio(INTRO_AUDIO_SRC_DEFAULT);
+      introAudioEl = new Audio(nextIntroAudioSrc().src);
       introAudioEl.preload = "auto";
 
       let unlockAttached = false;
