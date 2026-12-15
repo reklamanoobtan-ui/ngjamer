@@ -454,6 +454,100 @@
     .an-srv-ng { background: rgba(45,212,191,0.16); color: #5eead4; }
     .an-srv-sh { background: rgba(16,185,129,0.18); color: #6ee7b7; }
     .an-srv-hub { background: rgba(245,158,11,0.18); color: #fde68a; }
+    .an-cluster-list {
+      display: grid;
+      gap: 10px;
+    }
+    .an-cluster-card {
+      border-radius: 12px;
+      border: 1.5px solid rgba(250, 204, 21, 0.68);
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.11), rgba(15, 23, 42, 0.92));
+      overflow: hidden;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .an-cluster-card.is-hot {
+      border-color: #facc15;
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.28), 0 8px 24px rgba(250, 204, 21, 0.1);
+    }
+    .an-cluster-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: transparent;
+      border: none;
+      color: #fef08a;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+    }
+    .an-cluster-head:hover {
+      background: rgba(250, 204, 21, 0.09);
+    }
+    .an-cluster-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .an-cluster-badge-yellow {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px solid rgba(250, 204, 21, 0.6);
+      color: #fef08a;
+      font-weight: 700;
+    }
+    .an-cluster-badge-hot {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.2);
+      border: 1px solid rgba(34, 197, 94, 0.55);
+      color: #86efac;
+      font-weight: 700;
+    }
+    .an-cluster-body {
+      display: none;
+      padding: 0 14px 14px;
+      border-top: 1px dashed rgba(250, 204, 21, 0.26);
+    }
+    .an-cluster-card.open .an-cluster-body {
+      display: block;
+    }
+    .an-cluster-q-list {
+      display: grid;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .an-cluster-q {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(10, 16, 25, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px;
+      color: #e2e8f0;
+    }
+    .an-cluster-prepared {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(34, 197, 94, 0.09);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      font-size: 12.5px;
+      color: #dcfce7;
+      line-height: 1.5;
+    }
     .an-empty {
       color: var(--muted);
       font-size: 13px;
@@ -615,6 +709,18 @@
             <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">მთავარი კატეგორიები (კლასები, რუნები, ბოსები, წესები)</div>
             <div id="anShinauriTiles" class="an-rank-list"></div>
           </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px; border-color: rgba(250,204,21,0.45);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+            <h2 style="margin:0; color:#fde047;">🟡 საერთო კითხვების კავშირები (ავტო-კლასტერები · ბოლო 7 დღე)</h2>
+            <span id="anHotMeta" class="an-cluster-badge-yellow">ზღვარი: 5+ კითხვა / 7 დღე → მზა სწრაფი პასუხი</span>
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin:0 0 12px;">
+            ყვითლად გამოყოფილია თემები, რომლებიც რამდენიმე მსგავს კითხვას აერთიანებს. დააჭირე სათაურს კითხვების წყობის სანახავად.
+            <strong>5+ კითხვაზე კვირაში</strong> ავტომატურად იქმნება გამზადებული სწრაფი პასუხი (მაქს. 5 ცხელი თემა), ხოლო თუ 7 დღეში მოთხოვნა 5-ზე ქვემოთ ჩამოვა — ავტომატურად იშლება.
+          </p>
+          <div id="anQuestionClusters" class="an-cluster-list"></div>
         </div>
 
         <div class="an-grid-2">
@@ -1886,6 +1992,70 @@
         renderRankBars("anNgTiles", d.ngTiles || [], NG_TILE_LABELS, "");
         renderRankBars("anNgOrgs", d.ngOrgs || [], NG_ORG_LABELS, "gold");
         renderRankBars("anShinauriTiles", d.shinauriTiles || [], SHINAURI_TILE_LABELS, "shinauri");
+
+        // 5b. Yellow Question Clusters (7-day grouped themes + >=5/week auto-prepared fast answers)
+        const hotMetaEl = $("anHotMeta");
+        if (hotMetaEl && d.hotAnswersMeta) {
+          const hm = d.hotAnswersMeta;
+          hotMetaEl.textContent = `⚡ მზა სწრაფი ფაილები: ${hm.activeCount || 0} / ${hm.maxActiveFiles || 5} · ზღვარი: ${hm.thresholdPerWeek || 5}+ / 7 დღე${hm.prunedCount ? ` · ავტო-წაშლილი: ${hm.prunedCount}` : ""}`;
+        }
+        const clBox = $("anQuestionClusters");
+        if (clBox) {
+          const clusters = d.questionClusters || [];
+          if (!clusters.length) {
+            clBox.innerHTML = '<div class="an-empty">ჯერჯერობით დაჯგუფებული საერთო კითხვების კავშირები არ დაგროვილა (მინ. 2 მსგავსი კითხვა)</div>';
+          } else {
+            clBox.innerHTML = "";
+            for (const cl of clusters) {
+              const card = document.createElement("div");
+              card.className = "an-cluster-card" + (cl.isHot ? " is-hot" : "");
+              const statusBadge = cl.hasPreparedAnswer
+                ? `<span class="an-cluster-badge-hot">⚡ მზა პასუხი აქტიურია (5+ / 7დ)</span>`
+                : `<span class="an-cluster-badge-yellow">🟡 კავშირი (${cl.weeklyCount}/5 მზა პასუხამდე)</span>`;
+              const qRowsHtml = (cl.questions || []).map((q) => `
+                <div class="an-cluster-q">
+                  <span style="word-break:break-word;">• ${escapeHtml(q.text)}</span>
+                  <span class="pill" style="padding:2px 8px; flex-shrink:0;">7დ: ${fmtNum(q.weeklyCount)}× · სულ: ${fmtNum(q.totalCount)}×</span>
+                </div>
+              `).join("");
+              const prepHtml = cl.preparedAnswer ? `
+                <div class="an-cluster-prepared">
+                  <div style="font-weight:800; color:#86efac; margin-bottom:4px;">⚡ წინასწარ მომზადებული სწრაფი პასუხი (ავტო-ფაილი):</div>
+                  <div style="margin-bottom:6px;">${escapeHtml(cl.preparedAnswer.summary || "")}</div>
+                  ${cl.preparedAnswer.shortSummary ? `<div style="font-size:11.5px; color:#bbf7d0; margin-bottom:6px;"><strong>მოკლე რეჟიმი („მარტო მუხლები“):</strong> ${escapeHtml(cl.preparedAnswer.shortSummary)}</div>` : ""}
+                  <div style="font-size:11px; color:#94a3b8;">ავტომატურად წაიშლება, თუ ბოლო 7 დღეში ამ თემაზე 5-ზე ნაკლები კითხვა დაისმება.</div>
+                </div>
+              ` : "";
+
+              card.innerHTML = `
+                <button type="button" class="an-cluster-head" aria-expanded="false">
+                  <span style="display:flex; align-items:center; gap:8px; min-width:0;">
+                    ${srvBadgeHtml(cl.server)}
+                    <span>${escapeHtml(cl.title)}</span>
+                  </span>
+                  <span class="an-cluster-badges">
+                    <span class="an-cluster-badge-yellow">7 დღეში: ${fmtNum(cl.weeklyCount)} კითხვა (${fmtNum(cl.questionVariants)} ვარიაცია)</span>
+                    ${statusBadge}
+                    <span data-caret style="font-size:12px;">▾</span>
+                  </span>
+                </button>
+                <div class="an-cluster-body">
+                  <div style="font-size:11.5px; color:#fde68a; margin-top:8px; font-weight:700;">დასმული კითხვების წყობა, რომლითაც იპოვა საერთო კავშირი:</div>
+                  <div class="an-cluster-q-list">${qRowsHtml}</div>
+                  ${prepHtml}
+                </div>
+              `;
+              const headBtn = card.querySelector(".an-cluster-head");
+              const caret = card.querySelector("[data-caret]");
+              headBtn.addEventListener("click", () => {
+                const isOpen = card.classList.toggle("open");
+                headBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+                if (caret) caret.textContent = isOpen ? "▴" : "▾";
+              });
+              clBox.appendChild(card);
+            }
+          }
+        }
 
         // 6. Top questions (with 1-click teach button)
         const qBox = $("anTopQuestions");

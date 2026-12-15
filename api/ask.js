@@ -3,6 +3,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { readHotAnswersStore, matchHotPreparedAnswer, cleanClusterQuery } from "./_analytics.js";
 
 const MAX_CACHE = 500;
 const answerCache = new Map(); // cacheKey -> { summary, bullets, speech, model, ts }
@@ -66,8 +67,8 @@ function matchTaughtQa(ctxId, question) {
   return best;
 }
 
-const ANALYSIS_NOTE = "⚠️ ბოტის ანალიზი — ადმინისტრაციის მიერ არ არის დადასტურებული.";
-const ANALYSIS_NOTE_SPEECH = "ეს არის ბოტის ანალიზი და არ არის დადასტურებული ადმინისტრაციის მიერ.";
+const ANALYSIS_NOTE = "ℹ️ შეჯამება NG Georgia-ს ოფიციალური კანონების ბაზიდან (AI დამხმარე).";
+const ANALYSIS_NOTE_SPEECH = "";
 
 function tokenOverlapScore(aTokens, bTokens) {
   const q = new Set(aTokens);
@@ -201,6 +202,8 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
     "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
     '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი გასაგები ტექსტი ხმამაღლა წასაკითხად"}',
     "7) შეგიძლია ადმინისტრაციის მიერ ნასწავლი პასუხები მოარგო მსგავს კითხვებს და, საჭიროებისამებრ, ოფიციალურ ამონარიდებთან ერთად დაასკვნა ახალი პასუხი. აკრძალულია კონკრეტული ციფრების, ვადების ან წესების გამოგონება, რომლებიც არც ამონარიდებშია და არც ნასწავლ პასუხებში.",
+    "8) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ სიტყვები შეიძლება ოდნავ დამახინჯებული იყოს (მაგ: 'დავიჯერე კრიმინალი' = 'დავიჭირე კრიმინალი', 'ბუხრები' = 'მუხლები', 'არარეგალური' = 'არალეგალური', 'იცენზე' = 'ლიცენზია') — მიხვდი კონტექსტით და ბუნებრივად უპასუხე.",
+    "9) პასუხის სიგრძე მოარგე მომხმარებლის თხოვნას: თუ ითხოვს 'მარტო მუხლები', 'მოკლედ' ან 'მხოლოდ მუხლი და ვადა', მიეცი მხოლოდ ზუსტი მუხლის ნომრები და წუთები/ჯარიმა ზედმეტი ახსნის გარეშე; თუ ითხოვს 'მეტი განმარტება', 'დეტალურად' ან 'რატომ', მაშინ ჩაუღრმავდი დეტალურ ნაბიჯ-ნაბიჯ ახსნას; სხვა შემთხვევაში თავიდანვე დაასახელე ზუსტი მუხლი/ვადა და მოკლედ აუხსენი.",
   ].join("\n");
 
   const parts = [];
@@ -464,6 +467,32 @@ function isGreetingMessage(raw) {
     return res.status(200).json({ ok: false, taught: false });
   }
 
+  // Fast-path: check auto-prepared hot cluster answers (5+ similar questions in last 7 days, auto-pruned if < 5)
+  const hasHistory = Array.isArray(chatHistory) && chatHistory.length > 0;
+  const wantsSpecificFollowup = hasHistory && !/(მარტო მუხლ|მხოლოდ მუხლ)/.test(cleanClusterQuery(question));
+  if (!wantsSpecificFollowup) {
+    try {
+      const hotStore = await readHotAnswersStore();
+      const hotHit = matchHotPreparedAnswer(question, hotStore, "ng");
+      if (hotHit && (!excerpts || !excerpts.length || hotHit.shortMode || /(პოლიციელი ვარ|დავიჭირე|სსკ|მირანდ)/.test(cleanClusterQuery(question)))) {
+        return res.status(200).json({
+          ok: true,
+          summary: hotHit.summary,
+          bullets: Array.isArray(hotHit.bullets) ? hotHit.bullets : [],
+          speech: hotHit.speech || hotHit.summary,
+          hotPrepared: true,
+          hotClusterId: hotHit.id,
+          hotClusterTitle: hotHit.title,
+          cached: true,
+          provider: "hot-cluster-prepared",
+          model: "prepared_fast_answer",
+        });
+      }
+    } catch {
+      // Fall through to grounded AI
+    }
+  }
+
   const relatedTaught = findRelatedTaught(ctxId, question);
 
   const cKey = `v2::${ctxId}::${normalizeQuestion(question)}`;
@@ -536,7 +565,7 @@ function isGreetingMessage(raw) {
       const result = {
         ...parsed,
         summary: baseSummary ? `${baseSummary}\n\n${ANALYSIS_NOTE}` : baseSummary,
-        speech: baseSpeech ? `${baseSpeech} ${ANALYSIS_NOTE_SPEECH}` : baseSpeech,
+        speech: ANALYSIS_NOTE_SPEECH ? `${baseSpeech} ${ANALYSIS_NOTE_SPEECH}`.trim() : baseSpeech,
         provider: prov.name,
         model: prov.model,
         keyIndex: i + 1,

@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { readAnalyticsStore, buildAnalyticsReport, resetAnalyticsStore } from "./_analytics.js";
+import { readAnalyticsStore, buildAnalyticsReport, resetAnalyticsStore, syncHotAnswersStore } from "./_analytics.js";
 import {
   generateIntakeKey,
   hashIntakeKey,
@@ -811,7 +811,8 @@ export default async function handler(req, res) {
       const period = String(query.period || "month");
       const serverFilter = String(query.server || "all");
       const { store, backend } = await readAnalyticsStore();
-      const report = buildAnalyticsReport(store, period, serverFilter);
+      const { hotStore } = await syncHotAnswersStore(store);
+      const report = buildAnalyticsReport(store, period, serverFilter, hotStore);
       return res.status(200).json({ ok: true, backend, ...report });
     }
 

@@ -744,8 +744,26 @@
       }
     }
 
+    // Fix frequent Georgian Web Speech (Google STT) mishearings in RP voice queries
+    function cleanGeorgianSTT(raw) {
+      let s = String(raw || "").replace(/\s+/g, " ").trim();
+      if (!s) return "";
+      s = s.replace(/₾/g, "ლ");
+      s = s.replace(/სისიხლ/gi, "სისხლ");
+      s = s.replace(/ბუხრებ/gi, "მუხლებ");
+      s = s.replace(/ბუხლებ/gi, "მუხლებ");
+      s = s.replace(/არარეგალურ|არა\s+რეგალურ|არ\s+რეგალურ/gi, "არალეგალურ");
+      s = s.replace(/იცენზე|იცენზია|იცენზი/gi, "ლიცენზია");
+      s = s.replace(/იარაღებიე/gi, "იარაღები");
+      s = s.replace(/დავიძირე|დავიძი\b/gi, "დავიჭირე");
+      if (/(კრიმინალ|ქურდ|ტიპ|კაც|პოლიც|მანქან|გამტაც|მძარცვ|მუხლ|ჩავსვ|დავაკავ|რა ვქნ)/i.test(s)) {
+        s = s.replace(/დავიჯერე/gi, "დავიჭირე");
+      }
+      return s.replace(/\s+/g, " ").trim();
+    }
+
     function dispatchSpoken(target, text) {
-      const clean = String(text || "").trim();
+      const clean = cleanGeorgianSTT(text);
       if (!clean) return;
       if (target === "followup") {
         const fi = document.getElementById("followupInput");

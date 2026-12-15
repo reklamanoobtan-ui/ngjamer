@@ -7,11 +7,16 @@
 const DEFAULT_REPO = "reklamanoobtan-ui/ngjamer";
 const ANALYTICS_BRANCH = "analytics-data";
 const ANALYTICS_FILE = "analytics.json";
+const HOT_ANSWERS_FILE = "hot_answers.json";
+const HOT_CLUSTER_THRESHOLD = 5; // >= 5 questions in last 7 days -> auto-create prepared fast answer
+const MAX_HOT_CLUSTERS = 5;      // keep top 5 hottest active prepared answers; prune if < 5 in 7 days
 const MAX_DAYS = 400;
 const MAX_VISITORS_PER_DAY = 5000;
-const MAX_KEYS_PER_BUCKET = 120;
+const MAX_KEYS_PER_BUCKET = 150;
 
 let memStore = { version: 1, updatedAt: null, days: {} };
+let memHotStore = { version: 1, updatedAt: null, items: {}, prunedCount: 0, lastPrunedIds: [] };
+let memHotFetchedAt = 0;
 
 export function getAnalyticsConfig() {
   return {
@@ -43,7 +48,7 @@ function emptyDay() {
 }
 
 function incBucket(map, key, maxKeys = MAX_KEYS_PER_BUCKET) {
-  const k = String(key || "").trim().slice(0, 110);
+  const k = String(key || "").trim().slice(0, 230);
   if (!k) return;
   if (map[k]) {
     map[k] += 1;
@@ -95,7 +100,7 @@ export function applyEventsToStore(store, vid, events) {
     const srv = ["hub", "ng", "shinauri"].includes(ev.server) ? ev.server : "ng";
     const cat = String(ev.category || "").trim().slice(0, 60);
     const sub = String(ev.sub || "").trim().slice(0, 60);
-    const label = String(ev.label || "").trim().slice(0, 100);
+    const label = String(ev.label || "").trim().slice(0, 220);
 
     if (type === "visit") {
       day.visits = (day.visits || 0) + 1;
@@ -235,11 +240,13 @@ export async function readAnalyticsStore(cfg = getAnalyticsConfig()) {
 }
 
 export async function recordAnalyticsBatch(vid, events, cfg = getAnalyticsConfig()) {
+  const hasQuestionEvent = (events || []).some((e) => e && (e.type === "ask_bot" || e.type === "followup_ask" || e.type === "preset_click"));
   if (cfg.kvUrl && cfg.kvToken) {
     const cur = (await kvRead(cfg)) || { version: 1, updatedAt: null, days: {} };
     const next = applyEventsToStore(cur, vid, events);
     await kvWrite(cfg, next);
     memStore = next;
+    if (hasQuestionEvent) await syncHotAnswersStore(next, cfg).catch(() => {});
     return { ok: true, backend: "kv" };
   }
   if (cfg.githubToken) {
@@ -250,6 +257,7 @@ export async function recordAnalyticsBatch(vid, events, cfg = getAnalyticsConfig
       const putRes = await ghWriteWithSha(cfg, next, sha, `analytics: ${tbilisiDateStr()}`);
       if (putRes.ok) {
         memStore = next;
+        if (hasQuestionEvent) await syncHotAnswersStore(next, cfg).catch(() => {});
         return { ok: true, backend: "github-branch" };
       }
       if (putRes.status !== 409 && putRes.status !== 422) {
@@ -259,6 +267,7 @@ export async function recordAnalyticsBatch(vid, events, cfg = getAnalyticsConfig
     return { ok: false, backend: "github-branch", error: "conflict" };
   }
   memStore = applyEventsToStore(memStore, vid, events);
+  if (hasQuestionEvent) await syncHotAnswersStore(memStore, cfg).catch(() => {});
   return { ok: true, backend: "memory" };
 }
 
@@ -324,7 +333,458 @@ function sortEntries(map, limit = 15, serverPrefix = null) {
     .slice(0, limit);
 }
 
-export function buildAnalyticsReport(store, period = "month", serverFilter = "all") {
+// =========================================================================
+// Intelligent 7-Day Question Clustering & Auto-Prepared Hot Answers Engine
+// =========================================================================
+
+export function cleanClusterQuery(raw) {
+  let s = String(raw || "").toLowerCase().replace(/₾/g, "ლ").replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  s = s.replace(/სისიხლ/g, "სისხლ");
+  s = s.replace(/samrtlis/g, "samartlis");
+  s = s.replace(/ბუხრებ|ბუხლებ/g, "მუხლებ");
+  s = s.replace(/არარეგალურ|არა\s+რეგალურ|არ\s+რეგალურ/g, "არალეგალურ");
+  s = s.replace(/იცენზე|იცენზია|იცენზი/g, "ლიცენზია");
+  s = s.replace(/იარაღებიე/g, "იარაღები");
+  s = s.replace(/დავიძირე|დავიძი(?=\s|$)/g, "დავიჭირე");
+  s = s.replace(/გენისპექც/g, "გენინსპექც");
+  if (/(კრიმინალ|ქურდ|ტიპ|კაც|პოლიც|მანქან|გამტაც|მძარცვ|მუხლ|ჩავსვ|დავაკავ|რა ვქნ)/.test(s)) {
+    s = s.replace(/დავიჯერე/g, "დავიჭირე");
+  }
+  return s;
+}
+
+const TOPIC_CLUSTERS = [
+  {
+    id: "ng_police_articles",
+    server: "ng",
+    title: "🚓 პოლიციის მუხლები და დაკავება",
+    test: (q) =>
+      /(დავიჭირე|დავაკავ|როგორ დავაკავო|მარტო მუხლ|რომელი მუხლ|რა მუხლ|ჩავსვა|მესროლ|მესროდ|პოლიციელი ვარ|გამტაცებელი დავიჭირე|ქურდი|არალეგალურ.*იარაღ|არ დამემორჩ|წინააღმდეგობ|ქრთამი)/.test(q) &&
+      !/(ტენკოდ|ten-კოდ|10-კოდ|მირანდ)/.test(q),
+    prepared: {
+      summary: "🚓 პოლიციის მთავარი მუხლები და ციხის ვადები (სსკ მუხ. 1: 1 წელი = 5 რეალური წუთი):",
+      shortSummary: "მთავარი მუხლები: სსკ 348 (პოლიციელზე სროლა: 35–45 წთ + იარაღის ამოღება), სსკ 263 (უკანონო იარაღი: 10–25 წთ), სსკ 289 (მანქანის გატაცება: 10–25 წთ + პრავა 7/14 დღე), სსკ 187 (იარაღით ძარცვა: 15–40 წთ), სსკ 185 (ქურდობა: 10–25 წთ), სსკ 342 (წინააღმდეგობა: 10–20 წთ), ასკ 185 (დაუმორჩილებლობა: $3,000 ან 10–20 წთ), ასკ 122.2 (მანქანით გაქცევა: $10,000 + 30 წთ).",
+      bullets: [
+        "🔫 პოლიციელზე სროლა: სსკ 348 — 7–9 წელი (35–45 წთ) + იარაღის ამოღება და ლიცენზიის გაუქმება; უკანონო იარაღზე დამატებით სსკ 263 (10–25 წთ; ჯამური მაქსიმუმი 45 წთ).",
+        "🚗 მანქანის გატაცება: სსკ 289 — 2–3 წელი (10–15 წთ) + პრავა 7 დღე; ჯგუფურად/ძალადობით 3–5 წელი (15–25 წთ) + 14 დღე.",
+        "💰 ქურდობა / ძარცვა / ყაჩაღობა: სსკ 185 ქურდობა (10–25 წთ), სსკ 186 ძარცვა (10–30 წთ), სსკ 187 იარაღით ყაჩაღობა (15–40 წთ), სსკ 162 სახლში შეჭრა (10–15 წთ).",
+        "🚫 დაუმორჩილებლობა: ასკ 185 უარი საბუთზე/გადმოსვლაზე ($3,000 ან 10–20 წთ), ასკ 122.2 მანქანით გაქცევა ($10,000 + 30 წთ), სსკ 342 ფიზიკური წინააღმდეგობა (10–20 წთ).",
+        "📋 დაკავების წესი: ბოდიკამერა ჩართული → ბორკილები + მუხლის თქმა → მირანდა → ჩხრეკა → განყოფილება (მაქს. 60 წთ)."
+      ],
+      speech: "პოლიციის მთავარი მუხლები დაკავებისას: პოლიციელზე სროლაზეა სსკ 348 — 35-დან 45 წუთამდე და იარაღის ამოღება; უკანონო იარაღზე — სსკ 263; მანქანის გატაცებაზე — სსკ 289, 10-დან 25 წუთამდე; ქურდობაზე — 185, იარაღით ყაჩაღობაზე — 187; დაუმორჩილებლობაზე — ასკ 185, მანქანით გაქცევაზე — ასკ 122 წერტილი 2, ფიზიკურ წინააღმდეგობაზე კი სსკ 342. აუცილებლად ჩართე ბოდიკამერა და წაუკითხე მირანდა."
+    }
+  },
+  {
+    id: "ng_criminal_code",
+    server: "ng",
+    title: "📘 სისხლის სამართლის კოდექსი (სსკ)",
+    test: (q) => /(^|\s)(სსკ|ssk)(\s|$)|სისხლის სამართ|sisxlis samartl|კოდექსი რა|კოდექსი მინდა|სსკ და ასკ/.test(q),
+    prepared: {
+      summary: "📘 სსკ (სისხლის სამართლის კოდექსი) არის მძიმე დანაშაულებისა და ციხის ვადების მთავარი წიგნი NG Georgia-ზე.",
+      shortSummary: "სსკ = მძიმე დანაშაულების კოდექსი. 1 წელი = 5 წუთი ციხე; მაქსიმუმი 6 წელი (30 წთ), განსაკუთრებით მძიმეზე 9 წელი (45 წთ). სრული სსკ საიტზეა: ⚖️ კონსტიტუცია & კოდექსები.",
+      bullets: [
+        "1 წელი პატიმრობა = 5 რეალური წუთი (სსკ მუხ. 1); მაქსიმუმი ჩვეულებრივზე 30 წთ (6 წელი), განსაკუთრებით მძიმეზე — 45 წთ (9 წელი).",
+        "მსუბუქ დარღვევებზე (უარი საბუთზე, გინება, საგზაო) მუშაობს ასკ; მძიმეზე (სროლა, ძარცვა, გატაცება, უკანონო იარაღი) — სსკ.",
+        "რამდენიმე მუხლისას (სსკ მუხ. 70) ერთ ეპიზოდში მძიმე სასჯელი შთანთქავს მსუბუქს და ლიმიტს (30/45 წთ) არ აჭარბებს."
+      ],
+      speech: "სისხლის სამართლის კოდექსი, ანუ სსკ, არის მძიმე დანაშაულებისა და ციხის ვადების კოდექსი. ერთი წელი უდრის ხუთ რეალურ წუთს, ჩვეულებრივი მაქსიმუმი 30 წუთია, განსაკუთრებით მძიმე დანაშაულზე კი 45 წუთი."
+    }
+  },
+  {
+    id: "ng_miranda",
+    server: "ng",
+    title: "📢 მირანდას წესი და უფლებები",
+    test: (q) => /(მირანდ|mirand|დუმილის უფლებ|ადვოკატ.*დაკავ)/.test(q),
+    prepared: {
+      summary: "📢 მირანდას ზუსტი ტექსტი: „თქვენ გაქვთ დუმილის უფლება. ყველაფერი, რასაც იტყვით, შეიძლება გამოყენებულ იქნას თქვენს წინააღმდეგ. თქვენ გაქვთ უფლება, გყავდეთ ადვოკატი. თუ არ გაქვთ ადვოკატის აყვანის საშუალება, სურვილის შემთხვევაში, სახელმწიფო დაგინიშნავთ მას უფასოდ.“",
+      shortSummary: "„თქვენ გაქვთ დუმილის უფლება. ყველაფერი, რასაც იტყვით, შეიძლება გამოყენებულ იქნას თქვენს წინააღმდეგ. თქვენ გაქვთ უფლება, გყავდეთ ადვოკატი. თუ არ გაქვთ ადვოკატის აყვანის საშუალება, სურვილის შემთხვევაში, სახელმწიფო დაგინიშნავთ მას უფასოდ.“",
+      bullets: [
+        "იკითხება დაკავებისას პირველ არსებით კითხვამდე (საპროცესო კოდექსი, მუხ. 15).",
+        "დაკავებულს ასევე აქვს 1 სატელეფონო ზარის უფლება 3 წუთამდე."
+      ],
+      speech: "თქვენ გაქვთ დუმილის უფლება. ყველაფერი, რასაც იტყვით, შეიძლება გამოყენებულ იქნას თქვენს წინააღმდეგ. თქვენ გაქვთ უფლება, გყავდეთ ადვოკატი. თუ არ გაქვთ ადვოკატის აყვანის საშუალება, სურვილის შემთხვევაში, სახელმწიფო დაგინიშნავთ მას უფასოდ."
+    }
+  },
+  {
+    id: "ng_tencodes",
+    server: "ng",
+    title: "📻 პოლიციის / სპს / არმიის ტენ-კოდები",
+    test: (q) => /(ტენკოდ|ტენ-კოდ|ტენ კოდ|ten-კოდ|10-კოდ|tencode|code 0|code 4|code red|10-4|10-20|10-34|10-90|რადიოკოდ)/.test(q),
+    prepared: {
+      summary: "📻 პოლიციის ten-კოდები: Code 0 — ცეცხლის ქვეშ ვარ; Code 4 — რიგზეა; Code Red — კრიტიკული განგაში; 10-4 მიღებულია, 10-15 დაკავებულია, 10-20 ადგილმდებარეობა, 10-34 დახმარება, 10-90 ბანკის ძარცვა.",
+      shortSummary: "Code 0 ცეცხლის ქვეშ | Code 4 რიგზეა | Code Red განგაში | 10-4 მიღებულია | 10-15 დაკავებულია | 10-20 ლოკაცია | 10-34 დახმარება | 10-90 ბანკი | 5-1/5-2/5-3 პატრული | 4-1/4-2 შესვენება.",
+      bullets: [
+        "განგაში: Code 0 (ცეცხლის ქვეშ), Code 4 (ყველაფერი რიგზეა), Code Red (კრიტიკული საგანგებო).",
+        "ათობითი: 10-0 უარყოფილია, 10-4 მიღებულია, 10-9 გაიმეორეთ, 10-15 დაკავებულია, 10-20 ლოკაცია, 10-23 მივედით, 10-34 დახმარება, 10-90 ბანკის ძარცვა.",
+        "პატრული და შესვენება: 5-1 გასვლა, 5-2 სტაბილურია, 5-3 დაბრუნება; 4-1 შესვენებაზე, 4-2 დაბრუნდა. სპს-ს აქვს ცალკე კოდები 0–5 (სპს-ის ten-კოდები)."
+      ],
+      speech: "პოლიციის მთავარი ტენ-კოდები: კოდ ნოლი — ცეცხლის ქვეშ ვარ, კოდ ოთხი — ყველაფერი რიგზეა, კოდ რედი — კრიტიკული განგაში; 10-4 მიღებულია, 10-15 დაკავებულია, 10-20 ადგილმდებარეობა, 10-34 სასწრაფო დახმარება, 10-90 ბანკის ძარცვა."
+    }
+  },
+  {
+    id: "ng_traffic_road",
+    server: "ng",
+    title: "🚦 ტრაფიკ-სტოპი და საგზაო წესები",
+    test: (q) => /(ტრაფიკ|გამაჩერ|საგზაო|პრავა|მართვის მოწმ|ღვედ|ევაკუატ|გადმოვიდ)/.test(q),
+    prepared: {
+      summary: "🚦 ტრაფიკ-სტოპზე პოლიციელის ნებართვის გარეშე მანქანიდან არ გადახვიდე — ჩააქრე ძრავა და სალონში დარჩი.",
+      shortSummary: "ტრაფიკ-სტოპი: 3 მოთხოვნა / 10-წმ ინტერვალი; გაქცევაზე — ასკ 122.2 ($10,000 + 30 წთ + 48 სთ პრავა).",
+      bullets: [
+        "მოქმედებს 3 მოთხოვნისა და 10-წამიანი ინტერვალის წესი (საგზაო კოდექსი).",
+        "გაქცევაზე — ასკ 122.2: ჯარიმა $10,000 + 30 წუთი + მართვის მოწმობის 48 საათით ჩამორთმევა."
+      ],
+      speech: "ტრაფიკ-სტოპზე ჩააქრე ძრავა და პოლიციელის ბრძანების გარეშე მანქანიდან არ გადმოხვიდე. გაქცევაზე ჯარიმა ათი ათასია, 30 წუთი პატიმრობა და 48 საათით პრავის ჩამორთმევა."
+    }
+  },
+  {
+    id: "ng_crime_robbery",
+    server: "ng",
+    title: "🏴 ძარცვა, გატაცება და კრაიმი",
+    test: (q) => /(ძარცვ|გაძარცვ|გატაცებ|მძევ|ბანდ|მაფი|კრაიმ|დრესკოდ|გეტო|ოჯახ|ბანკის|აირდროპ|airdrop)/.test(q),
+    prepared: {
+      summary: "🏴 კრაიმისა და ძარცვის მთავარი წესები NG-ზე: მინიმუმ 2 მძარცველი (გატაცებაზე 4), 70% ფრაქციის ფერი და სსდ/მუშაკების გაძარცვის აკრძალვა.",
+      shortSummary: "ძარცვა: მინ. 2 კაცი; გატაცება: მინ. 4 კაცი; დრეს-კოდი 70% + ნიღაბი; მედიკოსების/საბაზისო მუშაკების ძარცვა აკრძალულია.",
+      bullets: [
+        "ძარცვაზე მინიმუმ 2 კაცი (გატაცებაზე 4), აუცილებელია 70% ფრაქციის ფერი და ნიღაბი.",
+        "სასწრაფოს (სსდ), მექანიკოსების, მეხანძრეების და სხვა საბაზისო მუშაკების ძარცვა/გატაცება კატეგორიულად აკრძალულია."
+      ],
+      speech: "ძარცვაზე მინიმუმ ორი კაცია საჭირო, გატაცებაზე ოთხი, აუცილებელია 70 პროცენტი ფრაქციის ფერი. სასწრაფოსა და საბაზისო მუშაკების გაძარცვა კატეგორიულად აკრძალულია."
+    }
+  },
+  {
+    id: "ng_rp_rules",
+    server: "ng",
+    title: "📜 RP წესები და სანქციები (DM / PG / MG / ზონები)",
+    test: (q) => /(dm|დმ|რდმ|rdm|vdm|ვდმ|pg|პგ|mg|მგ|rk|რკ|nlr|ნლრ|nonrp|ნონრპ|combat|კომბატ|ლივ|ქრაშ|გრინზონ|green zone|red zone|ბოტის ანალიზ|საჩივ)/.test(q),
+    prepared: {
+      summary: "📜 ძირითადი RP წესები: უმიზეზო სროლა (DM) — GunBan 30–360 წთ; Combat Log — Demorgan 120–480 წთ; RK/NLR — სიკვდილის შემდეგ 15 წუთი დაბრუნება აკრძალულია.",
+      shortSummary: "DM: GunBan 30–360 წთ | Combat Log: Demorgan 120–480 წთ | MG: Mute 30–120 წთ | RK/NLR: 15 წთ | Green Zone-ში კრაიმი აკრძალულია.",
+      bullets: [
+        "DM / MDM: უბრალო კამათი მკვლელობის მიზეზი არ არის (GunBan 30–360 წთ; MDM 120–720 წთ).",
+        "Combat Log (თამაშიდან გასვლა RP-ის დროს): Demorgan 120–480 წთ.",
+        "MG (Discord/OOC ინფორმაციის გამოყენება): Mute 30–120 წთ; RK/NLR: სიკვდილიდან 15 წთ."
+      ],
+      speech: "მთავარი RP სანქციებია: უმიზეზო სროლაზე, ანუ DM-ზე 30-დან 360 წუთამდე განბანია; თამაშიდან გასვლაზე 120-დან 480 წუთამდე დემორგანი; სიკვდილის შემდეგ 15 წუთი ადგილზე დაბრუნება აკრძალულია."
+    }
+  },
+  {
+    id: "ng_guard_army",
+    server: "ng",
+    title: "🛡️ ეროვნული გვარდია და FZ",
+    test: (q) => /(გვარდი|არმი|ჯარ|სანგ|sang|fz|ფზ|ზანკუდო|სბმ|ფიც|პოსტ|შვებულებ)/.test(q),
+    prepared: {
+      summary: "🛡️ ეროვნული გვარდია: შესვლისას სამხედრო ბილეთი არ გჭირდება, სბმ 3–7 დღეა, მინიმალური სამსახური 7 დღე; FZ-ზე თავდასხმა მხოლოდ სამშაბათი/ხუთშაბათი/შაბათი.",
+      shortSummary: "გვარდია: სბმ 3–7 დღე, ფიცამდე უფლებები არაა, დაკავებული გადაეცემა 15 წუთში; FZ დღეები: სამშ/ხუთშ/შაბ.",
+      bullets: [
+        "სბმ გრძელდება 3–7 დღე; ფიცის დადებამდე კურსანტს სამხედრო უფლებები არ აქვს.",
+        "დაკავებული პირი გვარდიამ 15 წუთში უნდა გადასცეს პოლიციას/სუს/სსს-ს."
+      ],
+      speech: "ეროვნულ გვარდიაში სბმ 3-დან 7 დღემდეა, ფიცის დადებამდე კურსანტს უფლებები არ აქვს, დაკავებული კი 15 წუთში უნდა გადაეცეს პოლიციას."
+    }
+  },
+  {
+    id: "ng_agencies",
+    server: "ng",
+    title: "🏛️ უწყებები (სუს / სსს / გენინსპექცია / სპს / სსდ / მთავრობა)",
+    test: (q) => /(სუს|სსს|გენინსპექც|სპს|სსდ|მედიკ|სასწრაფ|მთავრობ|პროკურორ|სასამართლ|ხელშეუხებ|იმუნიტეტ|ng news|ეთერ)/.test(q),
+    prepared: {
+      summary: "🏛️ NG-ის სახელმწიფო უწყებები: სუს (უსაფრთხოება), სსს (გენინსპექცია/საგამოძიებო — დამოუკიდებელი გამოძიება), სპს (ციხე/ბადრაგი), სსდ (სასწრაფო), პროკურატურა, სასამართლო და მთავრობა.",
+      shortSummary: "სსს (გენინსპექცია) იძიებს სამსახურებრივ დანაშაულებს; სუს — სახელმწიფო უსაფრთხოება; სპს — ციხე; სსდ — მედიცინა.",
+      bullets: [
+        "სსს (სპეციალური საგამოძიებო სამსახური / გენინსპექცია) იძიებს ძალოვნებისა და მოხელეების სამსახურებრივ დარღვევებს.",
+        "ხელშეუხებელი პირების საკანში მოთავსება აკრძალულია — მიჰყავთ სსს-ში ან კაპიტოლიუმში."
+      ],
+      speech: "სპეციალური საგამოძიებო სამსახური, ანუ სსს და გენინსპექცია, იძიებს სახელმწიფო მოხელეებისა და ძალოვნების სამსახურებრივ დარღვევებს."
+    }
+  },
+  {
+    id: "sh_classes_upgrade",
+    server: "shinauri",
+    title: "⚒️ Shinauri — კლასები, სამჭედლო და რუნები",
+    test: (q) => /(კლას|რაინდ|დუელისტ|ტანკ|მცველ|მშვილდ|მკურნალ|ბაფერ|სამჭედლ|აპგრეიდ|ელიას|რუნ|პიტი|ესენცი)/.test(q),
+    prepared: {
+      summary: "⚒️ Shinauri: კლასების არჩევა /class-ით (უფასოა 1-ლი, შეცვლა 100k + 3 დღე CD); რუნები /elias-ით +10 დონიდან (მაქს. რუნა = დონე - 9).",
+      shortSummary: "/class (15+15+15) | /elias რუნები +10-დან (დონე - 9) | სამჭედლო Pity 20 ესენცია.",
+      bullets: [
+        "6 გამოქვეყნებული კლასი: რაინდი, დუელისტი, მცველი (Tank), მშვილდოსანი, მკურნალი 2.0, მხარდამჭერი (Buffer).",
+        "რუნის ტევადობა: ნივთის დონეს მინუს 9 (+10 → 1 რუნა, +15 → 6 რუნა)."
+      ],
+      speech: "შინაურზე კლასს ირჩევ /class ბრძანებით, რუნებს კი ელიასთან +10 დონიდან — ტევადობა უდრის ნივთის დონეს მინუს 9."
+    }
+  },
+  {
+    id: "sh_bosses_server",
+    server: "shinauri",
+    title: "🐉 Shinauri — ბოსები, IP და წესები",
+    test: (q) => /(shinauri|აიპი|ip|pojav|პოჯავ|ტელეფონ|დრაკონ|კალდორ|kaldor|ჩონჩხ|ზომბ|ჩეთ|გრიფ)/.test(q),
+    prepared: {
+      summary: "🐉 Shinauri IP: Shinauri.online (Java 1.20.4, ტელეფონით PojavLauncher); 4 მთავარი ბოსი: Ender Dragon, Kaldor, King Skeleton, King of Zombies.",
+      shortSummary: "IP: Shinauri.online (1.20.4) | ტელეფონი: PojavLauncher | ბოსები: Dragon, Kaldor, Skeleton, Zombie.",
+      bullets: [
+        "IP: Shinauri.online | ვერსია: Java 1.20.4 (დაშვებულია OptiFine/Sodium, აკრძალულია X-Ray/ჩეთები).",
+        "ბოსები: Ender Dragon (End), Boss Kaldor (დაწყევლილი სასახლე), King Skeleton და King of Zombies."
+      ],
+      speech: "შინაურის აიპი არის shinauri წერტილი online, ვერსია Java 1.20.4. სერვერზე ოთხი მთავარი ბოსია: ენდერ დრაკონი, კალდორი, ჩონჩხების მეფე და ზომბების მეფე."
+    }
+  }
+];
+
+export function classifyQuestionCluster(server, rawQuestion) {
+  const srv = server === "shinauri" ? "shinauri" : "ng";
+  const q = cleanClusterQuery(rawQuestion);
+  if (!q) return null;
+  for (const c of TOPIC_CLUSTERS) {
+    if (c.server !== srv) continue;
+    if (c.test(q)) return c;
+  }
+  return null;
+}
+
+export function computeQuestionClusters(daysObj, serverFilter = "all", hotStore = null) {
+  const weekCut = daysBetweenCutoff(7);
+  const weekAgg = aggregateDays(daysObj, weekCut);
+  const allAgg = aggregateDays(daysObj, null);
+  const prefix = serverFilter === "ng" || serverFilter === "shinauri" ? serverFilter : null;
+
+  const map = new Map();
+  function ensureCluster(meta) {
+    if (!map.has(meta.id)) {
+      map.set(meta.id, {
+        id: meta.id,
+        title: meta.title,
+        server: meta.server,
+        weeklyCount: 0,
+        totalCount: 0,
+        questionsMap: new Map(),
+        preparedTemplate: meta.prepared || null,
+      });
+    }
+    return map.get(meta.id);
+  }
+
+  // Count weekly questions (last 7 days — drives the 5+ threshold & 7-day auto-prune!)
+  for (const [rawKey, cnt] of Object.entries(weekAgg.questions || {})) {
+    if (prefix && !rawKey.startsWith(prefix + "::")) continue;
+    const sep = rawKey.indexOf("::");
+    const srv = sep !== -1 ? rawKey.slice(0, sep) : "ng";
+    const qText = sep !== -1 ? rawKey.slice(sep + 2) : rawKey;
+    const cl = classifyQuestionCluster(srv, qText);
+    if (!cl) continue;
+    const entry = ensureCluster(cl);
+    entry.weeklyCount += Number(cnt || 0);
+    const prev = entry.questionsMap.get(qText) || { text: qText, weeklyCount: 0, totalCount: 0 };
+    prev.weeklyCount += Number(cnt || 0);
+    entry.questionsMap.set(qText, prev);
+  }
+
+  // Count all-time totals for display
+  for (const [rawKey, cnt] of Object.entries(allAgg.questions || {})) {
+    if (prefix && !rawKey.startsWith(prefix + "::")) continue;
+    const sep = rawKey.indexOf("::");
+    const srv = sep !== -1 ? rawKey.slice(0, sep) : "ng";
+    const qText = sep !== -1 ? rawKey.slice(sep + 2) : rawKey;
+    const cl = classifyQuestionCluster(srv, qText);
+    if (!cl) continue;
+    const entry = ensureCluster(cl);
+    entry.totalCount += Number(cnt || 0);
+    const prev = entry.questionsMap.get(qText) || { text: qText, weeklyCount: 0, totalCount: 0 };
+    prev.totalCount += Number(cnt || 0);
+    entry.questionsMap.set(qText, prev);
+  }
+
+  const hotItems = (hotStore && hotStore.items) || {};
+  const list = [];
+  for (const entry of map.values()) {
+    const questions = Array.from(entry.questionsMap.values()).sort(
+      (a, b) => (b.weeklyCount - a.weeklyCount) || (b.totalCount - a.totalCount)
+    );
+    // Group when >= 2 questions (or total count >= 2)
+    if (questions.length < 2 && entry.weeklyCount < 2 && entry.totalCount < 2) continue;
+    const activePrepared = hotItems[entry.id] || null;
+    list.push({
+      id: entry.id,
+      title: entry.title,
+      server: entry.server,
+      weeklyCount: entry.weeklyCount,
+      totalCount: entry.totalCount,
+      questionVariants: questions.length,
+      isHot: entry.weeklyCount >= HOT_CLUSTER_THRESHOLD,
+      hasPreparedAnswer: Boolean(activePrepared),
+      preparedAnswer: activePrepared || (entry.weeklyCount >= HOT_CLUSTER_THRESHOLD ? entry.preparedTemplate : null),
+      questions: questions.slice(0, 25),
+    });
+  }
+
+  list.sort((a, b) => (b.weeklyCount - a.weeklyCount) || (b.totalCount - a.totalCount));
+  return list;
+}
+
+// --- Persistent `hot_answers.json` on `analytics-data` branch (auto-create >=5/week, auto-prune <5/week, max top 5) ---
+async function ghReadFileWithSha(cfg, filename) {
+  const base = `https://api.github.com/repos/${cfg.githubRepo}`;
+  const r = await fetch(`${base}/contents/${filename}?ref=${ANALYTICS_BRANCH}`, {
+    headers: ghHeaders(cfg),
+  });
+  if (r.status === 404) return { data: null, sha: null };
+  if (!r.ok) throw new Error(`GitHub ${filename} read HTTP ${r.status}`);
+  const j = await r.json();
+  const text = Buffer.from(j.content || "", "base64").toString("utf8");
+  return { data: JSON.parse(text), sha: j.sha };
+}
+
+async function ghWriteFileWithSha(cfg, filename, data, sha, message) {
+  const base = `https://api.github.com/repos/${cfg.githubRepo}`;
+  const body = {
+    message,
+    content: Buffer.from(JSON.stringify(data, null, 2) + "\n", "utf8").toString("base64"),
+    branch: ANALYTICS_BRANCH,
+  };
+  if (sha) body.sha = sha;
+  return fetch(`${base}/contents/${filename}`, {
+    method: "PUT",
+    headers: ghHeaders(cfg),
+    body: JSON.stringify(body),
+  });
+}
+
+export async function readHotAnswersStore(cfg = getAnalyticsConfig(), forceFresh = false) {
+  const now = Date.now();
+  if (!forceFresh && memHotFetchedAt && (now - memHotFetchedAt) < 120000) {
+    return memHotStore;
+  }
+  if (cfg.githubToken) {
+    try {
+      const { data } = await ghReadFileWithSha(cfg, HOT_ANSWERS_FILE);
+      if (data && typeof data === "object") {
+        memHotStore = data;
+        memHotFetchedAt = now;
+        return memHotStore;
+      }
+    } catch {
+      // Fallback to memory
+    }
+  }
+  return memHotStore;
+}
+
+export async function syncHotAnswersStore(store, cfg = getAnalyticsConfig()) {
+  const daysObj = (store && store.days) || {};
+  let existing = { version: 1, updatedAt: null, items: {}, prunedCount: 0, lastPrunedIds: [] };
+  let sha = null;
+  if (cfg.githubToken) {
+    try {
+      await ghEnsureBranch(cfg);
+      const res = await ghReadFileWithSha(cfg, HOT_ANSWERS_FILE);
+      if (res.data && typeof res.data === "object") existing = res.data;
+      sha = res.sha;
+    } catch {
+      existing = memHotStore;
+    }
+  } else {
+    existing = memHotStore;
+  }
+
+  const prevItems = (existing && existing.items && typeof existing.items === "object") ? existing.items : {};
+  const clusters = computeQuestionClusters(daysObj, "all", existing);
+
+  // Qualifying clusters: weeklyCount >= 5 in the last 7 days, capped to Top 5 hottest!
+  const qualifying = clusters
+    .filter((c) => c.weeklyCount >= HOT_CLUSTER_THRESHOLD)
+    .slice(0, MAX_HOT_CLUSTERS);
+  const qualifyingIds = new Set(qualifying.map((c) => c.id));
+
+  const nextItems = {};
+  const createdIds = [];
+  const prunedIds = [];
+  let changed = false;
+
+  // 1) Auto-prune any existing prepared file whose 7-day demand dropped below 5 (or fell outside Top 5)
+  for (const oldId of Object.keys(prevItems)) {
+    if (!qualifyingIds.has(oldId)) {
+      prunedIds.push(oldId);
+      changed = true;
+    }
+  }
+
+  // 2) Keep or Auto-create prepared fast answer for every qualifying cluster (5+ in 7 days)
+  const nowIso = new Date().toISOString();
+  for (const c of qualifying) {
+    const meta = TOPIC_CLUSTERS.find((t) => t.id === c.id);
+    const tpl = meta && meta.prepared ? meta.prepared : null;
+    if (!tpl) continue;
+    const prev = prevItems[c.id];
+    if (!prev) {
+      createdIds.push(c.id);
+      changed = true;
+    } else if (prev.weeklyCount !== c.weeklyCount) {
+      changed = true;
+    }
+    nextItems[c.id] = {
+      id: c.id,
+      title: c.title,
+      server: c.server,
+      weeklyCount: c.weeklyCount,
+      totalCount: c.totalCount,
+      summary: (prev && prev.customSummary) || tpl.summary,
+      shortSummary: (prev && prev.customShortSummary) || tpl.shortSummary || tpl.summary,
+      bullets: (prev && Array.isArray(prev.customBullets) && prev.customBullets.length) ? prev.customBullets : tpl.bullets,
+      speech: (prev && prev.customSpeech) || tpl.speech,
+      sampleQuestions: c.questions.slice(0, 6).map((q) => q.text),
+      createdAt: (prev && prev.createdAt) || nowIso,
+      updatedAt: nowIso,
+    };
+  }
+
+  const nextStore = {
+    version: 1,
+    thresholdPerWeek: HOT_CLUSTER_THRESHOLD,
+    maxActiveFiles: MAX_HOT_CLUSTERS,
+    updatedAt: changed ? nowIso : (existing.updatedAt || nowIso),
+    items: nextItems,
+    prunedCount: Number(existing.prunedCount || 0) + prunedIds.length,
+    lastPrunedIds: prunedIds.length ? prunedIds : (existing.lastPrunedIds || []),
+  };
+
+  memHotStore = nextStore;
+  memHotFetchedAt = Date.now();
+
+  if (changed && cfg.githubToken) {
+    try {
+      const msg = `hot-answers sync: +${createdIds.length} -${prunedIds.length} (active: ${Object.keys(nextItems).length})`;
+      await ghWriteFileWithSha(cfg, HOT_ANSWERS_FILE, nextStore, sha, msg);
+    } catch {
+      // Non-fatal; memory store still updated
+    }
+  }
+
+  return { hotStore: nextStore, createdIds, prunedIds, changed };
+}
+
+export function matchHotPreparedAnswer(question, hotStore, server = "ng") {
+  const items = hotStore && hotStore.items;
+  if (!items || !Object.keys(items).length) return null;
+  const qClean = cleanClusterQuery(question);
+  if (!qClean) return null;
+  // If user explicitly asks for deep explanation or specific unusual case, let full AI handle it
+  if (/(დეტალურ|მეტი განმარტ|რატომ|უფრო დაწვრილ|სასამართლო როგორ)/.test(qClean)) return null;
+  const cl = classifyQuestionCluster(server, qClean);
+  if (!cl || !items[cl.id]) return null;
+  const entry = items[cl.id];
+  const wantsShortOnly = /(მარტო მუხლ|მხოლოდ მუხლ|მოკლედ მუხლ|მარტო ვადა|მარტო სასჯელ)/.test(qClean);
+  if (wantsShortOnly && entry.shortSummary) {
+    return {
+      ...entry,
+      summary: entry.shortSummary,
+      bullets: [],
+      speech: entry.shortSummary,
+      shortMode: true,
+    };
+  }
+  return entry;
+}
+
+export function buildAnalyticsReport(store, period = "month", serverFilter = "all", hotStore = null) {
   const daysObj = (store && store.days) || {};
   const todayStr = tbilisiDateStr();
   const periods = {
@@ -353,6 +813,8 @@ export function buildAnalyticsReport(store, period = "month", serverFilter = "al
     });
   }
 
+  const questionClusters = computeQuestionClusters(daysObj, serverFilter, hotStore);
+
   return {
     today: todayStr,
     updatedAt: store?.updatedAt || null,
@@ -370,8 +832,16 @@ export function buildAnalyticsReport(store, period = "month", serverFilter = "al
     ngTiles: sortEntries(active.ngTiles, 12),
     ngOrgs: sortEntries(active.ngOrgs, 15),
     shinauriTiles: sortEntries(active.shinauriTiles, 12),
-    topQuestions: sortEntries(active.questions, 20, prefix),
+    topQuestions: sortEntries(active.questions, 25, prefix),
     topItems: sortEntries(active.items, 20, prefix),
+    questionClusters,
+    hotAnswersMeta: {
+      thresholdPerWeek: HOT_CLUSTER_THRESHOLD,
+      maxActiveFiles: MAX_HOT_CLUSTERS,
+      activeCount: hotStore && hotStore.items ? Object.keys(hotStore.items).length : 0,
+      prunedCount: Number((hotStore && hotStore.prunedCount) || 0),
+      lastPrunedIds: (hotStore && hotStore.lastPrunedIds) || [],
+    },
     dailySeries,
   };
 }

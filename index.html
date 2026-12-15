@@ -3551,7 +3551,7 @@
         const q = (query || "").trim();
         lastUserQuestion = q;
         if (!q) return;
-        rpTrack({ type: "ask_bot", server: "ng", label: q.slice(0, 90) });
+        rpTrack({ type: "ask_bot", server: "ng", label: q.slice(0, 220) });
         const seq = ++activeSearchSeq;
 
         if (isGreetingMessage(q)) {
@@ -3915,7 +3915,7 @@
       async function answerAdviceFollowup(rawQ) {
         const q = (rawQ || "").trim();
         if (!q || !activeAdviceContext || !followupThread) return;
-        rpTrack({ type: "followup_ask", server: "ng", label: q.slice(0, 90) });
+        rpTrack({ type: "followup_ask", server: "ng", label: q.slice(0, 220) });
 
         const pb = activeAdviceContext;
         if (!Array.isArray(pb.chatHistory)) pb.chatHistory = [];
