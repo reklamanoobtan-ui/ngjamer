@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rockstar ID (RID) პოვნა — jamer.live</title>
+  <link id="siteFavicon" rel="icon" type="image/jpeg" href="assets/site_logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070d11;
+      --bg-2: #0b141a;
+      --card: #0e1921;
+      --card-2: #0a1218;
+      --border: rgba(148, 197, 206, 0.14);
+      --border-strong: rgba(46, 230, 214, 0.38);
+      --accent: #2ee6d6;
+      --rockstar: #fcaf17;
+      --rockstar-hover: #e59a08;
+      --text: #eef6f8;
+      --muted: #8ca5b0;
+      --green: #34d399;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: "Noto Sans Georgian", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(252, 175, 23, 0.13), transparent 40%),
+        radial-gradient(circle at 86% 90%, rgba(46, 230, 214, 0.12), transparent 44%),
+        var(--bg);
+      color: var(--text);
+      padding: 24px 16px 48px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+    }
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(14, 25, 33, 0.72);
+      transition: border-color .15s, color .15s;
+    }
+    .back-link:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .hero {
+      background: linear-gradient(180deg, rgba(16, 29, 38, 0.94), rgba(10, 18, 24, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      margin-bottom: 16px;
+    }
+
+    .hero-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .r-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, rgba(252, 175, 23, 0.24), rgba(252, 175, 23, 0.08));
+      border: 1px solid rgba(252, 175, 23, 0.5);
+      color: var(--rockstar);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .privacy-pill {
+      margin-top: 14px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      color: #a7f3d0;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      flex: 1 1 150px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: rgba(14, 25, 33, 0.78);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.22); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(252, 175, 23, 0.18), rgba(46, 230, 214, 0.1));
+      border-color: rgba(252, 175, 23, 0.55);
+      color: var(--text);
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(16, 29, 38, 0.94), rgba(10, 18, 24, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+      margin-bottom: 16px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .step-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: rgba(252, 175, 23, 0.16);
+      border: 1px solid rgba(252, 175, 23, 0.45);
+      color: var(--rockstar);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-body { flex: 1; min-width: 0; }
+    .step-title { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+    .step-desc { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      transition: transform .1s ease, background .15s ease, border-color .15s ease;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn:hover { border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); }
+    .btn-rockstar {
+      background: var(--rockstar);
+      border-color: var(--rockstar);
+      color: #111;
+      box-shadow: 0 8px 22px rgba(252, 175, 23, 0.28);
+    }
+    .btn-rockstar:hover { background: var(--rockstar-hover); border-color: var(--rockstar-hover); color: #111; }
+    .btn-accent {
+      background: rgba(46, 230, 214, 0.14);
+      border-color: var(--border-strong);
+      color: var(--accent);
+    }
+    .btn-accent:hover { background: rgba(46, 230, 214, 0.24); }
+    .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--border-strong);
+    }
+    textarea {
+      min-height: 112px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed rgba(46, 230, 214, 0.34);
+      border-radius: 16px;
+      padding: 26px 18px;
+      text-align: center;
+      background: rgba(46, 230, 214, 0.04);
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(46, 230, 214, 0.1);
+    }
+    .dropzone-icon { font-size: 32px; margin-bottom: 8px; }
+    .dropzone-title { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+    .dropzone-sub { font-size: 12.5px; color: var(--muted); }
+
+    .path-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-top: 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #cbd5e1;
+      overflow-x: auto;
+    }
+
+    /* Result Box */
+    .result-card {
+      display: none;
+      background: linear-gradient(135deg, rgba(16, 36, 44, 0.96), rgba(10, 20, 27, 0.98));
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+    .result-card.show { display: block; }
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .result-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--green);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .res-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+    }
+    .res-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .res-val-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .res-val {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .res-val.gold { color: var(--rockstar); }
+    .res-val.cyan { color: var(--accent); }
+
+    .err-box {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .err-box.show { display: block; }
+
+    .conv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 580px) {
+      .conv-grid { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .faq-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .faq-note b { color: var(--text); }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #102530;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all .2s ease;
+      z-index: 999;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand-bar">
+      <a class="brand" href="/">
+        <img src="assets/site_logo.jpg" alt="jamer.live" />
+        <span>jamer.live</span>
+      </a>
+      <div class="nav-links">
+        <a class="back-link" href="/mypanel.html">🎮 ჩემი პანელი</a>
+        <a class="back-link" href="/">← მთავარი საიტი</a>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-head">
+        <div class="r-badge">R★</div>
+        <div>
+          <h1>Rockstar ID (RID) პოვნა</h1>
+          <p class="sub">იპოვე შენი ზუსტი ციფრული <b>Rockstar ID</b> და <b>Social Club ნიკნეიმი</b> 15 წამში — პაროლის შეყვანისა და პროგრამის ჩამოტვირთვის გარეშე.</p>
+        </div>
+      </div>
+      <div class="privacy-pill">
+        🔒 <b>100% უსაფრთხო და ლოკალური:</b> Rockstar Games-ს არ აქვს Discord-ის მსგავსი „Login with Rockstar“ ღილაკი, ამიტომ აქ პაროლს არსად წერ. ყველაფერი მუშავდება მხოლოდ შენს ბრაუზერში — არაფერი იგზავნება სერვერზე!
+      </div>
+    </div>
+
+    <!-- RESULT CARD -->
+    <div id="resultCard" class="result-card" aria-live="polite">
+      <div class="result-head">
+        <div class="result-title">✅ ნაპოვნია შენი Rockstar მონაცემები</div>
+        <button id="clearResBtn" class="btn btn-sm" type="button">✕ გასუფთავება</button>
+      </div>
+      <div id="resultGrid" class="result-grid"></div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="web" type="button">⚡ მეთოდი 1: ოფიციალური საიტიდან (ყველაზე სწრაფი)</button>
+      <button class="tab-btn" data-tab="file" type="button">📂 მეთოდი 2: ფაილის ჩაგდება (PC)</button>
+      <button class="tab-btn" data-tab="conv" type="button">🔢 Hex ↔ RID კონვერტერი</button>
+    </div>
+
+    <!-- TAB 1: OFFICIAL ROCKSTAR WEB JSON / SOURCE -->
+    <section id="tab-web" class="card panel active">
+      <div class="step-row">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">შედი შენს ოფიციალურ Rockstar ექაუნთში</div>
+          <div class="step-desc">თუ უკვე შესული ხარ ბრაუზერში, ეს ნაბიჯი გამოტოვე და პირდაპირ მე-2 ღილაკს დააჭირე.</div>
+          <div class="btn-row">
+            <a class="btn" href="https://signin.rockstargames.com/signin/user-form?cid=rsg&returnUrl=%2F" target="_blank" rel="noopener">🌐 Rockstar-ზე შესვლა</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-row">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">გახსენი შენი პროფილის მონაცემები და დააკოპირე ტექსტი</div>
+          <div class="step-desc">დააჭირე ყვითელ ღილაკს — გაიხსნება Rockstar-ის ოფიციალური გვერდი შენი პროფილის ტექსტით. იქ დააჭირე <b>Ctrl + A</b> → <b>Ctrl + C</b> (ყველაფრის მონიშვნა და კოპირება).</div>
+          <div class="btn-row">
+            <a class="btn btn-rockstar" href="https://www.rockstargames.com/auth/get-user.json" target="_blank" rel="noopener">⚡ ჩემი Rockstar მონაცემების გახსნა</a>
+            <a class="btn" href="https://socialclub.rockstargames.com/settings/profile" target="_blank" rel="noopener">👤 Social Club პროფილი</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-row" style="margin-bottom:0;">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">ჩასვი დაკოპირებული ტექსტი აქ (ავტომატურად ამოიცნობს)</div>
+          <div class="step-desc">მუშაობს როგორც <code>get-user.json</code>-ის ტექსტზე, ისე Social Club-ის პროფილის გვერდის კოდზე (<code>Ctrl + U</code>).</div>
+          <textarea id="pasteInput" placeholder='ჩასვი აქ Ctrl+V-ით (მაგ: {"id":123456789,"nickname":"Player"} ან გვერდის კოდი)...'></textarea>
+          <div class="btn-row" style="margin-top:10px;">
+            <button id="parseTextBtn" class="btn btn-accent" type="button">🔍 ID-ის ამოღება</button>
+            <button id="pasteClipBtn" class="btn" type="button">📋 ჩასმა ბუფერიდან</button>
+            <button id="clearTextBtn" class="btn" type="button">გასუფთავება</button>
+          </div>
+          <div id="webErr" class="err-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LOCAL FILE DROP -->
+    <section id="tab-file" class="card panel">
+      <div class="step-title" style="margin-bottom:6px;">📂 აირჩიე ან ჩააგდე Rockstar-ის ლოგ ფაილი</div>
+      <div class="step-desc">შეგიძლია აირჩიო <code>launcher.log</code>, <code>socialclub.log</code> ან <code>.json</code> ფაილი შენი კომპიუტერიდან — ბრაუზერი ლოკალურად ამოიკითხავს Rockstar ID-ს და ნიკნეიმს (ფაილი არსად იტვირთება).</div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button">
+        <div class="dropzone-icon">📄</div>
+        <div class="dropzone-title">დააჭირე ფაილის ასარჩევად ან ჩააგდე აქ</div>
+        <div class="dropzone-sub">მხარდაჭერილია: launcher.log, socialclub.log, .txt, .json, .html</div>
+        <input id="fileInput" type="file" accept=".log,.txt,.json,.html,.xml" style="display:none;" />
+      </div>
+
+      <div style="margin-top:14px;">
+        <div class="res-label">სად მდებარეობს ფოლდერი Windows-ზე (1 კლიკით კოპირება → ჩასვი File Explorer-ში):</div>
+        <div class="path-chip">
+          <span>%USERPROFILE%\Documents\Rockstar Games</span>
+          <button class="btn btn-sm" type="button" data-copy="%USERPROFILE%\Documents\Rockstar Games">📋 კოპირება</button>
+        </div>
+        <div class="path-chip">
+          <span>%LOCALAPPDATA%\Rockstar Games</span>
+          <button class="btn btn-sm" type="button" data-copy="%LOCALAPPDATA%\Rockstar Games">📋 კოპირება</button>
+        </div>
+      </div>
+      <div id="fileErr" class="err-box"></div>
+    </section>
+
+    <!-- TAB 3: HEX <-> DECIMAL CONVERTER -->
+    <section id="tab-conv" class="card panel">
+      <div class="step-title" style="margin-bottom:6px;">🔢 Rockstar ID: Decimal ↔ Hex კონვერტერი</div>
+      <div class="step-desc">თუ უკვე გაქვს Hex ფორმატი (მაგ: <code>1C80B23</code> ან <code>0x1C80B23</code>) ან ციფრული RID, აქვე გადაიყვან მეორე ფორმატში.</div>
+      <div class="conv-grid">
+        <div class="field">
+          <label for="decInput">ციფრული Rockstar ID (Decimal)</label>
+          <input id="decInput" type="text" placeholder="მაგ: 29887267" />
+        </div>
+        <div class="field">
+          <label for="hexInput">Hex ფორმატი (Base 16)</label>
+          <input id="hexInput" type="text" placeholder="მაგ: 1C80B23" />
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button id="copyDecBtn" class="btn btn-sm btn-accent" type="button">📋 Decimal კოპირება</button>
+        <button id="copyHexBtn" class="btn btn-sm" type="button">📋 Hex კოპირება</button>
+      </div>
+    </section>
+
+    <!-- MINI GUIDE -->
+    <div class="card faq-note">
+      <div style="font-weight:800;color:var(--text);font-size:14.5px;margin-bottom:8px;">💡 რა განსხვავებაა Social Club ნიკსა და Rockstar ID-ს შორის?</div>
+      • <b>Social Club Nickname</b> — შენი სახელია (მაგ: <code>Giorgi_GE</code>), რომელიც ჩანს Rockstar Games Launcher-ის ზედა მარჯვენა კუთხეში ავატარზე დაჭერით.<br>
+      • <b>Rockstar ID (RID)</b> — შენი უნიკალური ციფრული ნომერია (მაგ: <code>184920341</code>), რომელიც არასდროს იცვლება მაშინაც კი, თუ ნიკნეიმს შეცვლი.<br>
+      • თუ <code>get-user.json</code> ცარიელია ან <code>false</code> წერია, ეს ნიშნავს რომ ბრაუზერში ჯერ არ ხარ შესული Rockstar ექაუნთში — დააჭირე <b>1-ელ ღილაკს</b>, შედი და მერე გახსენი მე-2 ღილაკი.
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    async function copyText(val, label) {
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(String(val));
+        showToast("✅ დაკოპირდა: " + (label || val));
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = String(val);
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("✅ დაკოპირდა: " + (label || val));
+      }
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tab));
+      });
+    });
+
+    // Copy path buttons
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", () => copyText(btn.dataset.copy, "ფოლდერის გზა"));
+    });
+
+    function showErr(id, msg) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!msg) {
+        el.classList.remove("show");
+        el.textContent = "";
+      } else {
+        el.textContent = msg;
+        el.classList.add("show");
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // Deep extractor for Rockstar ID & Social Club Nickname from JSON, HTML source, or log files.
+    // Explicitly ignores sensitive fields like tokens, cookies, emails, passwords.
+    function extractRockstarInfo(rawText) {
+      const text = String(rawText || "").trim();
+      if (!text) return null;
+
+      let rid = "";
+      let nickname = "";
+      let source = "";
+
+      // 1) Try JSON parsing first (handles rockstargames.com/auth/get-user.json & scapi responses)
+      const jsonCandidates = [text];
+      const braceStart = text.indexOf("{");
+      const braceEnd = text.lastIndexOf("}");
+      if (braceStart >= 0 && braceEnd > braceStart) {
+        jsonCandidates.push(text.slice(braceStart, braceEnd + 1));
+      }
+
+      const RID_KEYS = new Set(["rockstarid", "rockstar_id", "accountid", "account_id", "scid", "rid", "uid", "userid"]);
+      const NAME_KEYS = new Set(["nickname", "nick", "displayname", "username", "gamertag", "name"]);
+      const SKIP_KEYS = new Set(["token", "bearertoken", "access_token", "jwt", "cookie", "email", "password", "secret", "csrf"]);
+
+      for (const cand of jsonCandidates) {
+        try {
+          const obj = JSON.parse(cand);
+          if (obj && typeof obj === "object") {
+            const stack = [{ node: obj, parentKey: "" }];
+            const visited = new Set();
+            let fallbackId = "";
+            while (stack.length) {
+              const { node, parentKey } = stack.pop();
+              if (!node || typeof node !== "object" || visited.has(node)) continue;
+              visited.add(node);
+              if (Array.isArray(node)) {
+                for (const item of node) stack.push({ node: item, parentKey });
+                continue;
+              }
+              for (const [k, v] of Object.entries(node)) {
+                const kl = k.toLowerCase();
+                if (SKIP_KEYS.has(kl)) continue;
+                if (v && typeof v === "object") {
+                  stack.push({ node: v, parentKey: kl });
+                  continue;
+                }
+                const sv = String(v ?? "").trim();
+                if (!rid && RID_KEYS.has(kl) && /^\d{5,12}$/.test(sv)) {
+                  rid = sv;
+                  source = "JSON (" + k + ")";
+                }
+                if (!fallbackId && kl === "id" && /^\d{5,12}$/.test(sv) && (!parentKey || /user|account|profile|member|rockstar/i.test(parentKey))) {
+                  fallbackId = sv;
+                }
+                if (!nickname && NAME_KEYS.has(kl) && sv.length >= 2 && sv.length <= 36 && !/@/.test(sv) && !/^https?:/i.test(sv)) {
+                  nickname = sv;
+                }
+              }
+            }
+            if (!rid && fallbackId) {
+              rid = fallbackId;
+              source = "JSON (id)";
+            }
+            if (rid || nickname) break;
+          }
+        } catch {
+          // Not pure JSON — continue to regex
+        }
+      }
+
+      // 2) Regex extraction for HTML page source (Ctrl+U) or launcher.log / socialclub.log
+      if (!rid) {
+        const ridPatterns = [
+          /"(?:rockstarId|RockstarId|rockstar_id|accountId|AccountId|scid)"\s*:\s*"?(\d{5,12})"?/i,
+          /"uid"\s*:\s*"?(\d{5,12})"?/i,
+          /\b(?:RockstarId|Rockstar\s*ID|AccountId|SCID|RID)\s*[:=]\s*(\d{5,12})\b/i,
+          /rockstargames\.com\/(?:gta-online\/)?profiles\/(\d{5,12})/i,
+          /a\.rsg\.sc\/sc\/n\/(\d{5,12})\//i,
+        ];
+        for (const re of ridPatterns) {
+          const m = text.match(re);
+          if (m && m[1]) {
+            rid = m[1];
+            source = "ტექსტი / ლოგი";
+            break;
+          }
+        }
+      }
+
+      if (!nickname) {
+        const namePatterns = [
+          /"(?:nickname|Nickname|displayName)"\s*:\s*"([^"\\]{2,36})"/,
+          /\b(?:Nickname|Signed in as|AccountName)\s*[:=]\s*["']?([A-Za-z0-9_.-]{3,32})["']?/i,
+          /socialclub\.rockstargames\.com\/member\/([A-Za-z0-9_.-]{3,32})/i,
+        ];
+        for (const re of namePatterns) {
+          const m = text.match(re);
+          if (m && m[1] && !/@/.test(m[1])) {
+            nickname = m[1];
+            break;
+          }
+        }
+      }
+
+      if (!rid && !nickname) return null;
+      let hex = "";
+      if (rid && /^\d+$/.test(rid)) {
+        try {
+          hex = BigInt(rid).toString(16).toUpperCase();
+        } catch {}
+      }
+      return { rid, nickname, hex, source };
+    }
+
+    function renderResult(info) {
+      const card = document.getElementById("resultCard");
+      const grid = document.getElementById("resultGrid");
+      if (!info) {
+        card.classList.remove("show");
+        return;
+      }
+      const blocks = [];
+      if (info.rid) {
+        blocks.push({
+          label: "🆔 ციფრული Rockstar ID (RID)",
+          val: info.rid,
+          cls: "gold",
+          copyLabel: "Rockstar ID",
+        });
+      }
+      if (info.nickname) {
+        blocks.push({
+          label: "👤 Social Club ნიკნეიმი",
+          val: info.nickname,
+          cls: "cyan",
+          copyLabel: "ნიკნეიმი",
+        });
+      }
+      if (info.hex) {
+        blocks.push({
+          label: "🔢 Hex ფორმატი",
+          val: info.hex,
+          cls: "",
+          copyLabel: "Hex ID",
+        });
+      }
+      grid.innerHTML = blocks.map((b, i) => `
+        <div class="res-item">
+          <div class="res-label">${escapeHtml(b.label)}</div>
+          <div class="res-val-row">
+            <span class="res-val ${b.cls}">${escapeHtml(b.val)}</span>
+            <button class="btn btn-sm btn-accent" type="button" data-res-copy="${i}">📋 კოპირება</button>
+          </div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll("[data-res-copy]").forEach((btn) => {
+        const idx = Number(btn.dataset.resCopy);
+        btn.addEventListener("click", () => copyText(blocks[idx].val, blocks[idx].copyLabel));
+      });
+
+      card.classList.add("show");
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      if (info.rid) {
+        document.getElementById("decInput").value = info.rid;
+        document.getElementById("hexInput").value = info.hex || "";
+      }
+    }
+
+    function handleTextParse() {
+      showErr("webErr", "");
+      const raw = document.getElementById("pasteInput").value.trim();
+      if (!raw) {
+        showErr("webErr", "ჯერ ჩასვი Rockstar-ის გვერდიდან დაკოპირებული ტექსტი.");
+        return;
+      }
+      if (/^\{?\s*"logged_in"\s*:\s*false/i.test(raw) || raw === "false" || raw === "{}") {
+        showErr("webErr", "ბრაუზერში ჯერ არ ხარ შესული Rockstar ექაუნთში — ჯერ დააჭირე „1. Rockstar-ზე შესვლა“-ს, შედი და მერე გახსენი მე-2 ღილაკი.");
+        return;
+      }
+      const info = extractRockstarInfo(raw);
+      if (!info) {
+        showErr("webErr", "ამ ტექსტში Rockstar ID ან ნიკნეიმი ვერ მოიძებნა. დარწმუნდი რომ დააკოპირე მთლიანი ტექსტი get-user.json-იდან ან Social Club პროფილიდან.");
+        return;
+      }
+      renderResult(info);
+      showToast("✅ Rockstar მონაცემები ამოიცნო!");
+    }
+
+    document.getElementById("parseTextBtn").addEventListener("click", handleTextParse);
+    document.getElementById("pasteInput").addEventListener("paste", () => {
+      setTimeout(handleTextParse, 40);
+    });
+    document.getElementById("pasteClipBtn").addEventListener("click", async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) {
+          document.getElementById("pasteInput").value = txt;
+          handleTextParse();
+        }
+      } catch {
+        showErr("webErr", "ბრაუზერმა ბუფერზე წვდომა არ მისცა — უბრალოდ დააჭირე ველში Ctrl + V.");
+      }
+    });
+    document.getElementById("clearTextBtn").addEventListener("click", () => {
+      document.getElementById("pasteInput").value = "";
+      showErr("webErr", "");
+    });
+    document.getElementById("clearResBtn").addEventListener("click", () => renderResult(null));
+
+    // File Dropzone
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+
+    function handleFile(file) {
+      showErr("fileErr", "");
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) {
+        showErr("fileErr", "ფაილი ძალიან დიდია (მაქს. 15 MB). აირჩიე launcher.log ან .json ფაილი.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const info = extractRockstarInfo(String(reader.result || ""));
+        if (!info) {
+          showErr("fileErr", `ფაილში (${file.name}) Rockstar ID ვერ მოიძებნა. სცადე მეთოდი 1 (ოფიციალური საიტიდან) — ის 100%-ით მუშაობს.`);
+          return;
+        }
+        renderResult(info);
+        showToast("✅ ამოიკითხა ფაილიდან: " + file.name);
+      };
+      reader.onerror = () => showErr("fileErr", "ფაილის წაკითხვა ვერ მოხერხდა.");
+      reader.readAsText(file);
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+    fileInput.addEventListener("change", () => handleFile(fileInput.files && fileInput.files[0]));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+
+    // Hex <-> Decimal converter
+    const decInput = document.getElementById("decInput");
+    const hexInput = document.getElementById("hexInput");
+    decInput.addEventListener("input", () => {
+      const v = decInput.value.replace(/\s+/g, "");
+      if (!v) { hexInput.value = ""; return; }
+      if (/^\d+$/.test(v)) {
+        try { hexInput.value = BigInt(v).toString(16).toUpperCase(); } catch {}
+      }
+    });
+    hexInput.addEventListener("input", () => {
+      const v = hexInput.value.replace(/^0x/i, "").replace(/\s+/g, "");
+      if (!v) { decInput.value = ""; return; }
+      if (/^[0-9a-fA-F]+$/.test(v)) {
+        try { decInput.value = BigInt("0x" + v).toString(10); } catch {}
+      }
+    });
+    document.getElementById("copyDecBtn").addEventListener("click", () => copyText(decInput.value.trim(), "Decimal RID"));
+    document.getElementById("copyHexBtn").addEventListener("click", () => copyText(hexInput.value.trim(), "Hex ID"));
+
+    // Expose extractor for quick automated self-tests
+    window.__extractRockstarInfo = extractRockstarInfo;
+  </script>
+</body>
+</html>

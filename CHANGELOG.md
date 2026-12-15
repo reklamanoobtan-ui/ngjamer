@@ -4,6 +4,13 @@
 
 ---
 
+## [2026-12-15] Rockstar ID (RID) პოვნის გვერდი (`/id.html`)
+- `id.html`:
+  - შეიქმნა დამოუკიდებელი, 100%-ით ლოკალური (პაროლისა და სერვერზე გაგზავნის გარეშე) გვერდი **`/id.html`**, რომელიც მოთამაშეებს 15 წამში ეხმარება ზუსტი **ციფრული Rockstar ID (RID)**, **Social Club ნიკნეიმის** და **Hex ID**-ის პოვნაში.
+  - მოიცავს 3 მეთოდს: (1) ოფიციალური `rockstargames.com/auth/get-user.json` ან Social Club პროფილის კოდის 1-კლიკიანი ამოცნობა, (2) PC-დან `launcher.log` / `socialclub.log` ფაილის Drag & Drop წაკითხვა, (3) `Decimal ↔ Hex` კონვერტერი და 1-კლიკიანი კოპირება.
+
+---
+
 ## [2026-12-15] Discord OAuth2 ექაუნთები (`/mypanel.html`) + ადმინ პანელში Discord მომხმარებლების როლების მართვა
 - `mypanel.html`, `api/auth.js`, `api/_discord_users.js`, `vercel.json`:
   - შეიქმნა ახალი გვერდი **`/mypanel.html`** Discord-ით უსაფრთხო ავტორიზაციისთვის (`Discord OAuth2`, მხოლოდ `identify` scope — ნიკნეიმი, ავატარი, Discord ID, პაროლების შენახვის გარეშე, `HttpOnly` HMAC-SHA256 სესიის ქუქით).
