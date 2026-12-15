@@ -67,17 +67,34 @@ def _save_ai_cache():
 
 
 def _get_api_keys() -> list[str]:
+    preferred_deploy_model = os.environ.get("AI_DEPLOY_MODEL", "deepseek-ai/deepseek-v4.1-flash-1214").strip()
+    fallback_deploy_model = "zai-org/glm-5.3-flash"
     raw = ",".join(
         os.environ.get(name, "")
         for name in ("AI_API_KEYS", "AI_API_KEY", "SAMBANOVA_API_KEY", "DEEPSEEK_API_KEY")
         if os.environ.get(name)
     )
     seen, keys = set(), []
+
+    def _push(entry: str) -> None:
+        if entry and entry not in seen:
+            seen.add(entry)
+            keys.append(entry)
+
     for part in re.split(r"[\s,;]+", raw):
         k = part.strip()
-        if k and k not in seen:
-            seen.add(k)
-            keys.append(k)
+        if not k:
+            continue
+        segs = k.split("|")
+        if len(segs) >= 3 and "api.deploy.com" in segs[0].lower():
+            url, orig_model, secret = segs[0].strip(), segs[1].strip(), "|".join(segs[2:]).strip()
+            if preferred_deploy_model:
+                _push(f"{url}|{preferred_deploy_model}|{secret}")
+            _push(f"{url}|{orig_model}|{secret}")
+            if orig_model != fallback_deploy_model and preferred_deploy_model != fallback_deploy_model:
+                _push(f"{url}|{fallback_deploy_model}|{secret}")
+            continue
+        _push(k)
     return keys
 
 
@@ -385,10 +402,11 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
 
     for idx, entry in enumerate(keys):
         prov, url, model, key = _resolve_provider(entry)
-        if _dead_keys.get(key, 0) > now:
+        dead_id = f"{url}|{model}|{key}"
+        if _dead_keys.get(dead_id, 0) > now:
             continue
         body_obj = {"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 2000}
-        if prov != "deepseek":
+        if prov != "deepseek" and "deepseek" not in model.lower():
             body_obj["chat_template_kwargs"] = {"enable_thinking": False}
         payload = json.dumps(body_obj).encode("utf-8")
         req = urllib.request.Request(
@@ -459,8 +477,8 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
             return {"ok": True, **res, "cached": False}
         except HTTPError as exc:
             if exc.code in (401, 402, 403, 429):
-                _dead_keys[key] = now + (300 if exc.code == 429 else 3600)
-            last_err = f"Key #{idx+1} ({prov}) HTTP {exc.code}"
+                _dead_keys[dead_id] = now + (300 if exc.code == 429 else 3600)
+            last_err = f"Key #{idx+1} ({prov}/{model}) HTTP {exc.code}"
         except Exception as exc:
             last_err = f"Key #{idx+1}: {exc}"
 

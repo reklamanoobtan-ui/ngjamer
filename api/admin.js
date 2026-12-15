@@ -453,6 +453,9 @@ function stripHeaderFromTxt(raw) {
   return { text, header, body };
 }
 
+const PREFERRED_DEPLOY_MODEL = (process.env.AI_DEPLOY_MODEL || "deepseek-ai/deepseek-v4.1-flash-1214").trim();
+const FALLBACK_DEPLOY_MODEL = "zai-org/glm-5.3-flash";
+
 function getApiKeysInfo() {
   const raw = [
     process.env.AI_API_KEYS || "",
@@ -462,16 +465,37 @@ function getApiKeysInfo() {
   ]
     .filter(Boolean)
     .join(",");
-  return raw
-    .split(/[\s,;]+/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((entry, i) => {
-      const parts = entry.split("|");
-      if (parts.length >= 3) return { index: i + 1, url: parts[0].trim(), model: parts[1].trim(), raw: entry };
-      if (entry.startsWith("sk-")) return { index: i + 1, url: "deepseek", model: "deepseek-chat", raw: entry };
-      return { index: i + 1, url: "sambanova", model: process.env.AI_MODEL || "gemma-4-31B-it", raw: entry };
-    });
+  const seen = new Set();
+  const expanded = [];
+  const pushUnique = (entry) => {
+    if (entry && !seen.has(entry)) {
+      seen.add(entry);
+      expanded.push(entry);
+    }
+  };
+  for (const part of raw.split(/[\s,;]+/)) {
+    const entry = part.trim();
+    if (!entry) continue;
+    const segs = entry.split("|");
+    if (segs.length >= 3 && /api\.deploy\.com/i.test(segs[0])) {
+      const url = segs[0].trim();
+      const origModel = segs[1].trim();
+      const secret = segs.slice(2).join("|").trim();
+      if (PREFERRED_DEPLOY_MODEL) pushUnique(`${url}|${PREFERRED_DEPLOY_MODEL}|${secret}`);
+      pushUnique(`${url}|${origModel}|${secret}`);
+      if (origModel !== FALLBACK_DEPLOY_MODEL && PREFERRED_DEPLOY_MODEL !== FALLBACK_DEPLOY_MODEL) {
+        pushUnique(`${url}|${FALLBACK_DEPLOY_MODEL}|${secret}`);
+      }
+      continue;
+    }
+    pushUnique(entry);
+  }
+  return expanded.map((entry, i) => {
+    const parts = entry.split("|");
+    if (parts.length >= 3) return { index: i + 1, url: parts[0].trim(), model: parts[1].trim(), raw: entry };
+    if (entry.startsWith("sk-")) return { index: i + 1, url: "deepseek", model: "deepseek-chat", raw: entry };
+    return { index: i + 1, url: "sambanova", model: process.env.AI_MODEL || "gemma-4-31B-it", raw: entry };
+  });
 }
 
 async function callAdminAi(messages) {
@@ -488,6 +512,7 @@ async function callAdminAi(messages) {
       url = parts[0].trim();
       model = parts[1].trim();
       secretKey = parts.slice(2).join("|").trim();
+      isDeepSeek = /deepseek/i.test(model);
     } else if (k.raw.startsWith("sk-")) {
       url = process.env.AI_DEEPSEEK_URL || "https://api.deepseek.com/chat/completions";
       model = process.env.AI_DEEPSEEK_MODEL || "deepseek-chat";

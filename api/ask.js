@@ -109,6 +109,9 @@ function findRelatedTaught(ctxId, question, limit = 3) {
   return scored.slice(0, limit).map((x) => x.it);
 }
 
+const PREFERRED_DEPLOY_MODEL = (process.env.AI_DEPLOY_MODEL || "deepseek-ai/deepseek-v4.1-flash-1214").trim();
+const FALLBACK_DEPLOY_MODEL = "zai-org/glm-5.3-flash";
+
 function getApiKeys() {
   const raw = [
     process.env.AI_API_KEYS || "",
@@ -120,12 +123,30 @@ function getApiKeys() {
     .join(",");
   const seen = new Set();
   const keys = [];
-  for (const part of raw.split(/[\s,;]+/)) {
-    const k = part.trim();
+  const pushUnique = (k) => {
     if (k && !seen.has(k)) {
       seen.add(k);
       keys.push(k);
     }
+  };
+  for (const part of raw.split(/[\s,;]+/)) {
+    const k = part.trim();
+    if (!k) continue;
+    const segs = k.split("|");
+    if (segs.length >= 3 && /api\.deploy\.com/i.test(segs[0])) {
+      const url = segs[0].trim();
+      const origModel = segs[1].trim();
+      const secret = segs.slice(2).join("|").trim();
+      if (PREFERRED_DEPLOY_MODEL) {
+        pushUnique(`${url}|${PREFERRED_DEPLOY_MODEL}|${secret}`);
+      }
+      pushUnique(`${url}|${origModel}|${secret}`);
+      if (origModel !== FALLBACK_DEPLOY_MODEL && PREFERRED_DEPLOY_MODEL !== FALLBACK_DEPLOY_MODEL) {
+        pushUnique(`${url}|${FALLBACK_DEPLOY_MODEL}|${secret}`);
+      }
+      continue;
+    }
+    pushUnique(k);
   }
   return keys;
 }
@@ -513,8 +534,10 @@ function isGreetingMessage(raw) {
   for (let i = 0; i < keys.length; i++) {
     const prov = resolveProvider(keys[i]);
     const key = prov.key;
-    const dead = deadKeys.get(key);
+    const deadKeyId = `${prov.url}|${prov.model}|${key}`;
+    const dead = deadKeys.get(deadKeyId);
     if (dead && dead.until > now) continue;
+    const isDeepSeekModel = prov.name === "deepseek" || /deepseek/i.test(prov.model);
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 22000);
@@ -529,7 +552,7 @@ function isGreetingMessage(raw) {
           messages,
           temperature: 0.2,
           max_tokens: 2000,
-          ...(prov.name !== "deepseek" ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+          ...(!isDeepSeekModel ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         }),
         signal: controller.signal,
       });
@@ -537,8 +560,8 @@ function isGreetingMessage(raw) {
 
       if (r.status === 401 || r.status === 402 || r.status === 403 || r.status === 429) {
         const cooldownMs = r.status === 429 ? 5 * 60 * 1000 : 60 * 60 * 1000;
-        deadKeys.set(key, { reason: `HTTP ${r.status}`, until: now + cooldownMs });
-        lastError = `Key #${i + 1} (${prov.name}) HTTP ${r.status}`;
+        deadKeys.set(deadKeyId, { reason: `HTTP ${r.status}`, until: now + cooldownMs });
+        lastError = `Key #${i + 1} (${prov.name}/${prov.model}) HTTP ${r.status}`;
         continue;
       }
 
