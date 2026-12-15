@@ -410,8 +410,7 @@
         <div class="mb-controls">
           <button type="button" class="mb-ctrl" data-ref="newChat" title="ახალი საუბრის დაწყება (კონტექსტის გასუფთავება)">🆕 ახალი საუბარი</button>
           <button type="button" class="mb-ctrl" data-ref="playPause" title="დაკვრა / პაუზა">▶ / ⏸</button>
-          <button type="button" class="mb-ctrl danger" data-ref="stop" title="ხმის გაჩერება">⏹</button>
-          <button type="button" class="mb-ctrl" data-ref="voice" title="ხმის შეცვლა">🔊 გიორგი</button>
+          <button type="button" class="mb-ctrl danger" data-ref="stop" title="ხმის გაჩერება">⏹ გაჩერება</button>
         </div>
         <div class="mb-mode-bar" data-ref="modeBar">
           <span>💬 ჩაკითხვა აქტიურია (წინა კონტექსტით)</span>
@@ -447,7 +446,6 @@
         newChatBtn: q("newChat"),
         playPauseBtn: q("playPause"),
         stopBtn: q("stop"),
-        voiceBtn: q("voice"),
         modeBar: q("modeBar"),
         newTopicBtn: q("newTopic"),
         body: q("body"),
@@ -462,7 +460,6 @@
       };
 
       refs.srvTitle.textContent = getServerTitle();
-      refs.voiceBtn.textContent = `🔊 ${getVoiceLabel()}`;
 
       for (const chipText of quickChips.slice(0, 5)) {
         const b = targetDoc.createElement("button");
@@ -492,14 +489,6 @@
       });
       refs.playPauseBtn.addEventListener("click", () => {
         if (onPlayPause) onPlayPause();
-      });
-      refs.voiceBtn.addEventListener("click", () => {
-        if (onToggleVoice) onToggleVoice();
-        setTimeout(() => {
-          if (miniRefs && miniRefs.voiceBtn) {
-            miniRefs.voiceBtn.textContent = `🔊 ${getVoiceLabel()}`;
-          }
-        }, 40);
       });
       function handleStartNewChat() {
         if (manualMicActive) stopMicrophone(false);
@@ -688,8 +677,6 @@
         miniRefs.thread.innerHTML = "";
         miniRefs.thread.style.display = "none";
       }
-
-      miniRefs.voiceBtn.textContent = `🔊 ${getVoiceLabel()}`;
     }
 
     function syncSpeakStatusToMini() {
