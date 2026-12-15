@@ -14,6 +14,16 @@ import {
   mutateIntakeStore,
   trimStoreLimits,
 } from "./_intake.js";
+import {
+  getDiscordAuthConfig,
+  verifyDiscordSession,
+  readDiscordUsersStore,
+  mutateDiscordUsersStore,
+  findDiscordUserById,
+  publicDiscordUser,
+  normalizeDiscordRole,
+  VALID_DISCORD_ROLES,
+} from "./_discord_users.js";
 
 const COOKIE_NAME = "ng_admin_sess";
 const DEFAULT_ALLOWED_IPS = "89.232.6.13,89.232.6.108";
@@ -614,6 +624,26 @@ function parseJsonLoose(raw) {
   throw new Error("AI-მ დააბრუნა არასწორი ფორმატი — სცადე ხელახლა");
 }
 
+async function resolveDiscordAdminUser(req) {
+  const dcCfg = getDiscordAuthConfig(req);
+  const dcSess = verifyDiscordSession(req, dcCfg);
+  if (!dcSess || !dcSess.did) return null;
+  const stored = await findDiscordUserById(dcSess.did, dcCfg);
+  if (!stored) return null;
+  const role = normalizeDiscordRole(stored.role);
+  if (!["moderator", "leader", "admin"].includes(role)) return null;
+  return {
+    id: `dc_${stored.discordId}`,
+    username: stored.globalName || stored.username || stored.discordId,
+    discordUsername: stored.username || "",
+    discordId: stored.discordId,
+    avatarUrl: stored.avatarUrl || "",
+    role,
+    allowedIps: [],
+    authSource: "discord",
+  };
+}
+
 export default async function handler(req, res) {
   const cfg = getConfig();
   const ipCheck = isIpAllowed(req, cfg);
@@ -649,19 +679,30 @@ export default async function handler(req, res) {
 
   if (action === "me") {
     const sess = verifySession(req, ipCheck.ip, cfg);
-    if (!sess) return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null });
-    const store = await loadUsersStore(cfg, req);
-    const meUser = store.users.find((x) => x.id === sess.uid) || findUser(store, sess.u);
-    if (!meUser) return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null });
-    const ips = Array.isArray(meUser.allowedIps) ? meUser.allowedIps.filter(Boolean) : [];
-    if (ips.length && !ips.includes(ipCheck.ip)) {
-      return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null, error: "IP არ ემთხვევა" });
+    if (sess) {
+      const store = await loadUsersStore(cfg, req);
+      const meUser = store.users.find((x) => x.id === sess.uid) || findUser(store, sess.u);
+      if (meUser) {
+        const ips = Array.isArray(meUser.allowedIps) ? meUser.allowedIps.filter(Boolean) : [];
+        if (ips.length && !ips.includes(ipCheck.ip)) {
+          return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null, error: "IP არ ემთხვევა" });
+        }
+        return res.status(200).json({
+          ok: true, ip: ipCheck.ip, authenticated: true,
+          user: meUser.username, role: meUser.role, uid: meUser.id, authSource: "password",
+          userRecord: publicUser(meUser),
+        });
+      }
     }
-    return res.status(200).json({
-      ok: true, ip: ipCheck.ip, authenticated: true,
-      user: meUser.username, role: meUser.role, uid: meUser.id,
-      userRecord: publicUser(meUser),
-    });
+    const dcUser = await resolveDiscordAdminUser(req);
+    if (dcUser) {
+      return res.status(200).json({
+        ok: true, ip: ipCheck.ip, authenticated: true,
+        user: dcUser.username, role: dcUser.role, uid: dcUser.id, authSource: "discord",
+        userRecord: dcUser,
+      });
+    }
+    return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null });
   }
 
   if (action === "login") {
@@ -686,21 +727,90 @@ export default async function handler(req, res) {
   }
 
   const sess = verifySession(req, ipCheck.ip, cfg);
-  if (!sess) {
-    return res.status(401).json({ ok: false, error: "ავტორიზაცია საჭიროა" });
-  }
   const usersStore = await loadUsersStore(cfg, req);
-  let currentUser = usersStore.users.find((x) => x.id === sess.uid) || findUser(usersStore, sess.u);
-  if (!currentUser) {
-    return res.status(401).json({ ok: false, error: "მომხმარებელი ვერ მოიძებნა" });
+  let currentUser = null;
+  if (sess) {
+    const found = usersStore.users.find((x) => x.id === sess.uid) || findUser(usersStore, sess.u);
+    if (found) {
+      const currentIps = Array.isArray(found.allowedIps) ? found.allowedIps.filter(Boolean) : [];
+      if (currentIps.length && !currentIps.includes(ipCheck.ip)) {
+        return res.status(403).json({ ok: false, error: `IP არ არის დაშვებული (${ipCheck.ip})` });
+      }
+      currentUser = found;
+    }
   }
-  const currentIps = Array.isArray(currentUser.allowedIps) ? currentUser.allowedIps.filter(Boolean) : [];
-  if (currentIps.length && !currentIps.includes(ipCheck.ip)) {
-    return res.status(403).json({ ok: false, error: `IP არ არის დაშვებული (${ipCheck.ip})` });
+  if (!currentUser) {
+    currentUser = await resolveDiscordAdminUser(req);
+  }
+  if (!currentUser) {
+    return res.status(401).json({ ok: false, error: "ავტორიზაცია საჭიროა" });
   }
   const currentRole = currentUser.role || "moderator";
 
   try {
+    // -------- Discord Users & Role Assignment (admin only) --------
+    if (action === "list_discord_users") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა მხოლოდ ადმინს აქვს" });
+      const dcCfg = getDiscordAuthConfig(req);
+      const { store, backend } = await readDiscordUsersStore(dcCfg);
+      const items = (store.users || [])
+        .map(publicDiscordUser)
+        .sort((a, b) => String(b.lastLoginAt || "").localeCompare(String(a.lastLoginAt || "")));
+      return res.status(200).json({
+        ok: true,
+        items,
+        backend,
+        configured: dcCfg.configured,
+        redirectUri: dcCfg.redirectUri,
+      });
+    }
+
+    if (action === "set_discord_role") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა მხოლოდ ადმინს აქვს" });
+      const discordId = String(body.discordId || "").trim();
+      const role = String(body.role || "").trim().toLowerCase();
+      if (!discordId) return res.status(400).json({ ok: false, error: "discordId აუცილებელია" });
+      if (!VALID_DISCORD_ROLES.includes(role)) return res.status(400).json({ ok: false, error: "არასწორი როლი" });
+      const dcCfg = getDiscordAuthConfig(req);
+      const resMut = await mutateDiscordUsersStore(
+        (store) => {
+          const target = (store.users || []).find((u) => String(u.discordId) === discordId);
+          if (!target) return { abort: true, error: "Discord მომხმარებელი ვერ მოიძებნა" };
+          target.role = role;
+          target.roleUpdatedAt = new Date().toISOString();
+          target.roleUpdatedBy = currentUser.username;
+          return { item: publicDiscordUser(target) };
+        },
+        `Admin: set discord role ${discordId} -> ${role}`,
+        dcCfg
+      );
+      if (resMut.abort || !resMut.ok) {
+        return res.status(resMut.abort ? 404 : 500).json({ ok: false, error: resMut.error || "როლის შენახვა ვერ მოხერხდა" });
+      }
+      return res.status(200).json({ ok: true, item: resMut.item, message: `როლი შეიცვალა: ${resMut.item.roleLabel}` });
+    }
+
+    if (action === "delete_discord_user") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა მხოლოდ ადმინს აქვს" });
+      const discordId = String(body.discordId || "").trim();
+      if (!discordId) return res.status(400).json({ ok: false, error: "discordId აუცილებელია" });
+      const dcCfg = getDiscordAuthConfig(req);
+      const resMut = await mutateDiscordUsersStore(
+        (store) => {
+          const idx = (store.users || []).findIndex((u) => String(u.discordId) === discordId);
+          if (idx === -1) return { abort: true, error: "Discord მომხმარებელი ვერ მოიძებნა" };
+          store.users.splice(idx, 1);
+          return {};
+        },
+        `Admin: delete discord user ${discordId}`,
+        dcCfg
+      );
+      if (resMut.abort || !resMut.ok) {
+        return res.status(resMut.abort ? 404 : 500).json({ ok: false, error: resMut.error || "წაშლა ვერ მოხერხდა" });
+      }
+      return res.status(200).json({ ok: true, message: "Discord მომხმარებელი წაიშალა" });
+    }
+
     // -------- Users (admin only) --------
     if (action === "list_users") {
       if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა მხოლოდ ადმინს აქვს" });

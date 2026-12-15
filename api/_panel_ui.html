@@ -1040,6 +1040,21 @@
             <div id="usersList" class="list"></div>
           </div>
         </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0 0 4px;font-size:16px;">🎮 Discord-ით შემოსული მომხმარებლები (<a href="/mypanel.html" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;">/mypanel.html</a>)</h3>
+              <p class="muted" style="margin:0;font-size:12.5px;">აქ გამოჩნდება ყველა, ვინც Discord-ით გაივლის ავტორიზაციას. აქედან შეგიძლია მიანიჭო <b>მოდერატორის</b>, <b>ლიდერის</b> ან <b>ადმინის</b> როლი (როლის მიცემისთანავე შეძლებენ პანელში შესვლას).</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input id="discordUsersSearch" type="text" placeholder="ძებნა ნიკით ან ID-ით..." style="width:210px;padding:7px 10px;font-size:12.5px;" />
+              <button id="refreshDiscordUsersBtn" class="btn btn-sm" type="button">↻ განახლება</button>
+            </div>
+          </div>
+          <div id="discordAuthStatusBanner" class="muted" style="font-size:12px;margin-bottom:10px;"></div>
+          <div id="discordUsersList" class="list"></div>
+        </div>
       </section>
 
       <!-- TAB: SERVER INTAKE API (ADMIN ONLY) -->
@@ -1248,6 +1263,7 @@
 
       $("logoutBtn").addEventListener("click", async () => {
         await api("logout", { method: "POST", body: {} });
+        try { await fetch("/api/auth?action=logout", { method: "POST", credentials: "same-origin" }); } catch {}
         location.reload();
       });
 
@@ -1266,7 +1282,7 @@
       async function loadAllData() {
         const tasks = [api("status"), api("list_advice"), api("list_taught"), api("list_docs")];
         const isAdmin = (state.role === "admin");
-        if (isAdmin) { tasks.push(api("list_users")); tasks.push(api("list_pending")); }
+        if (isAdmin) { tasks.push(api("list_users")); tasks.push(api("list_pending")); tasks.push(api("list_discord_users")); }
         const results = await Promise.all(tasks);
         const [stRes, advRes, tRes, dRes] = results;
         if (stRes.status === 401 || stRes.status === 403) { location.reload(); return; }
@@ -1277,8 +1293,15 @@
         if (isAdmin) {
           const usersRes = results[4];
           const pendingRes = results[5];
+          const discordRes = results[6];
           if (usersRes && usersRes.data && usersRes.data.ok) { state.users = usersRes.data.items || []; renderUsersList(); }
           if (pendingRes && pendingRes.data && pendingRes.data.ok) { state.pendingTaught = pendingRes.data.taught || state.pendingTaught; state.pendingAdvice = pendingRes.data.advice || []; renderPendingLists(); }
+          if (discordRes && discordRes.data && discordRes.data.ok) {
+            state.discordUsers = discordRes.data.items || [];
+            state.discordConfigured = Boolean(discordRes.data.configured);
+            state.discordRedirectUri = discordRes.data.redirectUri || "";
+            renderDiscordUsersList();
+          }
         } else {
           state.pendingAdvice = [];
           renderPendingLists();
@@ -1735,6 +1758,77 @@
         }
       }
 
+      function renderDiscordUsersList() {
+        const box = $("discordUsersList");
+        const banner = $("discordAuthStatusBanner");
+        if (!box) return;
+        const all = state.discordUsers || [];
+        if (banner) {
+          const counts = { admin: 0, leader: 0, moderator: 0, user: 0 };
+          for (const u of all) counts[u.role || "user"] = (counts[u.role || "user"] || 0) + 1;
+          const cfgBadge = state.discordConfigured
+            ? '<span class="pill pill-green">✅ Discord OAuth ჩართულია</span>'
+            : `<span class="pill pill-gold">⚠️ დაამატე Vercel-ში DISCORD_CLIENT_ID &amp; DISCORD_CLIENT_SECRET (Redirect: ${escapeHtml(state.discordRedirectUri || "https://www.jamer.live/api/auth?action=callback")})</span>`;
+          banner.innerHTML = `${cfgBadge} <span class="pill pill-cyan" style="margin-left:6px;">სულ: ${all.length}</span>`
+            + (counts.admin ? ` <span class="pill pill-gold">👑 ადმინი: ${counts.admin}</span>` : "")
+            + (counts.leader ? ` <span class="pill pill-cyan">🎖 ლიდერი: ${counts.leader}</span>` : "")
+            + (counts.moderator ? ` <span class="pill pill-green">🛡️ მოდერი: ${counts.moderator}</span>` : "");
+        }
+        const q = ($("discordUsersSearch")?.value || "").trim().toLowerCase();
+        const items = all.filter((u) => !q || `${u.globalName || ""} ${u.username || ""} ${u.discordId || ""} ${u.role || ""}`.toLowerCase().includes(q));
+        box.innerHTML = "";
+        if (!items.length) {
+          box.innerHTML = `<div class="muted">${all.length ? "ძებნით მომხმარებელი ვერ მოიძებნა." : "ჯერ არავინ შესულა /mypanel.html-ზე Discord-ით."}</div>`;
+          return;
+        }
+        for (const u of items) {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          const role = u.role || "user";
+          const pillCls = role === "admin" ? "pill-gold" : role === "leader" ? "pill-cyan" : role === "moderator" ? "pill-green" : "";
+          const lastLogin = u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("ka-GE") : "-";
+          row.innerHTML = `
+            <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+              <img src="${escapeHtml(u.avatarUrl || "")}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.16);flex-shrink:0;background:#0a1218;" />
+              <div style="min-width:0;">
+                <div class="t">${escapeHtml(u.globalName || u.username)} <span class="muted" style="font-weight:500;font-size:12px;">@${escapeHtml(u.username || "")}</span> <span class="pill ${pillCls}" style="margin-left:6px;">${escapeHtml((u.roleIcon || "👤") + " " + (u.roleLabel || role))}</span></div>
+                <div class="s" style="margin-top:3px;">ID: <code>${escapeHtml(u.discordId)}</code> · ბოლო შესვლა: ${escapeHtml(lastLogin)}${u.roleUpdatedBy ? ` · როლი მიანიჭა: ${escapeHtml(u.roleUpdatedBy)}` : ""}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <select class="dc-role-sel" style="width:auto;min-width:142px;padding:6px 10px;font-size:12.5px;">
+                <option value="user"${role === "user" ? " selected" : ""}>👤 მომხმარებელი</option>
+                <option value="moderator"${role === "moderator" ? " selected" : ""}>🛡️ მოდერატორი</option>
+                <option value="leader"${role === "leader" ? " selected" : ""}>🎖 ლიდერი</option>
+                <option value="admin"${role === "admin" ? " selected" : ""}>👑 ადმინი</option>
+              </select>
+              <button class="btn btn-sm btn-primary" data-act="save-dc-role">💾 შენახვა</button>
+              <button class="btn btn-sm btn-danger" data-act="del-dc-user" title="სიიდან წაშლა">🗑️</button>
+            </div>`;
+          const sel = row.querySelector(".dc-role-sel");
+          row.querySelector('[data-act="save-dc-role"]').onclick = async () => {
+            const newRole = sel.value;
+            const { data } = await api("set_discord_role", { method: "POST", body: { discordId: u.discordId, role: newRole } });
+            toast(data.message || data.error || "ok", !data.ok);
+            if (data.ok) {
+              const idx = (state.discordUsers || []).findIndex((x) => x.discordId === u.discordId);
+              if (idx >= 0 && data.item) state.discordUsers[idx] = data.item;
+              renderDiscordUsersList();
+            }
+          };
+          row.querySelector('[data-act="del-dc-user"]').onclick = async () => {
+            if (!confirm(`წავშალო Discord მომხმარებელი ${u.globalName || u.username} (${u.discordId})?`)) return;
+            const { data } = await api("delete_discord_user", { method: "POST", body: { discordId: u.discordId } });
+            toast(data.message || data.error || "ok", !data.ok);
+            if (data.ok) {
+              state.discordUsers = (state.discordUsers || []).filter((x) => x.discordId !== u.discordId);
+              renderDiscordUsersList();
+            }
+          };
+          box.appendChild(row);
+        }
+      }
+
       function renderPendingLists() {
         const tBox = $("pendingTaughtList");
         const aBox = $("pendingAdviceList");
@@ -1823,6 +1917,19 @@
       });
       const refreshUsersBtn = $("refreshUsersBtn");
       if (refreshUsersBtn) refreshUsersBtn.addEventListener("click", loadAllData);
+      const refreshDiscordUsersBtn = $("refreshDiscordUsersBtn");
+      if (refreshDiscordUsersBtn) refreshDiscordUsersBtn.addEventListener("click", async () => {
+        const { data } = await api("list_discord_users");
+        if (data && data.ok) {
+          state.discordUsers = data.items || [];
+          state.discordConfigured = Boolean(data.configured);
+          state.discordRedirectUri = data.redirectUri || "";
+          renderDiscordUsersList();
+          toast("Discord მომხმარებლები განახლდა");
+        }
+      });
+      const discordUsersSearch = $("discordUsersSearch");
+      if (discordUsersSearch) discordUsersSearch.addEventListener("input", renderDiscordUsersList);
       const refreshPendingBtn = $("refreshPendingBtn");
       if (refreshPendingBtn) refreshPendingBtn.addEventListener("click", loadAllData);
 

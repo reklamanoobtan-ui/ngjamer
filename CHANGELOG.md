@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-15] Discord OAuth2 ექაუნთები (`/mypanel.html`) + ადმინ პანელში Discord მომხმარებლების როლების მართვა
+- `mypanel.html`, `api/auth.js`, `api/_discord_users.js`, `vercel.json`:
+  - შეიქმნა ახალი გვერდი **`/mypanel.html`** Discord-ით უსაფრთხო ავტორიზაციისთვის (`Discord OAuth2`, მხოლოდ `identify` scope — ნიკნეიმი, ავატარი, Discord ID, პაროლების შენახვის გარეშე, `HttpOnly` HMAC-SHA256 სესიის ქუქით).
+  - Discord-ით შემოსული მომხმარებლები ინახება no-deploy `analytics-data` ბრენჩზე (`discord_users.json`), `/api/_discord_users.js` დაცულია პირდაპირი წვდომისგან `vercel.json`-ში.
+- `api/admin.js`, `api/_panel_ui.html`:
+  - ადმინ პანელის `👥 მომხმარებლები` განყოფილებაში დაემატა **„🎮 Discord-ით შემოსული მომხმარებლები (`/mypanel.html`)“** სია — ჩანს ყველა ავტორიზებული Discord მომხმარებელი (ავატარი, ნიკი, `@username`, Discord ID, ბოლო შესვლა) და ადმინს შეუძლია მიანიჭოს როლი: **მომხმარებელი / მოდერატორი / ლიდერი / ადმინი** (`list_discord_users`, `set_discord_role`, `delete_discord_user`).
+  - Discord მომხმარებელი, რომელსაც მიენიჭება `მოდერატორი`, `ლიდერი` ან `ადმინი`, `/mypanel.html`-ზევე დაინახავს „⚙️ ადმინ პანელში გადასვლა“ ღილაკს და შევა `/paneloba.html`-ში მინიჭებული როლის უფლებებით (როლის ჩამორთმევისას წვდომა მაშინვე უწყდება).
+
+---
+
 ## [2026-12-15] მთავარი AI მოდელის გადაყვანა `deepseek-ai/deepseek-v4.1-flash-1214`-ზე (+ `glm-5.3-flash` სარეზერვო fallback)
 - `api/ask.js`, `api/admin.js`, `server.py`:
   - `api.deploy.com`-ის მთავარ მოდელად დაყენდა ახალი **`deepseek-ai/deepseek-v4.1-flash-1214`** (`PREFERRED_DEPLOY_MODEL`), ხოლო **`zai-org/glm-5.3-flash`** დარჩა ავტომატურ სარეზერვო fallback-ად იმავე გასაღებზე.

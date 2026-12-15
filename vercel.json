@@ -31,9 +31,16 @@
     {
       "source": "/api/_intake.js",
       "destination": "/api/admin?view=forbidden"
+    },
+    {
+      "source": "/api/_discord_users.js",
+      "destination": "/api/admin?view=forbidden"
     }
   ],
   "functions": {
+    "api/auth.js": {
+      "maxDuration": 15
+    },
     "api/tts.js": {
       "maxDuration": 30
     },

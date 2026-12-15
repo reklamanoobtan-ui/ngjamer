@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ჩემი პანელი — jamer.live</title>
+  <link id="siteFavicon" rel="icon" type="image/jpeg" href="assets/site_logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070d11;
+      --bg-2: #0b141a;
+      --card: #0e1921;
+      --card-2: #0a1218;
+      --border: rgba(148, 197, 206, 0.14);
+      --border-strong: rgba(46, 230, 214, 0.36);
+      --accent: #2ee6d6;
+      --discord: #5865F2;
+      --discord-hover: #4752C4;
+      --text: #eef6f8;
+      --muted: #8ca5b0;
+      --gold: #f5b942;
+      --green: #34d399;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: "Noto Sans Georgian", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(88, 101, 242, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 90%, rgba(46, 230, 214, 0.12), transparent 44%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+    }
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(14, 25, 33, 0.7);
+      transition: border-color .15s, color .15s;
+    }
+    .back-link:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(16, 29, 38, 0.94), rgba(10, 18, 24, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 30px 26px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+    }
+
+    .banner {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 18px;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.12);
+      color: #fecaca;
+    }
+    .banner.warn {
+      border-color: rgba(245, 185, 66, 0.38);
+      background: rgba(245, 185, 66, 0.11);
+      color: #fde68a;
+    }
+    .banner.show { display: block; }
+
+    .center { text-align: center; }
+
+    .icon-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      margin: 0 auto 16px;
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.25), rgba(46, 230, 214, 0.15));
+      border: 1px solid rgba(88, 101, 242, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .sub {
+      margin: 0 0 22px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform .12s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn-discord {
+      background: var(--discord);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(88, 101, 242, 0.32);
+    }
+    .btn-discord:hover { background: var(--discord-hover); }
+    .btn-discord.disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .btn-accent {
+      background: linear-gradient(135deg, rgba(46, 230, 214, 0.18), rgba(46, 230, 214, 0.08));
+      border-color: var(--border-strong);
+      color: var(--accent);
+    }
+    .btn-accent:hover { background: rgba(46, 230, 214, 0.22); }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.03);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.24); }
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.1);
+      border-color: rgba(248, 113, 113, 0.3);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: rgba(248, 113, 113, 0.18); }
+
+    .safe-note {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(46, 230, 214, 0.06);
+      border: 1px solid rgba(46, 230, 214, 0.16);
+      font-size: 12.2px;
+      color: var(--muted);
+      line-height: 1.55;
+      text-align: left;
+    }
+    .safe-note strong { color: var(--text); }
+
+    /* Profile View */
+    .avatar-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 14px;
+    }
+    .avatar-img {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--border-strong);
+      background: var(--card-2);
+      display: block;
+    }
+    .avatar-img.role-admin { border-color: var(--gold); box-shadow: 0 0 24px rgba(245, 185, 66, 0.35); }
+    .avatar-img.role-leader { border-color: var(--accent); box-shadow: 0 0 24px rgba(46, 230, 214, 0.3); }
+    .avatar-img.role-moderator { border-color: var(--green); box-shadow: 0 0 24px rgba(52, 211, 153, 0.3); }
+
+    .profile-name {
+      font-size: 21px;
+      font-weight: 800;
+      margin: 0 0 4px;
+      word-break: break-word;
+    }
+    .profile-handle {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .role-pill.role-admin {
+      background: rgba(245, 185, 66, 0.14);
+      border-color: rgba(245, 185, 66, 0.45);
+      color: #fde68a;
+    }
+    .role-pill.role-leader {
+      background: rgba(46, 230, 214, 0.13);
+      border-color: rgba(46, 230, 214, 0.42);
+      color: #99f6e4;
+    }
+    .role-pill.role-moderator {
+      background: rgba(52, 211, 153, 0.13);
+      border-color: rgba(52, 211, 153, 0.42);
+      color: #a7f3d0;
+    }
+
+    .info-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      text-align: left;
+      font-size: 12.8px;
+      margin-bottom: 18px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(148, 197, 206, 0.08);
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row .k { color: var(--muted); }
+    .info-row .v { font-weight: 600; color: var(--text); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand-bar">
+      <a class="brand" href="/">
+        <img src="assets/site_logo.jpg" alt="jamer.live" />
+        <span>jamer.live</span>
+      </a>
+      <a class="back-link" href="/">← მთავარი საიტი</a>
+    </div>
+
+    <div class="card">
+      <div id="errBanner" class="banner"></div>
+
+      <div id="loadingView" class="loading">⏳ იტვირთება პროფილი...</div>
+
+      <!-- LOGGED OUT VIEW -->
+      <div id="loginView" class="center hidden">
+        <div class="icon-badge" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="#9ea8ff">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+        </div>
+        <h1>ჩემი პანელი</h1>
+        <p class="sub">გაიარე ავტორიზაცია Discord-ით — შეიქმნება შენი jamer.live პროფილი ნიკნეიმითა და ავატარით.</p>
+
+        <a id="discordLoginBtn" class="btn btn-discord" href="/api/auth?action=login">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+          <span>Discord-ით შესვლა</span>
+        </a>
+
+        <div class="safe-note">
+          🔒 <strong>უსაფრთხო ავტორიზაცია:</strong> პაროლებს ჩვენთან არ ინახავ — შესვლა ხდება პირდაპირ Discord-ის ოფიციალური სერვერით (წაკითხულია მხოლოდ შენი საჯარო ნიკი და ავატარი).
+        </div>
+      </div>
+
+      <!-- LOGGED IN VIEW -->
+      <div id="profileView" class="center hidden">
+        <div class="avatar-wrap">
+          <img id="pfAvatar" class="avatar-img" src="" alt="Avatar" />
+        </div>
+        <h2 id="pfName" class="profile-name"></h2>
+        <div id="pfHandle" class="profile-handle"></div>
+        <div id="pfRolePill" class="role-pill"></div>
+
+        <div class="info-box">
+          <div class="info-row">
+            <span class="k">Discord ID</span>
+            <span id="pfId" class="v"></span>
+          </div>
+          <div class="info-row">
+            <span class="k">სტატუსი</span>
+            <span id="pfRoleDesc" class="v" style="font-family:inherit;"></span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <a id="adminPanelBtn" class="btn btn-accent hidden" href="/paneloba.html">⚙️ ადმინ პანელში გადასვლა</a>
+          <a class="btn btn-ghost" href="/">🏠 მთავარ საიტზე დაბრუნება</a>
+          <button id="logoutBtn" class="btn btn-danger" type="button">🚪 გასვლა</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ERR_MESSAGES = {
+      not_configured: "Discord OAuth ჯერ არ არის დაკავშირებული Vercel-ის Environment Variables-ში (DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET).",
+      cancelled: "Discord-ით ავტორიზაცია გაუქმდა.",
+      invalid_state: "სესიის უსაფრთხოების კოდი ამოიწურა — სცადე თავიდან შესვლა.",
+      token_failed: "Discord-თან დაკავშირება ვერ მოხერხდა (გადაამოწმე Redirect URL და Client Secret).",
+      profile_failed: "Discord პროფილის წაკითხვა ვერ მოხერხდა. სცადე თავიდან.",
+      server_error: "დროებითი სერვერული შეცდომა — სცადე თავიდან.",
+    };
+
+    const ROLE_DESC = {
+      user: "სტანდარტული პროფილი",
+      moderator: "პასუხების სწავლება (დადასტურებით)",
+      leader: "პირდაპირი გამოქვეყნება",
+      admin: "სრული ადმინისტრატორის წვდომა",
+    };
+
+    function showBanner(msg, isWarn) {
+      const el = document.getElementById("errBanner");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "banner show" + (isWarn ? " warn" : "");
+    }
+
+    async function loadProfile() {
+      const qs = new URLSearchParams(location.search);
+      const errCode = qs.get("err");
+      if (errCode && ERR_MESSAGES[errCode]) {
+        showBanner(ERR_MESSAGES[errCode], errCode === "not_configured" || errCode === "cancelled");
+        history.replaceState(null, "", location.pathname);
+      }
+
+      try {
+        const res = await fetch("/api/auth?action=me", { credentials: "same-origin" });
+        const data = await res.json();
+        document.getElementById("loadingView").classList.add("hidden");
+
+        if (data && data.authenticated && data.user) {
+          const u = data.user;
+          const role = u.role || "user";
+          const av = document.getElementById("pfAvatar");
+          av.src = u.avatarUrl;
+          av.className = "avatar-img role-" + role;
+
+          document.getElementById("pfName").textContent = u.globalName || u.username;
+          document.getElementById("pfHandle").textContent = "@" + (u.username || "");
+
+          const pill = document.getElementById("pfRolePill");
+          pill.className = "role-pill role-" + role;
+          pill.textContent = (u.roleIcon || "👤") + " " + (u.roleLabel || "მომხმარებელი");
+
+          document.getElementById("pfId").textContent = u.discordId || "-";
+          document.getElementById("pfRoleDesc").textContent = ROLE_DESC[role] || ROLE_DESC.user;
+
+          const adminBtn = document.getElementById("adminPanelBtn");
+          if (["moderator", "leader", "admin"].includes(role)) {
+            adminBtn.classList.remove("hidden");
+          } else {
+            adminBtn.classList.add("hidden");
+          }
+
+          document.getElementById("profileView").classList.remove("hidden");
+          return;
+        }
+
+        document.getElementById("loginView").classList.remove("hidden");
+        if (data && data.configured === false) {
+          showBanner(
+            "Discord OAuth გასაშვებად Vercel-ში დაამატე DISCORD_CLIENT_ID და DISCORD_CLIENT_SECRET, ხოლო Discord Developer Portal-ში Redirect URL: " +
+              (data.redirectUri || "https://www.jamer.live/api/auth?action=callback"),
+            true
+          );
+          document.getElementById("discordLoginBtn").classList.add("disabled");
+        }
+      } catch {
+        document.getElementById("loadingView").classList.add("hidden");
+        document.getElementById("loginView").classList.remove("hidden");
+        showBanner("სერვერთან დაკავშირება ვერ მოხერხდა.", false);
+      }
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      try {
+        await fetch("/api/auth?action=logout", { method: "POST", credentials: "same-origin" });
+      } catch {}
+      location.reload();
+    });
+
+    loadProfile();
+  </script>
+</body>
+</html>
