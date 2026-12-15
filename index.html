@@ -3674,6 +3674,13 @@
               answerSimpleBullets.appendChild(li);
             }
             answerSimpleBullets.style.display = (ai.bullets && ai.bullets.length) ? "grid" : "none";
+            if (activeAdviceContext) {
+              activeAdviceContext.summary = ai.summary;
+              activeAdviceContext.bullets = ai.bullets || [];
+              if (Array.isArray(activeAdviceContext.chatHistory) && activeAdviceContext.chatHistory.length >= 2) {
+                activeAdviceContext.chatHistory[activeAdviceContext.chatHistory.length - 1] = { role: "assistant", text: ai.summary };
+              }
+            }
             lastSpokenText = ai.speech || ai.summary;
             if (intentBadgeWrap) {
               const badgeTag = ai.taught
@@ -5517,6 +5524,12 @@
           accent: "#2ee6d6",
           quickChips: ["მირანდა", "პოლიციის ტენკოდები", "მესროდა დავიჭირე", "სსკ რაარი"],
           onSubmitQuery: (q) => handleQuestion(q),
+          canFollowup: () => !!(activeAdviceContext && answerPanel && answerPanel.classList.contains("visible")),
+          onFollowupQuery: (q) => answerAdviceFollowup(q),
+          onResetChat: () => {
+            closeAnswerPanel(true);
+            activeAdviceContext = null;
+          },
           onStopAudio: () => stopSpeaking(),
           onPlayPause: () => { if (dockPlayPauseBtn) dockPlayPauseBtn.click(); },
           onToggleVoice: () => { if (dockVoiceBtn) dockVoiceBtn.click(); },
