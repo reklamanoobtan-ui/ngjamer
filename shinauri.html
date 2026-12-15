@@ -1234,6 +1234,7 @@
   <script src="shinauri/shinauri_search.js"></script>
   <script src="assets/overviews/manifest.js"></script>
   <script src="tts_cache.js"></script>
+  <script src="mini_bot_widget.js"></script>
   <script>
     (function () {
       "use strict";
@@ -2747,6 +2748,18 @@
         openSection(secId, false, subId || null);
       }
       detectTTSEngine();
+      if (typeof window.initJamerMiniBot === "function") {
+        window.initJamerMiniBot({
+          serverName: "Shinauri · ვიკი ბოტი",
+          accent: "#38bdf8",
+          quickChips: ["IP რა არის?", "სამჭედლო", "რუნები", "Ender Dragon"],
+          onSubmitQuery: (q) => handleQuestion(q),
+          onStopAudio: () => stopSpeaking(),
+          onPlayPause: () => togglePauseOrPlay(),
+          onToggleVoice: () => { if (dockVoiceBtn) dockVoiceBtn.click(); },
+          getVoiceLabel: () => (currentVoice && currentVoice.includes("Eka") ? "ეკა" : "გიორგი")
+        });
+      }
     })();
   </script>
 

@@ -1,0 +1,802 @@
+// Shared Jamer.live Always-on-Top Mini-Bot (Document Picture-in-Picture + Draggable Fallback)
+// + Georgian Voice Input Microphone (Web Speech API, ka-GE)
+// Works seamlessly across index.html (NG Georgia), shinauri.html (Shinauri), and server.html (Partner Servers).
+(function (global) {
+  "use strict";
+
+  const SpeechRec = global.SpeechRecognition || global.webkitSpeechRecognition || null;
+
+  function initMiniBotWidget(cfg = {}) {
+    const serverName = cfg.serverName || "JamerRP AI ბოტი";
+    const accent = cfg.accent || "#2ee6d6";
+    const quickChips = Array.isArray(cfg.quickChips) ? cfg.quickChips : [];
+    const getServerTitle = typeof cfg.getServerTitle === "function" ? cfg.getServerTitle : () => serverName;
+    const onSubmitQuery = typeof cfg.onSubmitQuery === "function" ? cfg.onSubmitQuery : null;
+    const onStopAudio = typeof cfg.onStopAudio === "function" ? cfg.onStopAudio : null;
+    const onPlayPause = typeof cfg.onPlayPause === "function" ? cfg.onPlayPause : null;
+    const onToggleVoice = typeof cfg.onToggleVoice === "function" ? cfg.onToggleVoice : null;
+    const getVoiceLabel = typeof cfg.getVoiceLabel === "function" ? cfg.getVoiceLabel : () => "გიორგი";
+
+    let pipWindow = null;
+    let fallbackEl = null;
+    let miniRefs = null; // { doc, input, micBtn, statusDot, statusText, ansTitle, ansBadge, ansSummary, ansBullets, voiceBtn, closeBtn }
+    let recognition = null;
+    let isListening = false;
+    let mainMicBtn = null;
+    let topMiniBtn = null;
+    let dockMiniBtn = null;
+    let lastTranscript = "";
+
+    // ---------------------------------------------------------
+    // 1. Inject Compact Styles into Main Page
+    // ---------------------------------------------------------
+    const style = document.createElement("style");
+    style.textContent = `
+      .jmr-mic-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(255,255,255,0.05);
+        color: #e6eef7;
+        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        flex-shrink: 0;
+      }
+      .jmr-mic-btn:hover {
+        border-color: ${accent};
+        background: rgba(46,230,214,0.14);
+        transform: translateY(-1px);
+      }
+      .jmr-mic-btn.listening {
+        border-color: #ef4444;
+        background: rgba(239,68,68,0.24);
+        color: #fecaca;
+        box-shadow: 0 0 0 0 rgba(239,68,68,0.55);
+        animation: jmrMicPulse 1.2s infinite;
+      }
+      @keyframes jmrMicPulse {
+        0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.55); }
+        70% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+        100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+      }
+      .jmr-pip-top-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 12px;
+        border-radius: 11px;
+        border: 1px solid rgba(46,230,214,0.34);
+        background: rgba(46,230,214,0.1);
+        color: #e6eef7;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.16s ease;
+      }
+      .jmr-pip-top-btn:hover, .jmr-pip-top-btn.active {
+        border-color: ${accent};
+        background: rgba(46,230,214,0.22);
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+      }
+      /* Draggable in-page fallback popup (for Firefox / Safari) */
+      .jmr-fallback-win {
+        position: fixed;
+        top: 84px;
+        right: 78px;
+        width: 350px;
+        max-width: calc(100vw - 24px);
+        max-height: 76vh;
+        z-index: 99999;
+        border-radius: 16px;
+        border: 1px solid rgba(46,230,214,0.4);
+        background: linear-gradient(180deg, rgba(13,20,30,0.97), rgba(9,14,22,0.98));
+        box-shadow: 0 22px 60px rgba(0,0,0,0.65);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        color: #e6eef7;
+        font-family: inherit;
+        resize: both;
+      }
+      .jmr-fallback-win.hidden { display: none; }
+      @media (max-width: 720px) {
+        .jmr-pip-top-btn span.jmr-pip-label { display: none; }
+        .jmr-pip-top-btn { padding: 8px 10px; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    // ---------------------------------------------------------
+    // 2. Shared Styles & HTML Builder for Mini-Bot Body (PiP & Fallback)
+    // ---------------------------------------------------------
+    function getMiniBotCSS() {
+      return `
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+          width: 100%; height: 100%;
+          background: #0b111a;
+          color: #e6eef7;
+          font-family: "Noto Sans Georgian", system-ui, -apple-system, "Segoe UI", sans-serif;
+          overflow: hidden;
+        }
+        .mb-root {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          width: 100%;
+          background: radial-gradient(circle at top right, rgba(46,230,214,0.12), transparent 55%), #0b111a;
+        }
+        .mb-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 9px 12px;
+          background: rgba(17,26,38,0.96);
+          border-bottom: 1px solid rgba(255,255,255,0.1);
+          user-select: none;
+        }
+        .mb-head.draggable { cursor: move; }
+        .mb-brand {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          min-width: 0;
+        }
+        .mb-dot {
+          width: 9px; height: 9px;
+          border-radius: 50%;
+          background: ${accent};
+          box-shadow: 0 0 8px ${accent};
+          flex-shrink: 0;
+        }
+        .mb-dot.listening { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+        .mb-dot.speaking { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+        .mb-title {
+          font-size: 13px;
+          font-weight: 800;
+          color: #f8fafc;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .mb-status {
+          font-size: 11px;
+          color: #94a3b8;
+          white-space: nowrap;
+        }
+        .mb-close {
+          width: 26px; height: 26px;
+          border-radius: 7px;
+          border: 1px solid rgba(255,255,255,0.14);
+          background: rgba(255,255,255,0.06);
+          color: #cbd5e1;
+          cursor: pointer;
+          font-size: 13px;
+          flex-shrink: 0;
+        }
+        .mb-close:hover { background: rgba(239,68,68,0.22); border-color: #ef4444; color: #fff; }
+        .mb-ask {
+          display: flex;
+          gap: 6px;
+          padding: 9px 10px;
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+          background: rgba(13,20,30,0.9);
+        }
+        .mb-input {
+          flex: 1;
+          min-width: 0;
+          padding: 8px 10px;
+          border-radius: 9px;
+          border: 1px solid rgba(255,255,255,0.14);
+          background: rgba(255,255,255,0.05);
+          color: #f8fafc;
+          font-family: inherit;
+          font-size: 12.5px;
+          outline: none;
+        }
+        .mb-input:focus { border-color: ${accent}; }
+        .mb-btn {
+          height: 34px;
+          padding: 0 10px;
+          border-radius: 9px;
+          border: 1px solid rgba(255,255,255,0.14);
+          background: rgba(255,255,255,0.06);
+          color: #e6eef7;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .mb-btn:hover { border-color: ${accent}; background: rgba(46,230,214,0.16); }
+        .mb-btn.primary {
+          background: ${accent};
+          color: #061318;
+          border-color: ${accent};
+        }
+        .mb-btn.primary:hover { filter: brightness(1.08); }
+        .mb-btn.listening {
+          border-color: #ef4444;
+          background: rgba(239,68,68,0.28);
+          color: #fecaca;
+          animation: mbPulse 1.1s infinite;
+        }
+        @keyframes mbPulse {
+          0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.55); }
+          70% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+          100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+        }
+        .mb-controls {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 10px;
+          border-bottom: 1px solid rgba(255,255,255,0.07);
+          background: rgba(11,17,26,0.92);
+        }
+        .mb-ctrl {
+          flex: 1;
+          padding: 5px 7px;
+          border-radius: 7px;
+          border: 1px solid rgba(255,255,255,0.1);
+          background: rgba(255,255,255,0.04);
+          color: #cbd5e1;
+          font-family: inherit;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .mb-ctrl:hover { border-color: ${accent}; color: #fff; }
+        .mb-ctrl.danger:hover { border-color: #ef4444; color: #fecaca; background: rgba(239,68,68,0.18); }
+        .mb-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 10px 12px 14px;
+          font-size: 12.5px;
+          line-height: 1.5;
+        }
+        .mb-ans-title {
+          font-size: 13px;
+          font-weight: 800;
+          color: ${accent};
+          margin-bottom: 4px;
+        }
+        .mb-ans-badge {
+          display: inline-block;
+          font-size: 10.5px;
+          color: #94a3b8;
+          margin-bottom: 7px;
+        }
+        .mb-ans-summary {
+          color: #f1f5f9;
+          font-weight: 600;
+          margin-bottom: 8px;
+          white-space: pre-wrap;
+        }
+        .mb-ans-bullets {
+          padding-left: 16px;
+          display: grid;
+          gap: 5px;
+          color: #cbd5e1;
+          font-size: 12px;
+        }
+        .mb-empty {
+          color: #94a3b8;
+          font-size: 12px;
+          display: grid;
+          gap: 8px;
+        }
+        .mb-chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 2px;
+        }
+        .mb-chip {
+          padding: 5px 9px;
+          border-radius: 999px;
+          border: 1px solid rgba(46,230,214,0.28);
+          background: rgba(46,230,214,0.08);
+          color: #e2e8f0;
+          font-family: inherit;
+          font-size: 11px;
+          cursor: pointer;
+        }
+        .mb-chip:hover { border-color: ${accent}; background: rgba(46,230,214,0.2); }
+      `;
+    }
+
+    function buildMiniBotDOM(targetDoc, isFallback) {
+      const root = targetDoc.createElement("div");
+      root.className = "mb-root";
+      root.innerHTML = `
+        <div class="mb-head${isFallback ? " draggable" : ""}">
+          <div class="mb-brand">
+            <span class="mb-dot" data-ref="dot"></span>
+            <span class="mb-title" data-ref="srvTitle"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="mb-status" data-ref="status">მზადაა</span>
+            <button type="button" class="mb-close" data-ref="close" title="დახურვა">✕</button>
+          </div>
+        </div>
+        <form class="mb-ask" data-ref="form" autocomplete="off">
+          <input class="mb-input" data-ref="input" type="text" placeholder="ჰკითხე ან დააჭირე 🎙️..." />
+          <button type="button" class="mb-btn" data-ref="mic" title="კითხვა მიკროფონით (ქართული)">🎙️</button>
+          <button type="submit" class="mb-btn primary" title="გაგზავნა">➤</button>
+        </form>
+        <div class="mb-controls">
+          <button type="button" class="mb-ctrl" data-ref="playPause">▶ / ⏸</button>
+          <button type="button" class="mb-ctrl danger" data-ref="stop">⏹ გაჩერება</button>
+          <button type="button" class="mb-ctrl" data-ref="voice">🔊 გიორგი</button>
+        </div>
+        <div class="mb-body" data-ref="body">
+          <div class="mb-empty" data-ref="empty">
+            <div>📌 <strong>მინი-ბოტი სულ ზემოთაა!</strong> ჩაწერე კითხვა ან დააჭირე <strong>🎙️</strong> მიკროფონს — ბოტი გიპასუხებს ვოისით.</div>
+            <div class="mb-chips" data-ref="chips"></div>
+          </div>
+          <div data-ref="ansWrap" style="display:none;">
+            <div class="mb-ans-title" data-ref="ansTitle"></div>
+            <div class="mb-ans-badge" data-ref="ansBadge"></div>
+            <div class="mb-ans-summary" data-ref="ansSummary"></div>
+            <ul class="mb-ans-bullets" data-ref="ansBullets"></ul>
+          </div>
+        </div>
+      `;
+
+      const q = (r) => root.querySelector(`[data-ref="${r}"]`);
+      const refs = {
+        doc: targetDoc,
+        root,
+        head: root.querySelector(".mb-head"),
+        dot: q("dot"),
+        srvTitle: q("srvTitle"),
+        status: q("status"),
+        closeBtn: q("close"),
+        form: q("form"),
+        input: q("input"),
+        micBtn: q("mic"),
+        playPauseBtn: q("playPause"),
+        stopBtn: q("stop"),
+        voiceBtn: q("voice"),
+        empty: q("empty"),
+        chips: q("chips"),
+        ansWrap: q("ansWrap"),
+        ansTitle: q("ansTitle"),
+        ansBadge: q("ansBadge"),
+        ansSummary: q("ansSummary"),
+        ansBullets: q("ansBullets")
+      };
+
+      refs.srvTitle.textContent = getServerTitle();
+      refs.voiceBtn.textContent = `🔊 ${getVoiceLabel()}`;
+
+      for (const chipText of quickChips.slice(0, 5)) {
+        const b = targetDoc.createElement("button");
+        b.type = "button";
+        b.className = "mb-chip";
+        b.textContent = chipText;
+        b.addEventListener("click", () => submitQuery(chipText));
+        refs.chips.appendChild(b);
+      }
+
+      refs.form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = (refs.input.value || "").trim();
+        if (!val) return;
+        submitQuery(val);
+        refs.input.value = "";
+      });
+
+      refs.micBtn.addEventListener("click", () => toggleMicrophone());
+      refs.stopBtn.addEventListener("click", () => {
+        if (onStopAudio) onStopAudio();
+        setMiniStatus("idle", "გაჩერებულია");
+      });
+      refs.playPauseBtn.addEventListener("click", () => {
+        if (onPlayPause) onPlayPause();
+      });
+      refs.voiceBtn.addEventListener("click", () => {
+        if (onToggleVoice) onToggleVoice();
+        setTimeout(() => {
+          if (miniRefs && miniRefs.voiceBtn) {
+            miniRefs.voiceBtn.textContent = `🔊 ${getVoiceLabel()}`;
+          }
+        }, 40);
+      });
+      refs.closeBtn.addEventListener("click", () => closeMiniBot());
+
+      return refs;
+    }
+
+    // ---------------------------------------------------------
+    // 3. Submit Query & Sync Answer Back into Mini-Bot
+    // ---------------------------------------------------------
+    function submitQuery(text) {
+      const q = String(text || "").trim();
+      if (!q) return;
+      const mainInput = document.getElementById("askInput");
+      if (mainInput) mainInput.value = q;
+      if (miniRefs && miniRefs.input && miniRefs.input.value !== q) {
+        miniRefs.input.value = "";
+      }
+      setMiniStatus("speaking", "⏳ ეძებს...");
+      if (onSubmitQuery) {
+        onSubmitQuery(q);
+      } else {
+        const form = document.getElementById("askForm");
+        if (form) form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      }
+    }
+
+    function setMiniStatus(mode, text) {
+      if (!miniRefs) return;
+      if (miniRefs.dot) {
+        miniRefs.dot.classList.toggle("listening", mode === "listening");
+        miniRefs.dot.classList.toggle("speaking", mode === "speaking");
+      }
+      if (miniRefs.status && text) {
+        miniRefs.status.textContent = text;
+      }
+    }
+
+    function readMainAnswerState() {
+      // Works for index.html & shinauri.html
+      const titleEl = document.getElementById("answerTitle") || document.getElementById("ansTitle");
+      const summaryEl = document.getElementById("answerSimpleSummary");
+      const bulletsEl = document.getElementById("answerSimpleBullets");
+      const badgeEl = document.getElementById("intentBadgeWrap");
+      const ansSimpleEl = document.getElementById("ansSimple"); // server.html
+
+      const title = titleEl ? titleEl.textContent.trim() : "";
+      let summary = "";
+      let bullets = [];
+      if (summaryEl) {
+        summary = summaryEl.textContent.trim();
+        if (bulletsEl) {
+          bullets = Array.from(bulletsEl.querySelectorAll("li")).map((li) => li.textContent.trim()).filter(Boolean);
+        }
+      } else if (ansSimpleEl) {
+        summary = ansSimpleEl.textContent.replace(/^🟢\s*მარტივი ახსნა:\s*/i, "").trim();
+        bullets = Array.from(ansSimpleEl.querySelectorAll("li")).map((li) => li.textContent.trim()).filter(Boolean);
+      }
+      const badge = badgeEl ? badgeEl.textContent.trim() : "";
+      return { title, badge, summary, bullets };
+    }
+
+    function syncAnswerToMini() {
+      if (!miniRefs) return;
+      const st = readMainAnswerState();
+      if (!st.title && !st.summary) return;
+      miniRefs.empty.style.display = "none";
+      miniRefs.ansWrap.style.display = "block";
+      miniRefs.ansTitle.textContent = st.title || "პასუხი";
+      miniRefs.ansBadge.textContent = st.badge || "";
+      miniRefs.ansBadge.style.display = st.badge ? "inline-block" : "none";
+      miniRefs.ansSummary.textContent = st.summary || "";
+      miniRefs.ansBullets.innerHTML = "";
+      for (const b of st.bullets.slice(0, 6)) {
+        const li = miniRefs.doc.createElement("li");
+        li.textContent = b;
+        miniRefs.ansBullets.appendChild(li);
+      }
+      miniRefs.voiceBtn.textContent = `🔊 ${getVoiceLabel()}`;
+    }
+
+    function syncSpeakStatusToMini() {
+      if (!miniRefs || isListening) return;
+      const speakEl = document.getElementById("speakStatus");
+      const txt = speakEl ? speakEl.textContent.trim() : "";
+      if (!txt) return;
+      if (/საუბრობს|იტვირთება/.test(txt)) {
+        setMiniStatus("speaking", txt.replace(/^🔊\s*/, ""));
+      } else {
+        setMiniStatus("idle", txt);
+      }
+    }
+
+    // Observe main page answerPanel & speakStatus so Mini-Bot always updates live (including async AI!)
+    const ansPanel = document.getElementById("answerPanel");
+    if (ansPanel && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => syncAnswerToMini()).observe(ansPanel, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+    const speakStatusEl = document.getElementById("speakStatus");
+    if (speakStatusEl && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => syncSpeakStatusToMini()).observe(speakStatusEl, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 4. Georgian Microphone (Web Speech API, ka-GE)
+    // ---------------------------------------------------------
+    function setMicButtonsState(listening) {
+      isListening = listening;
+      if (mainMicBtn) {
+        mainMicBtn.classList.toggle("listening", listening);
+        mainMicBtn.textContent = listening ? "🔴" : "🎙️";
+        mainMicBtn.title = listening ? "მოსმენა მიმდინარეობს... დააჭირე გასაჩერებლად" : "კითხვა მიკროფონით (ქართული)";
+      }
+      if (miniRefs && miniRefs.micBtn) {
+        miniRefs.micBtn.classList.toggle("listening", listening);
+        miniRefs.micBtn.textContent = listening ? "🔴" : "🎙️";
+      }
+      if (listening) {
+        setMiniStatus("listening", "🎙️ გისმენ...");
+      } else {
+        setMiniStatus("idle", "მზადაა");
+      }
+    }
+
+    function stopMicrophone() {
+      if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+        recognition = null;
+      }
+      setMicButtonsState(false);
+    }
+
+    function toggleMicrophone() {
+      if (isListening) {
+        stopMicrophone();
+        return;
+      }
+      if (!SpeechRec) {
+        alert("მიკროფონით ქართული ამოცნობა მუშაობს Chrome, Edge, Brave ან Opera ბრაუზერებში.");
+        return;
+      }
+      // Pause bot audio before listening so mic never captures bot's own voice
+      if (onStopAudio) {
+        try { onStopAudio(); } catch (_) {}
+      }
+
+      lastTranscript = "";
+      const rec = new SpeechRec();
+      rec.lang = "ka-GE";
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      recognition = rec;
+
+      const mainInput = document.getElementById("askInput");
+      const origPlaceholder = mainInput ? mainInput.placeholder : "";
+      if (mainInput) mainInput.placeholder = "🎙️ ისაუბრე ქართულად...";
+      if (miniRefs && miniRefs.input) miniRefs.input.placeholder = "🎙️ ისაუბრე ქართულად...";
+
+      setMicButtonsState(true);
+
+      rec.onresult = (ev) => {
+        let combined = "";
+        let isFinal = false;
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          combined += ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) isFinal = true;
+        }
+        const cleaned = combined.trim();
+        if (cleaned) {
+          lastTranscript = cleaned;
+          if (mainInput) mainInput.value = cleaned;
+          if (miniRefs && miniRefs.input) miniRefs.input.value = cleaned;
+        }
+        if (isFinal && lastTranscript) {
+          const toSend = lastTranscript;
+          lastTranscript = "";
+          stopMicrophone();
+          submitQuery(toSend);
+        }
+      };
+
+      rec.onerror = (ev) => {
+        const err = ev && ev.error;
+        stopMicrophone();
+        if (err === "not-allowed" || err === "service-not-allowed") {
+          setMiniStatus("idle", "მიკროფონის ნებართვა დაბლოკილია");
+          alert("გთხოვ ბრაუზერში დაუშვა მიკროფონის გამოყენება (Allow) და კიდევ სცადო.");
+        } else if (err === "no-speech") {
+          setMiniStatus("idle", "ხმა არ ისმოდა");
+        } else {
+          setMiniStatus("idle", "მიკროფონის შეცდომა");
+        }
+      };
+
+      rec.onend = () => {
+        if (mainInput && origPlaceholder) mainInput.placeholder = origPlaceholder;
+        if (miniRefs && miniRefs.input) miniRefs.input.placeholder = "ჰკითხე ან დააჭირე 🎙️...";
+        const pending = lastTranscript;
+        lastTranscript = "";
+        recognition = null;
+        setMicButtonsState(false);
+        if (pending) {
+          submitQuery(pending);
+        }
+      };
+
+      try {
+        rec.start();
+      } catch (_) {
+        stopMicrophone();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. Open / Close Always-on-Top Mini-Bot Window (PiP + Fallback)
+    // ---------------------------------------------------------
+    function updateMiniButtonsActive(open) {
+      if (topMiniBtn) topMiniBtn.classList.toggle("active", open);
+      if (dockMiniBtn) dockMiniBtn.classList.toggle("active", open);
+    }
+
+    function closeMiniBot() {
+      if (pipWindow) {
+        try { pipWindow.close(); } catch (_) {}
+        pipWindow = null;
+      }
+      if (fallbackEl) {
+        fallbackEl.classList.add("hidden");
+      }
+      miniRefs = null;
+      updateMiniButtonsActive(false);
+    }
+
+    async function openMiniBot() {
+      // Toggle off if already open
+      if (pipWindow && !pipWindow.closed) {
+        closeMiniBot();
+        return;
+      }
+      if (fallbackEl && !fallbackEl.classList.contains("hidden")) {
+        closeMiniBot();
+        return;
+      }
+
+      // Preferred: REAL Always-on-Top OS Window via Document Picture-in-Picture (Chrome / Edge)
+      if ("documentPictureInPicture" in global && global.documentPictureInPicture && typeof global.documentPictureInPicture.requestWindow === "function") {
+        try {
+          const win = await global.documentPictureInPicture.requestWindow({
+            width: 360,
+            height: 430
+          });
+          pipWindow = win;
+          win.document.title = `${getServerTitle()} — მინი-ბოტი`;
+          const st = win.document.createElement("style");
+          st.textContent = getMiniBotCSS();
+          win.document.head.appendChild(st);
+
+          miniRefs = buildMiniBotDOM(win.document, false);
+          win.document.body.innerHTML = "";
+          win.document.body.appendChild(miniRefs.root);
+
+          win.addEventListener("pagehide", () => {
+            pipWindow = null;
+            miniRefs = null;
+            updateMiniButtonsActive(false);
+          });
+
+          updateMiniButtonsActive(true);
+          syncAnswerToMini();
+          setTimeout(() => { try { miniRefs.input.focus(); } catch (_) {} }, 80);
+          return;
+        } catch (err) {
+          // Fall back gracefully to in-page draggable popup if PiP is blocked/unsupported
+          console.warn("Document PiP fallback:", err);
+        }
+      }
+
+      // Fallback: Sleek Draggable In-Page Mini Window (Firefox / Safari)
+      if (!fallbackEl) {
+        fallbackEl = document.createElement("div");
+        fallbackEl.className = "jmr-fallback-win";
+        const st = document.createElement("style");
+        st.textContent = getMiniBotCSS();
+        fallbackEl.appendChild(st);
+        document.body.appendChild(fallbackEl);
+      } else {
+        fallbackEl.innerHTML = "";
+        const st = document.createElement("style");
+        st.textContent = getMiniBotCSS();
+        fallbackEl.appendChild(st);
+      }
+
+      miniRefs = buildMiniBotDOM(document, true);
+      fallbackEl.appendChild(miniRefs.root);
+      fallbackEl.classList.remove("hidden");
+
+      // Make fallback window freely draggable by its header
+      let dragging = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+      miniRefs.head.addEventListener("pointerdown", (e) => {
+        if (e.target && e.target.closest("button")) return;
+        dragging = true;
+        const rect = fallbackEl.getBoundingClientRect();
+        origLeft = rect.left;
+        origTop = rect.top;
+        startX = e.clientX;
+        startY = e.clientY;
+        fallbackEl.style.right = "auto";
+        fallbackEl.style.left = `${origLeft}px`;
+        fallbackEl.style.top = `${origTop}px`;
+        miniRefs.head.setPointerCapture(e.pointerId);
+      });
+      miniRefs.head.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const nx = Math.max(6, Math.min(window.innerWidth - 120, origLeft + (e.clientX - startX)));
+        const ny = Math.max(6, Math.min(window.innerHeight - 60, origTop + (e.clientY - startY)));
+        fallbackEl.style.left = `${nx}px`;
+        fallbackEl.style.top = `${ny}px`;
+      });
+      miniRefs.head.addEventListener("pointerup", () => { dragging = false; });
+
+      updateMiniButtonsActive(true);
+      syncAnswerToMini();
+      setTimeout(() => { try { miniRefs.input.focus(); } catch (_) {} }, 60);
+    }
+
+    // ---------------------------------------------------------
+    // 6. Mount 🎙️ Mic Button + 📌 Mini-Bot Buttons on Main Page
+    // ---------------------------------------------------------
+    const askForm = document.getElementById("askForm");
+    const askInput = document.getElementById("askInput");
+    if (askForm && askInput && !document.getElementById("jmrMainMicBtn")) {
+      mainMicBtn = document.createElement("button");
+      mainMicBtn.id = "jmrMainMicBtn";
+      mainMicBtn.type = "button";
+      mainMicBtn.className = "jmr-mic-btn";
+      mainMicBtn.textContent = "🎙️";
+      mainMicBtn.title = SpeechRec
+        ? "კითხვა მიკროფონით (ქართული)"
+        : "მიკროფონი მუშაობს Chrome/Edge-ში";
+      mainMicBtn.addEventListener("click", () => toggleMicrophone());
+      askInput.insertAdjacentElement("afterend", mainMicBtn);
+    }
+
+    const presetsWrap = document.getElementById("presetsWrap");
+    if (presetsWrap && !document.getElementById("jmrTopMiniBtn")) {
+      topMiniBtn = document.createElement("button");
+      topMiniBtn.id = "jmrTopMiniBtn";
+      topMiniBtn.type = "button";
+      topMiniBtn.className = "jmr-pip-top-btn";
+      topMiniBtn.title = "გახსენი მუდმივად ზემოთ მყოფი პატარა მინი-ბოტი (Always-on-Top)";
+      topMiniBtn.innerHTML = `<span>📌</span><span class="jmr-pip-label">მინი-ბოტი</span>`;
+      topMiniBtn.addEventListener("click", () => openMiniBot());
+      presetsWrap.insertAdjacentElement("afterend", topMiniBtn);
+    }
+
+    const floatingDock = document.getElementById("floatingVoiceDock") || document.querySelector(".right-voice-dock");
+    if (floatingDock && !document.getElementById("jmrDockMiniBtn")) {
+      dockMiniBtn = document.createElement("button");
+      dockMiniBtn.id = "jmrDockMiniBtn";
+      dockMiniBtn.type = "button";
+      dockMiniBtn.className = floatingDock.id === "floatingVoiceDock"
+        ? "dock-btn auto-btn dock-collapsible"
+        : "vd-btn";
+      dockMiniBtn.title = "მინი-ბოტი (მთავარ ეკრანზე სულ ზემოთ)";
+      dockMiniBtn.textContent = "📌 მინი";
+      dockMiniBtn.addEventListener("click", () => openMiniBot());
+      floatingDock.appendChild(dockMiniBtn);
+    }
+
+    return { openMiniBot, closeMiniBot, toggleMicrophone, syncAnswerToMini };
+  }
+
+  global.initJamerMiniBot = initMiniBotWidget;
+})(window);
