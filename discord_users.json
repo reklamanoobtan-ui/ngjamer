@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T17:55:05.846Z",
+  "updatedAt": "2026-12-15T18:38:27.359Z",
   "users": [
+    {
+      "discordId": "462176714500341761",
+      "username": "henri_xl3",
+      "globalName": "Henri🥷🏻",
+      "avatar": "8ca8e0ca5f91f77f575eaa3eb69327e2",
+      "avatarUrl": "https://cdn.discordapp.com/avatars/462176714500341761/8ca8e0ca5f91f77f575eaa3eb69327e2.png?size=256",
+      "role": "user",
+      "firstLoginAt": "2026-12-15T18:38:27.011Z",
+      "lastLoginAt": "2026-12-15T18:38:27.011Z",
+      "roleUpdatedAt": null,
+      "roleUpdatedBy": null
+    },
     {
       "discordId": "419497409127645194",
       "username": "ubralodnoobi",
