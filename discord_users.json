@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T17:54:40.617Z",
+  "updatedAt": "2026-12-15T17:55:05.846Z",
   "users": [
     {
       "discordId": "419497409127645194",
@@ -8,11 +8,11 @@
       "globalName": "UbralodNoobi",
       "avatar": "60d845e20df4c2d9c547397ef4895390",
       "avatarUrl": "https://cdn.discordapp.com/avatars/419497409127645194/60d845e20df4c2d9c547397ef4895390.png?size=256",
-      "role": "user",
+      "role": "admin",
       "firstLoginAt": "2026-12-15T17:54:40.244Z",
       "lastLoginAt": "2026-12-15T17:54:40.244Z",
-      "roleUpdatedAt": null,
-      "roleUpdatedBy": null
+      "roleUpdatedAt": "2026-12-15T17:55:05.846Z",
+      "roleUpdatedBy": "un2"
     }
   ]
 }
