@@ -66,14 +66,13 @@ def _save_ai_cache():
         pass
 
 
+DEPLOY_API_URL_DEFAULT = "https://api.deploy.com/api/v1/chat/completions"
+DEPLOY_MODEL = "deepseek-ai/deepseek-v4.1-flash-1214"
+
+
 def _get_api_keys() -> list[str]:
-    preferred_deploy_model = os.environ.get("AI_DEPLOY_MODEL", "deepseek-ai/deepseek-v4.1-flash-1214").strip()
-    fallback_deploy_model = "zai-org/glm-5.3-flash"
-    raw = ",".join(
-        os.environ.get(name, "")
-        for name in ("AI_API_KEYS", "AI_API_KEY", "SAMBANOVA_API_KEY", "DEEPSEEK_API_KEY")
-        if os.environ.get(name)
-    )
+    # Single provider: deploy.com with deepseek-ai/deepseek-v4.1-flash-1214 only.
+    raw = os.environ.get("AI_API_KEYS", "").strip()
     seen, keys = set(), []
 
     def _push(entry: str) -> None:
@@ -86,15 +85,13 @@ def _get_api_keys() -> list[str]:
         if not k:
             continue
         segs = k.split("|")
-        if len(segs) >= 3 and "api.deploy.com" in segs[0].lower():
-            url, orig_model, secret = segs[0].strip(), segs[1].strip(), "|".join(segs[2:]).strip()
-            if preferred_deploy_model:
-                _push(f"{url}|{preferred_deploy_model}|{secret}")
-            _push(f"{url}|{orig_model}|{secret}")
-            if orig_model != fallback_deploy_model and preferred_deploy_model != fallback_deploy_model:
-                _push(f"{url}|{fallback_deploy_model}|{secret}")
-            continue
-        _push(k)
+        if len(segs) >= 3:
+            url = segs[0].strip() if "api.deploy.com" in segs[0].lower() else DEPLOY_API_URL_DEFAULT
+            secret = "|".join(segs[2:]).strip()
+            if secret:
+                _push(f"{url}|{DEPLOY_MODEL}|{secret}")
+        else:
+            _push(f"{DEPLOY_API_URL_DEFAULT}|{DEPLOY_MODEL}|{k}")
     return keys
 
 
@@ -104,30 +101,10 @@ def _norm_question(q: str) -> str:
 
 
 def _resolve_provider(entry: str) -> tuple[str, str, str, str]:
-    if "|" in entry:
-        parts = entry.split("|")
-        if len(parts) >= 3:
-            return ("custom", parts[0].strip(), parts[1].strip(), "|".join(parts[2:]).strip())
-        if len(parts) == 2:
-            return (
-                "custom",
-                os.environ.get("AI_API_URL", "https://api.z.ai/api/paas/v4/chat/completions"),
-                parts[0].strip(),
-                parts[1].strip(),
-            )
-    if entry.startswith("sk-"):
-        return (
-            "deepseek",
-            os.environ.get("AI_DEEPSEEK_URL", "https://api.deepseek.com/chat/completions"),
-            os.environ.get("AI_DEEPSEEK_MODEL", "deepseek-chat"),
-            entry,
-        )
-    return (
-        "sambanova",
-        os.environ.get("AI_API_URL", "https://api.sambanova.ai/v1/chat/completions"),
-        os.environ.get("AI_MODEL", "gemma-4-31B-it"),
-        entry,
-    )
+    parts = str(entry or "").split("|")
+    if len(parts) >= 3:
+        return ("custom", parts[0].strip(), parts[1].strip(), "|".join(parts[2:]).strip())
+    return ("custom", DEPLOY_API_URL_DEFAULT, DEPLOY_MODEL, str(entry or "").strip())
 
 
 def _strip_thinking(text: str) -> str:

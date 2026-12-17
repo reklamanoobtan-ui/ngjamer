@@ -463,48 +463,36 @@ function stripHeaderFromTxt(raw) {
   return { text, header, body };
 }
 
-const PREFERRED_DEPLOY_MODEL = (process.env.AI_DEPLOY_MODEL || "deepseek-ai/deepseek-v4.1-flash-1214").trim();
-const FALLBACK_DEPLOY_MODEL = "zai-org/glm-5.3-flash";
+const DEPLOY_API_URL_DEFAULT = "https://api.deploy.com/api/v1/chat/completions";
+const DEPLOY_MODEL = "deepseek-ai/deepseek-v4.1-flash-1214";
 
 function getApiKeysInfo() {
-  const raw = [
-    process.env.AI_API_KEYS || "",
-    process.env.AI_API_KEY || "",
-    process.env.SAMBANOVA_API_KEY || "",
-    process.env.DEEPSEEK_API_KEY || "",
-  ]
-    .filter(Boolean)
-    .join(",");
+  // Single provider: deploy.com with deepseek-ai/deepseek-v4.1-flash-1214 only.
+  const raw = String(process.env.AI_API_KEYS || "").trim();
+  if (!raw) return [];
   const seen = new Set();
-  const expanded = [];
+  const entries = [];
   const pushUnique = (entry) => {
     if (entry && !seen.has(entry)) {
       seen.add(entry);
-      expanded.push(entry);
+      entries.push(entry);
     }
   };
   for (const part of raw.split(/[\s,;]+/)) {
     const entry = part.trim();
     if (!entry) continue;
     const segs = entry.split("|");
-    if (segs.length >= 3 && /api\.deploy\.com/i.test(segs[0])) {
-      const url = segs[0].trim();
-      const origModel = segs[1].trim();
+    if (segs.length >= 3) {
+      const url = /api\.deploy\.com/i.test(segs[0]) ? segs[0].trim() : DEPLOY_API_URL_DEFAULT;
       const secret = segs.slice(2).join("|").trim();
-      if (PREFERRED_DEPLOY_MODEL) pushUnique(`${url}|${PREFERRED_DEPLOY_MODEL}|${secret}`);
-      pushUnique(`${url}|${origModel}|${secret}`);
-      if (origModel !== FALLBACK_DEPLOY_MODEL && PREFERRED_DEPLOY_MODEL !== FALLBACK_DEPLOY_MODEL) {
-        pushUnique(`${url}|${FALLBACK_DEPLOY_MODEL}|${secret}`);
-      }
-      continue;
+      if (secret) pushUnique(`${url}|${DEPLOY_MODEL}|${secret}`);
+    } else {
+      pushUnique(`${DEPLOY_API_URL_DEFAULT}|${DEPLOY_MODEL}|${entry}`);
     }
-    pushUnique(entry);
   }
-  return expanded.map((entry, i) => {
-    const parts = entry.split("|");
-    if (parts.length >= 3) return { index: i + 1, url: parts[0].trim(), model: parts[1].trim(), raw: entry };
-    if (entry.startsWith("sk-")) return { index: i + 1, url: "deepseek", model: "deepseek-chat", raw: entry };
-    return { index: i + 1, url: "sambanova", model: process.env.AI_MODEL || "gemma-4-31B-it", raw: entry };
+  return entries.map((rawEntry, i) => {
+    const parts = rawEntry.split("|");
+    return { index: i + 1, url: parts[0].trim(), model: parts[1].trim(), raw: rawEntry };
   });
 }
 
@@ -514,20 +502,10 @@ async function callAdminAi(messages) {
   let lastErr = "All keys failed";
   for (const k of keys) {
     const parts = k.raw.split("|");
-    let url = process.env.AI_API_URL || "https://api.sambanova.ai/v1/chat/completions";
-    let model = process.env.AI_MODEL || "gemma-4-31B-it";
-    let secretKey = k.raw;
-    let isDeepSeek = false;
-    if (parts.length >= 3) {
-      url = parts[0].trim();
-      model = parts[1].trim();
-      secretKey = parts.slice(2).join("|").trim();
-      isDeepSeek = /deepseek/i.test(model);
-    } else if (k.raw.startsWith("sk-")) {
-      url = process.env.AI_DEEPSEEK_URL || "https://api.deepseek.com/chat/completions";
-      model = process.env.AI_DEEPSEEK_MODEL || "deepseek-chat";
-      isDeepSeek = true;
-    }
+    const url = parts[0].trim();
+    const model = parts[1].trim();
+    const secretKey = parts.slice(2).join("|").trim();
+    const isDeepSeek = /deepseek/i.test(model);
     try {
       const r = await fetch(url, {
         method: "POST",

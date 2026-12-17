@@ -109,18 +109,13 @@ function findRelatedTaught(ctxId, question, limit = 3) {
   return scored.slice(0, limit).map((x) => x.it);
 }
 
-const PREFERRED_DEPLOY_MODEL = (process.env.AI_DEPLOY_MODEL || "deepseek-ai/deepseek-v4.1-flash-1214").trim();
-const FALLBACK_DEPLOY_MODEL = "zai-org/glm-5.3-flash";
+const DEPLOY_API_URL_DEFAULT = "https://api.deploy.com/api/v1/chat/completions";
+const DEPLOY_MODEL = "deepseek-ai/deepseek-v4.1-flash-1214";
 
 function getApiKeys() {
-  const raw = [
-    process.env.AI_API_KEYS || "",
-    process.env.AI_API_KEY || "",
-    process.env.SAMBANOVA_API_KEY || "",
-    process.env.DEEPSEEK_API_KEY || "",
-  ]
-    .filter(Boolean)
-    .join(",");
+  // Single provider: deploy.com with deepseek-ai/deepseek-v4.1-flash-1214 only.
+  const raw = String(process.env.AI_API_KEYS || "").trim();
+  if (!raw) return [];
   const seen = new Set();
   const keys = [];
   const pushUnique = (k) => {
@@ -133,20 +128,13 @@ function getApiKeys() {
     const k = part.trim();
     if (!k) continue;
     const segs = k.split("|");
-    if (segs.length >= 3 && /api\.deploy\.com/i.test(segs[0])) {
-      const url = segs[0].trim();
-      const origModel = segs[1].trim();
+    if (segs.length >= 3) {
+      const url = /api\.deploy\.com/i.test(segs[0]) ? segs[0].trim() : DEPLOY_API_URL_DEFAULT;
       const secret = segs.slice(2).join("|").trim();
-      if (PREFERRED_DEPLOY_MODEL) {
-        pushUnique(`${url}|${PREFERRED_DEPLOY_MODEL}|${secret}`);
-      }
-      pushUnique(`${url}|${origModel}|${secret}`);
-      if (origModel !== FALLBACK_DEPLOY_MODEL && PREFERRED_DEPLOY_MODEL !== FALLBACK_DEPLOY_MODEL) {
-        pushUnique(`${url}|${FALLBACK_DEPLOY_MODEL}|${secret}`);
-      }
-      continue;
+      if (secret) pushUnique(`${url}|${DEPLOY_MODEL}|${secret}`);
+    } else {
+      pushUnique(`${DEPLOY_API_URL_DEFAULT}|${DEPLOY_MODEL}|${k}`);
     }
-    pushUnique(k);
   }
   return keys;
 }
@@ -634,38 +622,20 @@ function cacheSet(key, val) {
 }
 
 function resolveProvider(entry) {
-  if (entry.includes("|")) {
-    const parts = entry.split("|");
-    if (parts.length >= 3) {
-      return {
-        name: "custom",
-        url: parts[0].trim(),
-        model: parts[1].trim(),
-        key: parts.slice(2).join("|").trim(),
-      };
-    }
-    if (parts.length === 2) {
-      return {
-        name: "custom",
-        url: process.env.AI_API_URL || "https://api.z.ai/api/paas/v4/chat/completions",
-        model: parts[0].trim(),
-        key: parts[1].trim(),
-      };
-    }
-  }
-  if (entry.startsWith("sk-")) {
+  const parts = String(entry || "").split("|");
+  if (parts.length >= 3) {
     return {
-      name: "deepseek",
-      url: process.env.AI_DEEPSEEK_URL || "https://api.deepseek.com/chat/completions",
-      model: process.env.AI_DEEPSEEK_MODEL || "deepseek-chat",
-      key: entry,
+      name: "custom",
+      url: parts[0].trim(),
+      model: parts[1].trim(),
+      key: parts.slice(2).join("|").trim(),
     };
   }
   return {
-    name: "sambanova",
-    url: process.env.AI_API_URL || "https://api.sambanova.ai/v1/chat/completions",
-    model: process.env.AI_MODEL || "gemma-4-31B-it",
-    key: entry,
+    name: "custom",
+    url: DEPLOY_API_URL_DEFAULT,
+    model: DEPLOY_MODEL,
+    key: String(entry || "").trim(),
   };
 }
 

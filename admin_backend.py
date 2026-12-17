@@ -680,8 +680,8 @@ def handle_admin_api(handler, method: str, parsed_url, body: dict, *, ai_keys_fn
                 parts = entry.split("|")
                 providers.append({
                     "index": idx + 1,
-                    "url": parts[0].strip() if len(parts) >= 3 else ("deepseek" if entry.startswith("sk-") else "sambanova"),
-                    "model": parts[1].strip() if len(parts) >= 3 else "auto",
+                    "url": parts[0].strip() if len(parts) >= 3 else "https://api.deploy.com/api/v1/chat/completions",
+                    "model": parts[1].strip() if len(parts) >= 3 else "deepseek-ai/deepseek-v4.1-flash-1214",
                 })
             handler._send_json(HTTPStatus.OK, {
                 "ok": True,
