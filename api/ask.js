@@ -327,7 +327,9 @@ function buildDocLinks(question, excerpts = [], docTitle = "", limit = 2) {
 
   if (docTitle) add(findManifestDocByTitle(docTitle), null, "");
 
-  for (const e of (Array.isArray(excerpts) ? excerpts : [])) {
+  // Only the top two excerpts are trusted for direct links, so loosely related
+  // secondary documents don't add noisy extra links.
+  for (const e of (Array.isArray(excerpts) ? excerpts.slice(0, 2) : [])) {
     const doc = manifestDocById(e?.docId) || findManifestDocByTitle(e?.docTitle);
     if (!doc) continue;
     add(doc, e?.chunkId || e?.chunk_id || null, e?.heading || "");

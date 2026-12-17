@@ -387,7 +387,7 @@ def _build_doc_links(question: str, excerpts: list, doc_title: str = "", limit: 
     if doc_title:
         add(by_title.get(_norm_question(doc_title)))
 
-    for e in (excerpts or []):
+    for e in (excerpts or [])[:2]:
         if not isinstance(e, dict):
             continue
         did = e.get("docId")
