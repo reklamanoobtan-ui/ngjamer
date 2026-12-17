@@ -159,6 +159,284 @@ function normalizeQuestion(q) {
     .trim();
 }
 
+// --- Direct document links (jamer.live/#ng/doc/<docId>[/<chunkId>]) ---
+
+const SITE_BASE_URL = "https://www.jamer.live";
+
+let manifestDocsCache = null;
+
+function loadManifestDocs() {
+  if (manifestDocsCache) return manifestDocsCache;
+  const candidates = [
+    new URL("../manifest.json", import.meta.url),
+    path.join(process.cwd(), "manifest.json"),
+  ];
+  for (const p of candidates) {
+    try {
+      const data = JSON.parse(fs.readFileSync(p, "utf8"));
+      const docs = Array.isArray(data?.documents) ? data.documents : [];
+      if (docs.length) {
+        manifestDocsCache = docs
+          .map((d) => ({
+            id: Number(d.global_order) || 0,
+            title: String(d.title || ""),
+            url: String(d.url || ""),
+            href: String(d.href || ""),
+            section: String(d.source_section || ""),
+            category: String(d.category || ""),
+            titleNorm: normalizeQuestion(d.title || ""),
+          }))
+          .filter((d) => d.id && d.title);
+        return manifestDocsCache;
+      }
+    } catch { /* try next path */ }
+  }
+  manifestDocsCache = [];
+  return manifestDocsCache;
+}
+
+function manifestDocById(id) {
+  const num = Number(id);
+  if (!num) return null;
+  return loadManifestDocs().find((d) => d.id === num) || null;
+}
+
+function findManifestDocByTitle(title) {
+  const norm = normalizeQuestion(title || "");
+  if (!norm) return null;
+  return loadManifestDocs().find((d) => d.titleNorm === norm) || null;
+}
+
+const QUESTION_DOC_EXPANSIONS = [
+  [/სსკ/, "სისხლის სამართლის კოდექსი"],
+  [/\bssk\b/i, "სისხლის სამართლის კოდექსი"],
+  [/ასკ/, "ადმინისტრაციულ სამართალდარღვევათა კოდექსი"],
+  [/\bask\b/i, "ადმინისტრაციულ სამართალდარღვევათა კოდექსი"],
+  [/სუს/, "სახელმწიფო უსაფრთხოების სამსახური"],
+  [/\bssg\b/i, "სახელმწიფო უსაფრთხოების სამსახური"],
+  [/სსს/, "სპეციალური საგამოძიებო სამსახური"],
+  [/\bsis\b/i, "სპეციალური საგამოძიებო სამსახური"],
+  [/სპს/, "სპეციალური პენიტენციური სამსახური"],
+  [/\bsps\b/i, "სპეციალური პენიტენციური სამსახური"],
+  [/სსდ/, "ჯანდაცვის სასწრაფო სამედიცინო დახმარება"],
+  [/\bems\b/i, "ჯანდაცვის სასწრაფო სამედიცინო დახმარება"],
+];
+
+function expandQuestionForDocs(question) {
+  let q = String(question || "");
+  for (const [re, expansion] of QUESTION_DOC_EXPANSIONS) {
+    if (re.test(q)) q += " " + expansion;
+  }
+  return q;
+}
+
+const DOC_MATCH_STOPWORDS = new Set([
+  "რა", "რას", "როგორ", "როცა", "სად", "რატომ", "ვინ", "თუ", "და", "ან", "ეს", "ის",
+  "მე", "შენ", "ჩვენ", "თქვენ", "არის", "ვარ", "ხარ", "მომეცი", "მაჩვენე", "ლინკი",
+  "ბმული", "ბმულის", "ლინკის", "გთხოვ", "მინდა", "რომ", "კანონი", "კანონის", "წესი",
+  "წესის", "წესები", "წესების", "მუხლი", "მუხლის", "ნომერი", "მაქვს", "უნდა", "როგორი",
+  "რამდენი", "რომელი", "მაშინ", "აქ", "ამის", "იმის", "კი", "ხო", "აბა", "პირდაპირი",
+  "დამიდე", "მომწერე", "გამომიგზავნე", "ლინკს", "ბმულს", "link", "links", "url",
+  "please", "the", "for", "about", "what", "where", "how",
+]);
+
+function matchManifestDocs(question, limit = 2) {
+  const docs = loadManifestDocs();
+  if (!docs.length) return [];
+  const normQ = normalizeQuestion(question);
+  const tokens = Array.from(
+    new Set(
+      normalizeQuestion(expandQuestionForDocs(question))
+        .split(" ")
+        .filter((w) => w.length >= 3 && !DOC_MATCH_STOPWORDS.has(w))
+    )
+  );
+  if (!tokens.length) return [];
+  const scored = [];
+  for (const doc of docs) {
+    const titleToks = doc.titleNorm.split(" ").filter(Boolean);
+    let score = 0;
+    let matched = 0;
+    for (const t of tokens) {
+      const pre = t.slice(0, Math.min(6, t.length));
+      let hit = false;
+      for (const tt of titleToks) {
+        if (tt === t) {
+          hit = true;
+          score += 5;
+          break;
+        }
+        if (pre.length >= 3 && tt.startsWith(pre)) {
+          hit = true;
+          score += 4;
+          break;
+        }
+        if (t.length >= 4 && tt.length >= 3 && t.startsWith(tt.slice(0, Math.min(5, tt.length)))) {
+          hit = true;
+          score += 3;
+          break;
+        }
+      }
+      if (hit) matched++;
+    }
+    if (!matched) continue;
+    if (tokens.length >= 2 && matched < 2) score -= 1;
+    if (normQ && normQ.includes(doc.titleNorm)) score += 8;
+    if (score >= 3) scored.push({ doc, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  if (!scored.length) return [];
+  const topScore = scored[0].score;
+  return scored
+    .filter((x, idx) => idx === 0 || x.score >= topScore * 0.7)
+    .slice(0, limit)
+    .map((x) => x.doc);
+}
+
+const LINK_REQUEST_RE = /(ლინკ|ბმულ|\blink\b|\burl\b|სად ვნახო|სად ვნახოთ|სად ვიხილო|სად მოვძებნო|სად არის|სადაა|მაჩვენე|გამომიგზავნე|პირდაპირი)/i;
+
+function wantsDirectLink(question) {
+  return LINK_REQUEST_RE.test(String(question || ""));
+}
+
+function buildDirectLink(doc, chunkId, heading) {
+  const idPart = encodeURIComponent(String(doc.id));
+  return {
+    docId: doc.id,
+    title: doc.title,
+    url: `${SITE_BASE_URL}/#ng/doc/${idPart}`,
+    officialUrl: doc.url || "",
+    ...(heading ? { heading: String(heading) } : {}),
+  };
+}
+
+function buildDocLinks(question, excerpts = [], docTitle = "", limit = 2) {
+  const byDoc = new Map();
+  const add = (doc, chunkId, heading) => {
+    if (!doc || !doc.id) return;
+    const existing = byDoc.get(doc.id);
+    if (existing) {
+      if (!existing.chunkId && chunkId) {
+        byDoc.set(doc.id, buildDirectLink(doc, chunkId, heading));
+      }
+      return;
+    }
+    if (byDoc.size >= limit) return;
+    byDoc.set(doc.id, buildDirectLink(doc, chunkId || null, heading || ""));
+  };
+
+  if (docTitle) add(findManifestDocByTitle(docTitle), null, "");
+
+  for (const e of (Array.isArray(excerpts) ? excerpts : [])) {
+    const doc = manifestDocById(e?.docId) || findManifestDocByTitle(e?.docTitle);
+    if (!doc) continue;
+    add(doc, e?.chunkId || e?.chunk_id || null, e?.heading || "");
+  }
+
+  if (!byDoc.size) {
+    for (const doc of matchManifestDocs(question, limit)) add(doc, null, "");
+  }
+  return Array.from(byDoc.values());
+}
+
+// --- Lightweight server-side search (used when the client sends no excerpts, e.g. Discord bot) ---
+
+let searchIndexCache = null;
+
+function loadSearchIndex() {
+  if (searchIndexCache) return searchIndexCache;
+  const candidates = [
+    new URL("../ng_search_index.json", import.meta.url),
+    path.join(process.cwd(), "ng_search_index.json"),
+  ];
+  for (const p of candidates) {
+    try {
+      const data = JSON.parse(fs.readFileSync(p, "utf8"));
+      if (Array.isArray(data?.chunks) && data.chunks.length) {
+        searchIndexCache = data.chunks.map((row) => ({
+          id: String(row?.[0] || ""),
+          docId: Number(row?.[1]) || 0,
+          heading: String(row?.[2] || ""),
+          text: String(row?.[3] || ""),
+          headingLow: String(row?.[2] || "").toLowerCase(),
+          textLow: String(row?.[3] || "").toLowerCase(),
+        }));
+        return searchIndexCache;
+      }
+    } catch { /* try next path */ }
+  }
+  searchIndexCache = [];
+  return searchIndexCache;
+}
+
+const SERVER_SEARCH_STOPWORDS = new Set([
+  ...DOC_MATCH_STOPWORDS,
+  "როგორ", "რატომ", "მუშაობს", "ვქნა", "გავაკეთო", "უნდა", "შეიძლება", "არის", "იქნება",
+  "მითხარი", "გეკითხები", "კითხვა", "პასუხი", "წესით", "მიხედვით", "შესახებ",
+]);
+
+function findServerExcerpts(question) {
+  const index = loadSearchIndex();
+  if (!index.length) return [];
+  const docs = loadManifestDocs();
+  if (!docs.length) return [];
+  const docById = new Map(docs.map((d) => [d.id, d]));
+
+  const tokens = Array.from(
+    new Set(
+      normalizeQuestion(expandQuestionForDocs(question))
+        .split(" ")
+        .filter((t) => t.length >= 3 && !SERVER_SEARCH_STOPWORDS.has(t))
+    )
+  );
+  if (!tokens.length) return [];
+
+  const scored = [];
+  for (const ch of index) {
+    const doc = docById.get(ch.docId);
+    if (!doc) continue;
+    let score = 0;
+    let matched = 0;
+    for (const tok of tokens) {
+      const pre = tok.slice(0, Math.min(6, tok.length));
+      const inTitle = doc.titleNorm.includes(pre);
+      const inHead = ch.headingLow.includes(pre);
+      const inText = ch.textLow.includes(pre);
+      if (!inTitle && !inHead && !inText) continue;
+      matched++;
+      score += (inTitle ? 4 : 0) + (inHead ? 5 : 0) + (inText ? 2 : 0);
+      if (tok.length >= 5 && (ch.headingLow.includes(tok) || ch.textLow.includes(tok))) score += 2;
+    }
+    if (!matched) continue;
+    if (tokens.length >= 2 && matched < 2 && score < 7) continue;
+    if (score < 3) continue;
+    scored.push({ ch, doc, score });
+  }
+  if (!scored.length) return [];
+  scored.sort((a, b) => b.score - a.score || a.ch.docId - b.ch.docId);
+
+  const picked = [];
+  const seenChunks = new Set();
+  const perDoc = new Map();
+  for (const item of scored) {
+    if (picked.length >= 5) break;
+    if (seenChunks.has(item.ch.id)) continue;
+    const cnt = perDoc.get(item.doc.id) || 0;
+    if (cnt >= 2) continue;
+    seenChunks.add(item.ch.id);
+    perDoc.set(item.doc.id, cnt + 1);
+    picked.push({
+      docId: item.doc.id,
+      chunkId: item.ch.id,
+      docTitle: item.doc.title,
+      docUrl: item.doc.url,
+      heading: item.ch.heading,
+      text: item.ch.text,
+    });
+  }
+  return picked;
+}
+
 function cacheGet(key) {
   if (!answerCache.has(key)) return null;
   const val = answerCache.get(key);
@@ -225,6 +503,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
     "7) შეგიძლია ადმინისტრაციის მიერ ნასწავლი პასუხები მოარგო მსგავს კითხვებს და, საჭიროებისამებრ, ოფიციალურ ამონარიდებთან ერთად დაასკვნა ახალი პასუხი. აკრძალულია კონკრეტული ციფრების, ვადების ან წესების გამოგონება, რომლებიც არც ამონარიდებშია და არც ნასწავლ პასუხებში.",
     "8) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ სიტყვები შეიძლება ოდნავ დამახინჯებული იყოს (მაგ: 'დავიჯერე კრიმინალი' = 'დავიჭირე კრიმინალი', 'ბუხრები' = 'მუხლები', 'არარეგალური' = 'არალეგალური', 'იცენზე' = 'ლიცენზია') — მიხვდი კონტექსტით და ბუნებრივად უპასუხე.",
     "9) პასუხის სიგრძე მოარგე მომხმარებლის თხოვნას: თუ ითხოვს 'მარტო მუხლები', 'მოკლედ' ან 'მხოლოდ მუხლი და ვადა', მიეცი მხოლოდ ზუსტი მუხლის ნომრები და წუთები/ჯარიმა ზედმეტი ახსნის გარეშე; თუ ითხოვს 'მეტი განმარტება', 'დეტალურად' ან 'რატომ', მაშინ ჩაუღრმავდი დეტალურ ნაბიჯ-ნაბიჯ ახსნას; სხვა შემთხვევაში თავიდანვე დაასახელე ზუსტი მუხლი/ვადა და მოკლედ აუხსენი.",
+    "10) თუ მომხმარებელი ითხოვს ლინკს/ბმულს კანონზე ან წესზე, უპასუხე მოკლედ და უთხარი, რომ პასუხს ქვემოთ ახლავს პირდაპირი ბმული შესაბამის დოკუმენტზე. არასოდეს გამოიგონო URL ან დომენი და არ ჩაწერო ბმული ტექსტში — მას სისტემა ავტომატურად დაამატებს.",
   ].join("\n");
 
   const parts = [];
@@ -463,12 +742,15 @@ function isGreetingMessage(raw) {
       ],
       speech: "გამარჯობა! მე ვარ ჯეიმერ ერპეს ხმოვანი ასისტენტი. აქ შეგიძლია იპოვო და მოისმინო NG Georgia-ს ყველა ოფიციალური კანონი, წესი და პრაქტიკული რჩევები. უბრალოდ მკითხე ნებისმიერი კითხვა!",
       docTitle: "",
+      links: [],
+      linkRequested: false,
       cached: true,
       provider: "greeting",
       model: "builtin",
     });
   }
 
+  const linkRequested = wantsDirectLink(question);
   const ctxId = (adviceContext && adviceContext.id) ? adviceContext.id : "global";
   const taught = matchTaughtQa(ctxId, question);
   if (taught) {
@@ -478,6 +760,8 @@ function isGreetingMessage(raw) {
       bullets: Array.isArray(taught.bullets) ? taught.bullets : [],
       speech: taught.speech || taught.summary,
       docTitle: taught.docTitle || "",
+      links: buildDocLinks(question, excerpts, taught.docTitle || ""),
+      linkRequested,
       taught: true,
       cached: true,
       provider: "admin-taught",
@@ -501,6 +785,8 @@ function isGreetingMessage(raw) {
           summary: hotHit.summary,
           bullets: Array.isArray(hotHit.bullets) ? hotHit.bullets : [],
           speech: hotHit.speech || hotHit.summary,
+          links: buildDocLinks(question, excerpts, hotHit.docTitle || hotHit.sourceDocTitle || ""),
+          linkRequested,
           hotPrepared: true,
           hotClusterId: hotHit.id,
           hotClusterTitle: hotHit.title,
@@ -519,16 +805,33 @@ function isGreetingMessage(raw) {
   const cKey = `v2::${ctxId}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
-    return res.status(200).json({ ok: true, ...cached, cached: true });
+    const out = { ok: true, ...cached, cached: true };
+    if (!Array.isArray(out.links)) out.links = buildDocLinks(question, excerpts, out.docTitle || "");
+    out.linkRequested = linkRequested;
+    return res.status(200).json(out);
   }
 
   const keys = getApiKeys();
   if (!keys.length) {
-    return res.status(200).json({ ok: false, fallback: true, error: "AI_API_KEYS not configured" });
+    return res.status(200).json({
+      ok: false,
+      fallback: true,
+      links: buildDocLinks(question, excerpts, ""),
+      linkRequested,
+      error: "AI_API_KEYS not configured",
+    });
   }
 
+  // If the client sent no excerpts (e.g. Discord bot), find relevant articles server-side.
+  let effectiveExcerpts = excerpts;
+  if (!Array.isArray(effectiveExcerpts) || !effectiveExcerpts.length) {
+    const serverExcerpts = findServerExcerpts(question);
+    if (serverExcerpts.length) effectiveExcerpts = serverExcerpts;
+  }
+  const docLinks = buildDocLinks(question, effectiveExcerpts, "");
+
   const now = Date.now();
-  const messages = buildMessages(question, excerpts, adviceContext, chatHistory, relatedTaught);
+  const messages = buildMessages(question, effectiveExcerpts, adviceContext, chatHistory, relatedTaught);
   let lastError = "All keys failed";
 
   for (let i = 0; i < keys.length; i++) {
@@ -596,6 +899,8 @@ function isGreetingMessage(raw) {
         derived: true,
         taughtRefs: relatedTaught.length,
         note: ANALYSIS_NOTE,
+        links: docLinks,
+        linkRequested,
       };
       cacheSet(cKey, result);
       return res.status(200).json({ ok: true, ...result, cached: false });
@@ -604,5 +909,11 @@ function isGreetingMessage(raw) {
     }
   }
 
-  return res.status(200).json({ ok: false, fallback: true, error: lastError });
+  return res.status(200).json({
+    ok: false,
+    fallback: true,
+    links: docLinks,
+    linkRequested,
+    error: lastError,
+  });
 }

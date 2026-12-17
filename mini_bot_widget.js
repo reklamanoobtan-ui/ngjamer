@@ -330,6 +330,26 @@
           color: #cbd5e1;
           font-size: 12px;
         }
+        .mb-ans-links, .mb-turn-links {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 5px;
+          margin-top: 7px;
+        }
+        .mb-ans-link {
+          display: inline-flex;
+          align-items: center;
+          padding: 4px 9px;
+          border-radius: 999px;
+          background: rgba(46,230,214,0.14);
+          border: 1px solid rgba(46,230,214,0.45);
+          color: #eafffb;
+          font-size: 11px;
+          font-weight: 700;
+          text-decoration: none;
+          line-height: 1.25;
+        }
+        .mb-ans-link:hover { background: rgba(46,230,214,0.26); }
         .mb-thread {
           margin-top: 10px;
           padding-top: 9px;
@@ -426,6 +446,7 @@
             <div class="mb-ans-badge" data-ref="ansBadge"></div>
             <div class="mb-ans-summary" data-ref="ansSummary"></div>
             <ul class="mb-ans-bullets" data-ref="ansBullets"></ul>
+            <div class="mb-ans-links" data-ref="ansLinks" style="display:none;"></div>
             <div class="mb-thread" data-ref="thread" style="display:none;"></div>
           </div>
         </div>
@@ -456,6 +477,7 @@
         ansBadge: q("ansBadge"),
         ansSummary: q("ansSummary"),
         ansBullets: q("ansBullets"),
+        ansLinks: q("ansLinks"),
         thread: q("thread")
       };
 
@@ -582,8 +604,12 @@
       const panel = document.getElementById("answerPanel");
       const visible = !!(panel && panel.classList.contains("visible"));
       if (!visible) {
-        return { visible: false, title: "", badge: "", summary: "", bullets: [], turns: [] };
+        return { visible: false, title: "", badge: "", summary: "", bullets: [], links: [], turns: [] };
       }
+      const readLinks = (rootEl) => Array.from((rootEl || document).querySelectorAll("a.answer-doc-link")).map((a) => ({
+        label: a.textContent.trim(),
+        href: a.dataset.fullUrl || a.getAttribute("href") || ""
+      })).filter((l) => l.href);
 
       const titleEl = document.getElementById("answerTitle") || document.getElementById("ansTitle");
       const summaryEl = document.getElementById("answerSimpleSummary");
@@ -605,6 +631,7 @@
         bullets = Array.from(ansSimpleEl.querySelectorAll("li")).map((li) => li.textContent.trim()).filter(Boolean);
       }
       const badge = badgeEl ? badgeEl.textContent.trim() : "";
+      const mainLinks = readLinks(document.getElementById("answerDirectLinks"));
 
       const turns = [];
       if (threadEl) {
@@ -612,15 +639,17 @@
           const fq = t.querySelector(".followup-q");
           const fa = t.querySelector(".followup-a");
           const fb = Array.from(t.querySelectorAll(".followup-a-bullets li")).map((li) => li.textContent.trim()).filter(Boolean);
+          const fl = readLinks(t);
           turns.push({
             q: fq ? fq.textContent.replace(/^[?❓]\s*/, "").trim() : "",
             a: fa ? fa.textContent.trim() : "",
-            bullets: fb
+            bullets: fb,
+            links: fl
           });
         }
       }
 
-      return { visible: true, title, badge, summary, bullets, turns };
+      return { visible: true, title, badge, summary, bullets, links: mainLinks, turns };
     }
 
     function syncAnswerToMini() {
@@ -643,6 +672,23 @@
         const li = miniRefs.doc.createElement("li");
         li.textContent = b;
         miniRefs.ansBullets.appendChild(li);
+      }
+      if (miniRefs.ansLinks) {
+        miniRefs.ansLinks.innerHTML = "";
+        if (st.links && st.links.length) {
+          miniRefs.ansLinks.style.display = "flex";
+          for (const l of st.links) {
+            const a = miniRefs.doc.createElement("a");
+            a.className = "mb-ans-link";
+            a.href = l.href;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = l.label;
+            miniRefs.ansLinks.appendChild(a);
+          }
+        } else {
+          miniRefs.ansLinks.style.display = "none";
+        }
       }
 
       if (st.turns && st.turns.length) {
@@ -668,6 +714,20 @@
               ul.appendChild(li);
             }
             box.appendChild(ul);
+          }
+          if (turn.links && turn.links.length) {
+            const linkWrap = miniRefs.doc.createElement("div");
+            linkWrap.className = "mb-turn-links";
+            for (const l of turn.links) {
+              const a = miniRefs.doc.createElement("a");
+              a.className = "mb-ans-link";
+              a.href = l.href;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              a.textContent = l.label;
+              linkWrap.appendChild(a);
+            }
+            box.appendChild(linkWrap);
           }
           miniRefs.thread.appendChild(box);
         }

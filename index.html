@@ -599,6 +599,44 @@
       color: #d9f7ea;
     }
 
+    /* Direct link buttons to the exact law/rule document */
+    .answer-direct-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .answer-direct-links:empty { display: none; }
+    .answer-doc-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(46, 230, 214, 0.14);
+      border: 1px solid rgba(46, 230, 214, 0.45);
+      color: #eafffb;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      line-height: 1.25;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .answer-doc-link:hover {
+      background: rgba(46, 230, 214, 0.26);
+      transform: translateY(-1px);
+    }
+    .followup-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .followup-links .answer-doc-link {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
     /* Follow-up ("ჩაკითხვა") Box inside "რა ვქნა?" Answers */
     .advice-followup-box {
       display: none;
@@ -2502,6 +2540,7 @@
         </div>
         <div class="simple-summary-text" id="answerSimpleSummary"></div>
         <ul class="simple-bullets" id="answerSimpleBullets"></ul>
+        <div class="answer-direct-links" id="answerDirectLinks"></div>
       </div>
 
       <div class="advice-followup-box" id="adviceFollowupBox">
@@ -3269,6 +3308,71 @@
       const detailsDrawer = document.getElementById("detailsDrawer");
       const matchList = document.getElementById("matchList");
       const openTopDocSimpleBtn = document.getElementById("openTopDocSimpleBtn");
+      const answerDirectLinksEl = document.getElementById("answerDirectLinks");
+
+      // Direct document links: https://www.jamer.live/#ng/doc/<docId>[/<chunkId>]
+      function siteDocHash(docId, chunkId = null) {
+        const base = `#ng/doc/${encodeURIComponent(String(docId))}`;
+        return chunkId ? `${base}/${encodeURIComponent(String(chunkId))}` : base;
+      }
+      function siteDocFullUrl(docId, chunkId = null) {
+        return `${window.location.origin}${window.location.pathname}${siteDocHash(docId, chunkId)}`;
+      }
+      function buildAnswerLinks(matches, apiLinks = []) {
+        const out = [];
+        const seen = new Set();
+        for (const m of (matches || [])) {
+          const docId = m && m.docId;
+          if (!docId || seen.has(docId)) continue;
+          seen.add(docId);
+          out.push({
+            docId: m.docId,
+            chunkId: null,
+            title: m.docTitle || `დოკუმენტი #${m.docId}`,
+            heading: m.heading || "",
+            hash: siteDocHash(m.docId, null),
+            fullUrl: siteDocFullUrl(m.docId, null),
+            officialUrl: m.docUrl || ""
+          });
+          if (out.length >= 2) break;
+        }
+        if (!out.length && Array.isArray(apiLinks)) {
+          for (const l of apiLinks) {
+            const docId = l && l.docId;
+            if (!docId || seen.has(docId)) continue;
+            seen.add(docId);
+            out.push({
+              docId,
+              chunkId: null,
+              title: l.title || `დოკუმენტი #${docId}`,
+              heading: l.heading || "",
+              hash: siteDocHash(docId, null),
+              fullUrl: siteDocFullUrl(docId, null),
+              officialUrl: l.officialUrl || ""
+            });
+            if (out.length >= 2) break;
+          }
+        }
+        return out;
+      }
+      function renderAnswerLinks(container, links) {
+        if (!container) return;
+        container.innerHTML = "";
+        if (!links || !links.length) {
+          container.style.display = "none";
+          return;
+        }
+        container.style.display = "flex";
+        for (const link of links) {
+          const a = document.createElement("a");
+          a.className = "answer-doc-link";
+          a.href = link.hash;
+          a.dataset.fullUrl = link.fullUrl;
+          a.title = link.heading ? `${link.title} — ${link.heading}` : (link.title || "");
+          a.textContent = `🔗 ${link.title}`;
+          container.appendChild(a);
+        }
+      }
 
       let detailsOpen = false;
       let currentPrimaryDocId = null;
@@ -3327,7 +3431,7 @@
         }
       }
 
-      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question }) {
+      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question, links }) {
         answerPanel.classList.add("visible");
         answerTitle.textContent = title;
         intentBadgeWrap.innerHTML = intentLabel
@@ -3344,6 +3448,7 @@
           answerSimpleBullets.appendChild(li);
         }
         answerSimpleBullets.style.display = cleanBullets.length ? "grid" : "none";
+        renderAnswerLinks(answerDirectLinksEl, buildAnswerLinks(matches || [], links || []));
 
         const seedQuestion = String(question || lastUserQuestion || "").trim();
         activeAdviceContext = advicePlaybook ? { ...advicePlaybook, chatHistory: [] } : {
@@ -3355,7 +3460,10 @@
           chatHistory: []
         };
         activeAdviceContext.originalExcerpts = (matches || []).slice(0, 4).map((m) => ({
+          docId: m.docId || null,
+          chunkId: m.id || null,
           docTitle: m.docTitle || "",
+          docUrl: m.docUrl || "",
           heading: m.heading || "",
           text: m.text || ""
         }));
@@ -3547,6 +3655,26 @@
         return hasGreet;
       }
 
+      function isLinkOnlyQuestion(raw) {
+        const words = String(raw || "").toLowerCase()
+          .replace(/[?!.,:;"'„“«»()[\]{}—–\-]/g, " ")
+          .split(/\s+/)
+          .filter(Boolean);
+        if (!words.length) return false;
+        const FILLERS = new Set([
+          "ლინკი", "ლინკის", "ლინკს", "ბმული", "ბმულის", "ბმულს", "მომეცი", "მაჩვენე", "გთხოვ",
+          "გამომიგზავნე", "დამიდე", "მომწერე", "პირდაპირი", "მინდა", "ერთი", "ამ", "იმ",
+          "კანონის", "წესის", "რა", "არის", "სად", "link", "url", "please", "the"
+        ]);
+        let hasLinkWord = false;
+        for (const w of words) {
+          const isLink = /^(ლინკ|ბმულ)/.test(w) || w === "link" || w === "url" || w === "links";
+          if (isLink) hasLinkWord = true;
+          if (!isLink && !FILLERS.has(w)) return false;
+        }
+        return hasLinkWord;
+      }
+
       async function handleQuestion(query) {
         const q = (query || "").trim();
         lastUserQuestion = q;
@@ -3566,6 +3694,41 @@
               "✨ დასაწყებად ჩაწერე კითხვა ზევით (მაგ: „მანქანა გავიტაცე რა ვქნა?“ ან „ციხეში 3 წელი რამდენი წუთია?“), ან გახსენი ქვემოთა უჯრები!"
             ],
             speech: greetSpeech,
+            matches: [],
+            tokens: []
+          });
+          return;
+        }
+
+        if (isLinkOnlyQuestion(q)) {
+          const orig = (activeAdviceContext && Array.isArray(activeAdviceContext.originalExcerpts))
+            ? activeAdviceContext.originalExcerpts
+            : [];
+          if (orig.length) {
+            showAnswer({
+              title: "🔗 პირდაპირი ლინკი",
+              intentLabel: `🔗 ${activeAdviceContext.title || "კანონი / წესი"}`,
+              summary: "აი პირდაპირი ლინკი იმ კანონთან/წესთან, რომელზეც ვსაუბრობდით — დააჭირე ღილაკს დოკუმენტის გასახსნელად.",
+              bullets: [],
+              speech: "აი პირდაპირი ლინკი ამ კანონთან.",
+              matches: orig.map((e) => ({
+                docId: e.docId,
+                id: e.chunkId,
+                docTitle: e.docTitle,
+                docUrl: e.docUrl,
+                heading: e.heading,
+                text: e.text
+              })),
+              tokens: []
+            });
+            return;
+          }
+          showAnswer({
+            title: `კითხვა: „${q}“`,
+            intentLabel: "🔗 პირდაპირი ლინკი",
+            summary: "დაწერე, რომელი კანონის ან წესის ლინკი გინდა — მაგ: „სსკ-ის ლინკი“, „კონსტიტუციის ლინკი“ ან „პროექტის წესების ლინკი“.",
+            bullets: [],
+            speech: "დაწერე, რომელი კანონის ან წესის ლინკი გინდა.",
             matches: [],
             tokens: []
           });
@@ -3602,7 +3765,8 @@
               bullets: taughtHit.bullets || [],
               speech: taughtHit.speech || taughtHit.summary,
               matches: [],
-              tokens: []
+              tokens: [],
+              links: taughtHit.links || []
             });
             return;
           }
@@ -3674,6 +3838,7 @@
               answerSimpleBullets.appendChild(li);
             }
             answerSimpleBullets.style.display = (ai.bullets && ai.bullets.length) ? "grid" : "none";
+            renderAnswerLinks(answerDirectLinksEl, buildAnswerLinks(res.results, ai.links || []));
             if (activeAdviceContext) {
               activeAdviceContext.summary = ai.summary;
               activeAdviceContext.bullets = ai.bullets || [];
@@ -3860,7 +4025,10 @@
         }
 
         const excerpts = (matches || []).slice(0, 6).map((m) => ({
+          docId: m.docId || null,
+          chunkId: m.id || null,
           docTitle: m.docTitle || "",
+          docUrl: m.docUrl || "",
           heading: m.heading || "",
           text: m.text || ""
         }));
@@ -3948,6 +4116,7 @@
           .filter((m) => !seenExcerpts.has(`${m.docTitle || ""}::${m.heading || ""}::${String(m.text || "").slice(0, 80)}`))
           .slice(0, 2);
         const ai = await askGroundedAI(q, [...origExcerpts, ...extraExcerpts], pbForAi, false, pb.chatHistory.slice(-8));
+        const replyLinks = buildAnswerLinks([...(res.results || []), ...origExcerpts], (ai && ai.links) || []);
 
         let replySummary = "";
         let replyBullets = [];
@@ -3980,10 +4149,14 @@
         const bulletsHtml = replyBullets.length
           ? `<ul class="followup-a-bullets">${replyBullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
           : "";
+        const linksHtml = replyLinks.length
+          ? `<div class="followup-links">${replyLinks.map((l) => `<a class="answer-doc-link" href="${escapeHtml(l.hash)}" data-full-url="${escapeHtml(l.fullUrl)}" title="${escapeHtml(l.heading ? `${l.title} — ${l.heading}` : l.title)}">🔗 ${escapeHtml(l.title)}</a>`).join("")}</div>`
+          : "";
         turn.innerHTML = `
           <div class="followup-q">? ${escapeHtml(q)}</div>
           <div class="followup-a">${escapeHtml(replySummary)}</div>
           ${bulletsHtml}
+          ${linksHtml}
           <div class="followup-meta">
             <button type="button" class="ctrl-btn" style="padding:4px 10px;font-size:12px;">🔊 მოსმენა</button>
           </div>
@@ -4975,7 +5148,7 @@
         }
       }
 
-      function openDocModal(docId, tab = "simple", highlightChunkId = null) {
+      function openDocModal(docId, tab = "simple", highlightChunkId = null, opts = {}) {
         const doc = engine.docById.get(docId);
         if (!doc) return;
         rpTrack({ type: "item_click", server: "ng", label: doc.title || "" });
@@ -4990,6 +5163,35 @@
 
         renderModalContent();
         docModal.classList.add("open");
+        if (!opts.fromRoute) {
+          const targetHash = siteDocHash(docId, highlightChunkId);
+          if (window.location.hash !== targetHash) {
+            try { history.pushState(null, "", targetHash); } catch (_) {}
+          }
+        }
+      }
+
+      function closeDocModal(opts = {}) {
+        docModal.classList.remove("open");
+        currentModalDoc = null;
+        currentHighlightChunkId = null;
+        if (!opts.fromRoute && (window.location.hash || "").startsWith("#ng/doc/")) {
+          try { history.replaceState(null, "", "#ng"); } catch (_) {}
+        }
+      }
+
+      function openDocFromRoute(rest) {
+        const parts = String(rest || "").split("/");
+        const docId = parseInt(parts[0], 10);
+        if (!docId || !engine.docById.has(docId)) return false;
+        let chunkId = null;
+        if (parts[1]) {
+          try { chunkId = decodeURIComponent(parts[1]); } catch (_) { chunkId = parts[1]; }
+        }
+        const docChunks = engine.chunksByDoc.get(docId) || [];
+        const hasChunk = !!(chunkId && docChunks.some((c) => String(c.id) === String(chunkId)));
+        openDocModal(docId, hasChunk ? "official" : "simple", hasChunk ? chunkId : null, { fromRoute: true });
+        return true;
       }
 
       modalTabSimple.addEventListener("click", () => {
@@ -5003,10 +5205,13 @@
       modalArticleFilter.addEventListener("input", renderModalContent);
 
       document.getElementById("modalCloseBtn").addEventListener("click", () => {
-        docModal.classList.remove("open");
+        closeDocModal();
       });
       docModal.addEventListener("click", (e) => {
-        if (e.target === docModal) docModal.classList.remove("open");
+        if (e.target === docModal) closeDocModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && docModal.classList.contains("open")) closeDocModal();
       });
 
       // =========================================================
@@ -5410,7 +5615,7 @@
           ngOpenSection(secId, false, subId || null);
         } else {
           ngShowHomeTiles(false);
-          if (window.location.hash !== "#ng") {
+          if (window.location.hash !== "#ng" && !(window.location.hash || "").startsWith("#ng/doc/")) {
             try { history.pushState(null, "", "#ng"); } catch (_) {}
           }
         }
@@ -5424,6 +5629,7 @@
       function showHubView() {
         rpTrack({ type: "visit", server: "hub" });
         closeAnswerPanel(true);
+        if (docModal && docModal.classList.contains("open")) closeDocModal({ fromRoute: true });
         document.body.dataset.theme = "hub";
         setPageFavicon(siteBrand.logo || "assets/site_logo.jpg");
         ngAppRoot.classList.add("app-hidden");
@@ -5502,6 +5708,15 @@
 
       function syncRouteFromHash() {
         const h = window.location.hash || "";
+        if (h.startsWith("#ng/doc/")) {
+          showNGApp(false, null);
+          if (!openDocFromRoute(h.slice("#ng/doc/".length))) {
+            if (docModal.classList.contains("open")) closeDocModal({ fromRoute: true });
+            try { history.replaceState(null, "", "#ng"); } catch (_) {}
+          }
+          return;
+        }
+        if (docModal.classList.contains("open")) closeDocModal({ fromRoute: true });
         if (h === "#ng") {
           showNGApp(false, null);
         } else if (h.startsWith("#ng/")) {

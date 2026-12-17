@@ -10,7 +10,7 @@ import re
 import threading
 import time
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 import urllib.request
 
 import edge_tts
@@ -315,8 +315,163 @@ def _find_related_taught(ctx_id: str, question: str, limit: int = 3) -> list[dic
     return [it for _, it in scored[:limit]]
 
 
+SITE_BASE_URL = "https://www.jamer.live"
+_MANIFEST_DOCS = None
+_LINK_REQUEST_RE = re.compile(
+    r"(ლინკ|ბმულ|\blink\b|\burl\b|სად ვნახო|სად ვნახოთ|სად ვიხილო|სად მოვძებნო|სად არის|სადაა|მაჩვენე|გამომიგზავნე|პირდაპირი)",
+    re.I,
+)
+_DOC_EXPANSIONS = [
+    ("სსკ", "სისხლის სამართლის კოდექსი"),
+    ("ასკ", "ადმინისტრაციულ სამართალდარღვევათა კოდექსი"),
+    ("სუს", "სახელმწიფო უსაფრთხოების სამსახური"),
+    ("სსს", "სპეციალური საგამოძიებო სამსახური"),
+    ("სპს", "სპეციალური პენიტენციური სამსახური"),
+    ("სსდ", "ჯანდაცვის სასწრაფო სამედიცინო დახმარება"),
+]
+_DOC_STOPWORDS = {
+    "რა", "რას", "როგორ", "როცა", "სად", "რატომ", "ვინ", "თუ", "და", "ან", "ეს", "ის",
+    "მე", "შენ", "ჩვენ", "თქვენ", "არის", "ვარ", "ხარ", "მომეცი", "მაჩვენე", "ლინკი",
+    "ბმული", "ბმულის", "ლინკის", "გთხოვ", "მინდა", "რომ", "კანონი", "კანონის", "წესი",
+    "წესის", "წესები", "წესების", "მუხლი", "მუხლის", "ნომერი", "მაქვს", "უნდა", "როგორი",
+    "რამდენი", "რომელი", "მაშინ", "აქ", "ამის", "იმის", "კი", "ხო", "აბა", "პირდაპირი",
+    "დამიდე", "მომწერე", "გამომიგზავნე", "ლინკს", "ბმულს", "link", "links", "url",
+    "please", "the", "for", "about", "what", "where", "how",
+}
+
+
+def _load_manifest_docs() -> list[dict]:
+    global _MANIFEST_DOCS
+    if _MANIFEST_DOCS is not None:
+        return _MANIFEST_DOCS
+    docs: list[dict] = []
+    try:
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest.json")
+        with open(p, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        for d in data.get("documents") or []:
+            if not d.get("global_order") or not d.get("title"):
+                continue
+            docs.append({
+                "id": int(d.get("global_order")),
+                "title": str(d.get("title") or ""),
+                "url": str(d.get("url") or ""),
+                "title_norm": _norm_question(str(d.get("title") or "")),
+            })
+    except Exception:
+        docs = []
+    _MANIFEST_DOCS = docs
+    return docs
+
+
+def _build_doc_links(question: str, excerpts: list, doc_title: str = "", limit: int = 2) -> list[dict]:
+    docs = _load_manifest_docs()
+    if not docs:
+        return []
+    by_id = {d["id"]: d for d in docs}
+    by_title = {d["title_norm"]: d for d in docs}
+    picked: dict[int, dict] = {}
+
+    def add(doc: dict | None, chunk_id=None, heading: str = "") -> None:
+        if not doc:
+            return
+        did = doc["id"]
+        if did in picked:
+            if not picked[did].get("chunkId") and chunk_id:
+                picked[did] = _make_link(doc, chunk_id, heading)
+            return
+        if len(picked) >= limit:
+            return
+        picked[did] = _make_link(doc, chunk_id, heading)
+
+    if doc_title:
+        add(by_title.get(_norm_question(doc_title)))
+
+    for e in (excerpts or []):
+        if not isinstance(e, dict):
+            continue
+        did = e.get("docId")
+        doc = by_id.get(int(did)) if did else None
+        if doc is None and e.get("docTitle"):
+            doc = by_title.get(_norm_question(str(e.get("docTitle") or "")))
+        if not doc:
+            continue
+        add(doc, e.get("chunkId") or e.get("chunk_id"), str(e.get("heading") or ""))
+
+    if not picked:
+        # Match the question against manifest document titles.
+        q = question or ""
+        for acronym, expansion in _DOC_EXPANSIONS:
+            if acronym in q:
+                q += " " + expansion
+        tokens = [
+            t for t in _norm_question(q).split(" ")
+            if len(t) >= 3 and t not in _DOC_STOPWORDS
+        ]
+        tokens = list(dict.fromkeys(tokens))
+        norm_q = _norm_question(question)
+        scored = []
+        for doc in docs:
+            title_toks = [t for t in doc["title_norm"].split(" ") if t]
+            score = 0
+            matched = 0
+            for t in tokens:
+                pre = t[:6]
+                hit = False
+                for tt in title_toks:
+                    if tt == t:
+                        hit = True
+                        score += 5
+                        break
+                    if len(pre) >= 3 and tt.startswith(pre):
+                        hit = True
+                        score += 4
+                        break
+                    if len(t) >= 4 and len(tt) >= 3 and t.startswith(tt[:min(5, len(tt))]):
+                        hit = True
+                        score += 3
+                        break
+                if hit:
+                    matched += 1
+            if not matched:
+                continue
+            if len(tokens) >= 2 and matched < 2:
+                score -= 1
+            if norm_q and doc["title_norm"] and doc["title_norm"] in norm_q:
+                score += 8
+            if score >= 3:
+                scored.append((score, doc))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        if scored:
+            top = scored[0][0]
+            for score, doc in scored:
+                if picked and score < top * 0.7:
+                    continue
+                add(doc)
+                if len(picked) >= limit:
+                    break
+    return list(picked.values())
+
+
+def _make_link(doc: dict, chunk_id=None, heading: str = "") -> dict:
+    link = {
+        "docId": doc["id"],
+        "title": doc["title"],
+        "url": f"{SITE_BASE_URL}/#ng/doc/{doc['id']}",
+        "officialUrl": doc["url"],
+    }
+    if heading:
+        link["heading"] = heading
+    return link
+
+
+def _wants_direct_link(question: str) -> bool:
+    return bool(_LINK_REQUEST_RE.search(question or ""))
+
+
 def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taught_only: bool = False, raw_mode: bool = False, chat_history: list | None = None) -> dict:
     ctx_id = (advice_context or {}).get("id") or "global"
+    link_requested = _wants_direct_link(question)
     if not raw_mode:
         taught = admin_backend.match_taught_qa(ctx_id, question)
         if taught:
@@ -326,6 +481,8 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                 "bullets": taught.get("bullets") or [],
                 "speech": taught.get("speech") or taught.get("summary", ""),
                 "docTitle": taught.get("docTitle", ""),
+                "links": _build_doc_links(question, excerpts, taught.get("docTitle", "")),
+                "linkRequested": link_requested,
                 "taught": True,
                 "cached": True,
                 "provider": "admin-taught",
@@ -343,11 +500,20 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                 _ai_cache.move_to_end(ckey)
                 cached_val = dict(_ai_cache[ckey])
                 if not _looks_like_english_reasoning(cached_val.get("summary", "")):
+                    if not isinstance(cached_val.get("links"), list):
+                        cached_val["links"] = _build_doc_links(question, excerpts, cached_val.get("docTitle", ""))
+                    cached_val["linkRequested"] = link_requested
                     return {"ok": True, **cached_val, "cached": True}
 
     keys = _get_api_keys()
     if not keys:
-        return {"ok": False, "fallback": True, "error": "AI_API_KEYS not configured"}
+        return {
+            "ok": False,
+            "fallback": True,
+            "links": _build_doc_links(question, excerpts, ""),
+            "linkRequested": link_requested,
+            "error": "AI_API_KEYS not configured",
+        }
 
     if raw_mode:
         messages = [
@@ -365,6 +531,7 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
             "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
             '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი გასაგები ტექსტი ხმამაღლა წასაკითხად"}',
             "7) შეგიძლია ადმინისტრაციის მიერ ნასწავლი პასუხები მოარგო მსგავს კითხვებს და, საჭიროებისამებრ, ოფიციალურ ამონარიდებთან ერთად დაასკვნა ახალი პასუხი. აკრძალულია კონკრეტული ციფრების, ვადების ან წესების გამოგონება, რომლებიც არც ამონარიდებშია და არც ნასწავლ პასუხებში.",
+            "8) თუ მომხმარებელი ითხოვს ლინკს/ბმულს კანონზე ან წესზე, უპასუხე მოკლედ და უთხარი, რომ პასუხს ქვემოთ ახლავს პირდაპირი ბმული შესაბამის დოკუმენტზე. არასოდეს გამოიგონო URL ან დომენი და არ ჩაწერო ბმული ტექსტში — მას სისტემა ავტომატურად დაამატებს.",
         ])
         parts = []
         if advice_context and advice_context.get("title"):
@@ -467,6 +634,8 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                 "derived": True,
                 "taughtRefs": len(related_taught),
                 "note": ANALYSIS_NOTE,
+                "links": _build_doc_links(question, excerpts, ""),
+                "linkRequested": link_requested,
             }
             with _ai_lock:
                 _ai_cache[ckey] = res
@@ -482,7 +651,13 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
         except Exception as exc:
             last_err = f"Key #{idx+1}: {exc}"
 
-    return {"ok": False, "fallback": True, "error": last_err}
+    return {
+        "ok": False,
+        "fallback": True,
+        "links": _build_doc_links(question, excerpts, ""),
+        "linkRequested": link_requested,
+        "error": last_err,
+    }
 
 
 async def _synthesize_async(text: str, voice: str, rate: str) -> bytes:

@@ -52,7 +52,7 @@
     },
     "api/ask.js": {
       "maxDuration": 30,
-      "includeFiles": "{taught_qa.json,rp_knowledge.json}"
+      "includeFiles": "{taught_qa.json,rp_knowledge.json,manifest.json,ng_search_index.json}"
     },
     "api/admin.js": {
       "maxDuration": 30,
