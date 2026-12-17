@@ -492,7 +492,7 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
             return {"ok": False, "taught": False}
 
     related_taught = _find_related_taught(ctx_id, question)
-    ckey = f"v2::{ctx_id}::{_norm_question(question)}"
+    ckey = f"v3::{ctx_id}::{_norm_question(question)}"
     has_chat_history = isinstance(chat_history, list) and len(chat_history) > 0
     if not raw_mode and not has_chat_history:
         with _ai_lock:

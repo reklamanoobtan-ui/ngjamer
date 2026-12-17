@@ -373,9 +373,33 @@ function loadSearchIndex() {
 
 const SERVER_SEARCH_STOPWORDS = new Set([
   ...DOC_MATCH_STOPWORDS,
-  "როგორ", "რატომ", "მუშაობს", "ვქნა", "გავაკეთო", "უნდა", "შეიძლება", "არის", "იქნება",
+  "როგორ", "როდის", "რატომ", "მუშაობს", "ვქნა", "გავაკეთო", "უნდა", "შეიძლება", "არის", "იქნება",
   "მითხარი", "გეკითხები", "კითხვა", "პასუხი", "წესით", "მიხედვით", "შესახებ",
 ]);
+
+const SERVER_TOKEN_EXPANSIONS = [
+  [/^(ადამიან|კაც)/, ["თანამშრომელ", "პირ", "მონაწილ"]],
+  [/^(ვიდეო|ჩანაწერ)/, ["ვიდეოჩანაწერ"]],
+];
+
+function buildServerSearchTokens(text) {
+  const tokens = Array.from(
+    new Set(
+      normalizeQuestion(text)
+        .split(" ")
+        .filter((t) => t.length >= 3 && !SERVER_SEARCH_STOPWORDS.has(t))
+    )
+  );
+  for (const t of [...tokens]) {
+    for (const [re, extras] of SERVER_TOKEN_EXPANSIONS) {
+      if (!re.test(t)) continue;
+      for (const e of extras) {
+        if (!tokens.includes(e)) tokens.push(e);
+      }
+    }
+  }
+  return tokens;
+}
 
 function findServerExcerpts(question) {
   const index = loadSearchIndex();
@@ -384,57 +408,80 @@ function findServerExcerpts(question) {
   if (!docs.length) return [];
   const docById = new Map(docs.map((d) => [d.id, d]));
 
-  const tokens = Array.from(
-    new Set(
-      normalizeQuestion(expandQuestionForDocs(question))
-        .split(" ")
-        .filter((t) => t.length >= 3 && !SERVER_SEARCH_STOPWORDS.has(t))
-    )
-  );
-  if (!tokens.length) return [];
-
-  const scored = [];
-  for (const ch of index) {
-    const doc = docById.get(ch.docId);
-    if (!doc) continue;
-    let score = 0;
-    let matched = 0;
-    for (const tok of tokens) {
-      const pre = tok.slice(0, Math.min(6, tok.length));
-      const inTitle = doc.titleNorm.includes(pre);
-      const inHead = ch.headingLow.includes(pre);
-      const inText = ch.textLow.includes(pre);
-      if (!inTitle && !inHead && !inText) continue;
-      matched++;
-      score += (inTitle ? 4 : 0) + (inHead ? 5 : 0) + (inText ? 2 : 0);
-      if (tok.length >= 5 && (ch.headingLow.includes(tok) || ch.textLow.includes(tok))) score += 2;
+  const runSearch = (tokens) => {
+    if (!tokens.length) return [];
+    const scored = [];
+    for (const ch of index) {
+      const doc = docById.get(ch.docId);
+      if (!doc) continue;
+      let score = 0;
+      let matched = 0;
+      let titleMatched = false;
+      for (const tok of tokens) {
+        const pre = tok.slice(0, Math.min(6, tok.length));
+        const inTitle = doc.titleNorm.includes(pre);
+        const inHead = ch.headingLow.includes(pre);
+        const inText = ch.textLow.includes(pre);
+        if (!inTitle && !inHead && !inText) continue;
+        matched++;
+        if (inTitle) titleMatched = true;
+        score += (inTitle ? 7 : 0) + (inHead ? 6 : 0) + (inText ? 2 : 0);
+        if (tok.length >= 5 && (ch.headingLow.includes(tok) || ch.textLow.includes(tok))) score += 3;
+      }
+      if (!matched) continue;
+      // Rule documents whose title matches the topic are the primary source
+      // (e.g. "მომარაგების წესები" for supply questions) — keep them ahead of
+      // generic laws that merely repeat the same word.
+      if (titleMatched && doc.section === "/rules") score += 5;
+      if (tokens.length >= 2 && matched < 2 && score < 7) continue;
+      if (score < 3) continue;
+      scored.push({ ch, doc, score });
     }
-    if (!matched) continue;
-    if (tokens.length >= 2 && matched < 2 && score < 7) continue;
-    if (score < 3) continue;
-    scored.push({ ch, doc, score });
+    return scored;
+  };
+
+  // Use the user's own words first; only expand acronyms (სსკ, სსდ...) if the
+  // plain query found nothing, so expanded words don't hijack the topic.
+  const plainTokens = buildServerSearchTokens(question);
+  let scored = runSearch(plainTokens);
+  if (!scored.length) {
+    const expandedTokens = buildServerSearchTokens(expandQuestionForDocs(question));
+    if (expandedTokens.join(" ") !== plainTokens.join(" ")) scored = runSearch(expandedTokens);
   }
   if (!scored.length) return [];
   scored.sort((a, b) => b.score - a.score || a.ch.docId - b.ch.docId);
 
+  const topScore = scored[0].score;
+  const topDocId = scored[0].doc.id;
   const picked = [];
   const seenChunks = new Set();
-  const perDoc = new Map();
+  const toExcerpt = (item) => ({
+    docId: item.doc.id,
+    chunkId: item.ch.id,
+    docTitle: item.doc.title,
+    docUrl: item.doc.url,
+    heading: item.ch.heading,
+    text: item.ch.text,
+  });
+  const take = (item) => {
+    if (picked.length >= 5 || seenChunks.has(item.ch.id)) return;
+    seenChunks.add(item.ch.id);
+    picked.push(toExcerpt(item));
+  };
+
+  // Prefer chunks from the single best-matching document so the AI does not
+  // mix rules from unrelated documents (e.g. guard charter + supply rules).
   for (const item of scored) {
     if (picked.length >= 5) break;
-    if (seenChunks.has(item.ch.id)) continue;
-    const cnt = perDoc.get(item.doc.id) || 0;
-    if (cnt >= 2) continue;
-    seenChunks.add(item.ch.id);
-    perDoc.set(item.doc.id, cnt + 1);
-    picked.push({
-      docId: item.doc.id,
-      chunkId: item.ch.id,
-      docTitle: item.doc.title,
-      docUrl: item.doc.url,
-      heading: item.ch.heading,
-      text: item.ch.text,
-    });
+    if (item.doc.id === topDocId) take(item);
+  }
+  if (picked.length < 3) {
+    for (const item of scored) {
+      if (picked.length >= 5) break;
+      if (item.doc.id === topDocId) continue;
+      if (item.score < topScore * 0.55) continue;
+      take(item);
+    }
   }
   return picked;
 }
@@ -804,7 +851,7 @@ function isGreetingMessage(raw) {
 
   const relatedTaught = findRelatedTaught(ctxId, question);
 
-  const cKey = `v2::${ctxId}::${normalizeQuestion(question)}`;
+  const cKey = `v3::${ctxId}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
