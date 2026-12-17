@@ -496,7 +496,7 @@ function getApiKeysInfo() {
   });
 }
 
-async function callAdminAi(messages) {
+async function callAdminAi(messages, opts = {}) {
   const keys = getApiKeysInfo();
   if (!keys.length) throw new Error("AI_API_KEYS არ არის კონფიგურირებული");
   let lastErr = "All keys failed";
@@ -514,7 +514,7 @@ async function callAdminAi(messages) {
           model,
           messages,
           temperature: 0.2,
-          max_tokens: 2000,
+          max_tokens: Number(opts.maxTokens) || 2000,
           ...(!isDeepSeek ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         }),
       });
@@ -1412,6 +1412,323 @@ export default async function handler(req, res) {
         { role: "user", content: prompt },
       ]);
       return res.status(200).json({ ok: true, draft: parseJsonLoose(raw) });
+    }
+
+    if (action === "assistant") {
+      if (!canTeach(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა არ გაქვს" });
+      if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
+      const message = String(body.message || "").trim().slice(0, 4000);
+      if (!message) return res.status(400).json({ ok: false, error: "დაწერე ბრძანება ან კითხვა" });
+      const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+
+      const [taughtRaw, advRaw, simpRaw, lawsRaw, manRaw] = await Promise.all([
+        readRepoText("taught_qa.json", cfg, req),
+        readRepoText("advice_data.js", cfg, req),
+        readRepoText("simplified_data.js", cfg, req),
+        readRepoText("laws_data.js", cfg, req),
+        readRepoText("manifest.json", cfg, req),
+      ]);
+      const taughtStore = taughtRaw ? JSON.parse(taughtRaw) : { version: 1, items: [] };
+      if (!Array.isArray(taughtStore.items)) taughtStore.items = [];
+      let adviceList = advRaw ? parseAdvicePlaybooks(advRaw) : [];
+      const manifest = manRaw ? JSON.parse(manRaw) : { documents: [] };
+      const docs = Array.isArray(manifest.documents) ? manifest.documents : [];
+      const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+
+      const taughtCompact = taughtStore.items.map((t) => ({
+        id: t.id, question: t.question, aliases: t.aliases || [], docTitle: t.docTitle || "",
+        summary: String(t.summary || "").slice(0, 160),
+      }));
+      const adviceCompact = adviceList.map((p) => ({
+        id: p.id, title: p.title, role: p.role, desc: String(p.desc || "").slice(0, 100),
+      }));
+      const docTitles = docs.map((d) => `${d.global_order}. ${d.title}`).join("\n");
+
+      let excerptsText = "";
+      if (lawsRaw) {
+        try {
+          const prefix = "window.NG_LAWS_DB = ";
+          const idx = lawsRaw.indexOf(prefix);
+          if (idx >= 0) {
+            const lawsDb = JSON.parse(lawsRaw.slice(idx + prefix.length).trim().replace(/;$/, ""));
+            const STOP = new Set([
+              "რა", "რას", "როგორ", "რომ", "ეს", "ის", "უნდა", "იყოს", "როცა", "სად", "ვინ", "მითხარი",
+              "ასწავლე", "ასწავლოს", "ბოტს", "პასუხი", "პასუხს", "კითხვაზე", "კითხვა", "კითხვის",
+              "შეასწორე", "შეცვალე", "დაამატე", "წაშალე", "გააკეთე", "რამდენი", "არის", "მაგალითად",
+              "მინდა", "უპასუხოს", "მომხმარებელი", "იკითხავს", "ჰკითხავს", "როგორ", "რატომ",
+            ]);
+            const qWords = Array.from(new Set((message.toLowerCase().match(/[ა-ჰa-z0-9]{3,}/g) || []).filter((w) => !STOP.has(w)))).slice(0, 12);
+            if (qWords.length && Array.isArray(lawsDb?.chunks)) {
+              const docsById = new Map((lawsDb.docs || []).map((d) => [d.id, d]));
+              const ranked = lawsDb.chunks
+                .map((c) => {
+                  const low = (c.heading + " " + c.text).toLowerCase();
+                  let score = 0;
+                  for (const w of qWords) if (low.includes(w.slice(0, Math.max(4, w.length - 1)))) score++;
+                  return { c, score };
+                })
+                .filter((x) => x.score > 0)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 4);
+              excerptsText = ranked
+                .map((x, i) => `[${i + 1}] ${docsById.get(x.c.docId)?.title || ""} — ${x.c.heading}\n${String(x.c.text || "").slice(0, 700)}`)
+                .join("\n\n");
+            }
+          }
+        } catch {}
+      }
+
+      const canDirect = canPublishDirect(currentRole);
+      const isAdmin = canManageUsers(currentRole);
+      const sys = [
+        "შენ ხარ NG Georgia-ს (jamer.live) ადმინ პანელის AI ასისტენტი.",
+        "საიტზე გამოიყენება deploy.com API და მოდელი deepseek-ai/deepseek-v4.1-flash-1214.",
+        "შენ შეგიძლია პასუხობდე ადმინის კითხვებს და ასევე შეცვალო ბოტის ცოდნა (ნასწავლი Q&A, „რა ვქნა?“ სიტუაციები, მარტივი ახსნები).",
+        'დააბრუნე მხოლოდ სუფთა JSON (არანაირი Markdown და არანაირი <think>): {"reply":"მოკლე პასუხი ქართულად","actions":[...]}',
+        "მოქმედებების ფორმატები:",
+        '1) {"type":"teach_qa","id":"არსებული id (სურვილისამებრ)","question":"კითხვა","aliases":["ვარიანტი 1"],"docTitle":"დოკუმენტის ზუსტი სათაური (სურვილისამებრ)","summary":"მთავარი პასუხი","bullets":["პუნქტი 1"],"speech":"ბუნებრივი ხმოვანი ტექსტი"}',
+        '2) {"type":"delete_taught","id":"არსებული id ან","question":"კითხვა"}',
+        '3) {"type":"upsert_advice","id":"არსებული ან ახალი id (advice_...)","title":"სათაური","role":"crime|police|army|citizen","icon":"ემოჯი","tag":"რჩევა · ...","desc":"აღწერა","summary":"მოკლე პასუხი","bullets":["1) ..."],"speech":"ხმოვანი ტექსტი","singleTriggers":["..."],"anyGroups":[["სიტყვა1","სიტყვა2"],["სიტყვა3"]],"boostDocs":["დოკუმენტის ზუსტი სათაური"],"boostHeadings":["1.5."],"searchQuery":"საძიებო სიტყვები"}',
+        '4) {"type":"delete_advice","id":"advice_..."}',
+        '5) {"type":"update_simplified","docTitle":"დოკუმენტის ზუსტი სათაური","docId":1,"summary":"მარტივი ახსნა","bullets":["პუნქტი 1"]}',
+        "მთავარი წესები:",
+        "- თუ ადმინი ამბობს „ასწავლე ბოტს, რომ კითხვაზე X უპასუხოს Y“ — შექმენი teach_qa მოქმედება ამ კითხვითა და პასუხით. თუ კითხვა უკვე არსებულ ნასწავლ სიაშია (იგივე ან ძალიან მსგავსი), გამოიყენე მისი id და განაახლე.",
+        "- თუ ადმინი ითხოვს სიტუაციის დამატებას/შეცვლას — upsert_advice; არსებულის შეცვლისას მიუთითე id და მხოლოდ შესაცვლელი ველები (დანარჩენს სისტემა შეინარჩუნებს).",
+        "- update_simplified მხოლოდ ადმინს შეუძლია; თუ მომხმარებელი არ არის ადმინი და ეს სთხოვა — უთხარი, რომ ამის უფლება არ აქვს.",
+        "- boostDocs/docTitle-ში გამოიყენე მხოლოდ ქვემოთ მოცემული დოკუმენტების ზუსტი სათაურები.",
+        "- ფაქტები (ციფრები, ვადები, ჯარიმები) ნუ გამოიგონებ: დაეყრდენი ამონარიდებს ან ადმინის მიერ მოცემულ ინფორმაციას. თუ საკმარისი ინფორმაცია არ არის — reply-ში ჰკითხე დაზუსტება და actions: [] დატოვე.",
+        "- reply იყოს მოკლე, ბუნებრივი ქართული; არ ჩაწერო JSON ან ტექნიკური დეტალები.",
+        canDirect ? "- მომხმარებელს აქვს პირდაპირი გამოქვეყნების უფლება — ცვლილებები მაშინვე შეინახება." : "- მომხმარებელს არ აქვს პირდაპირი გამოქვეყნების უფლება — teach_qa/upsert_advice გაიგზავნება დასადასტურებლად.",
+        "არსებული ნასწავლი Q&A (id, question, aliases, docTitle, summary):\n" + JSON.stringify(taughtCompact),
+        "არსებული „რა ვქნა?“ სიტუაციები (id, title, role, desc):\n" + JSON.stringify(adviceCompact),
+        "დოკუმენტების სია (id. სათაური):\n" + docTitles,
+        excerptsText ? "შესაბამისი ამონარიდები წესებიდან:\n" + excerptsText : "",
+      ].filter(Boolean).join("\n");
+
+      const aiMessages = [{ role: "system", content: sys }];
+      for (const h of history) {
+        const role = h && h.role === "assistant" ? "assistant" : "user";
+        const content = String(h && h.content || "").slice(0, 1500);
+        if (content) aiMessages.push({ role, content });
+      }
+      aiMessages.push({ role: "user", content: message });
+
+      let aiRaw = "";
+      let model = DEPLOY_MODEL;
+      try {
+        const aiRes = await callAdminAi(aiMessages, { maxTokens: 2600 });
+        aiRaw = aiRes.raw;
+        model = aiRes.model || model;
+      } catch (e) {
+        return res.status(500).json({ ok: false, error: e?.message || "AI ვერ მოპასუხა" });
+      }
+
+      let parsedAi;
+      try {
+        parsedAi = parseJsonLoose(aiRaw);
+      } catch (e) {
+        return res.status(200).json({ ok: true, reply: String(aiRaw || "").slice(0, 1500), results: [], actions: [], model, committed: false });
+      }
+      const reply = String(parsedAi.reply || parsedAi.summary || parsedAi.message || "").trim() || "მზადაა.";
+      const actionsIn = Array.isArray(parsedAi.actions) ? parsedAi.actions.slice(0, 8) : [];
+
+      const files = {};
+      const results = [];
+      const nowIso = new Date().toISOString();
+      let taughtDirty = false, adviceDirty = false, simplifiedDirty = false;
+      let simplifiedRawNow = simpRaw || "";
+      let pendingTaughtStore = null, pendingAdviceStore = null;
+
+      const loadPendingTaught = async () => {
+        if (pendingTaughtStore) return pendingTaughtStore;
+        const raw = await readRepoText("pending_taught.json", cfg, req);
+        pendingTaughtStore = raw ? JSON.parse(raw) : { version: 1, items: [] };
+        if (!Array.isArray(pendingTaughtStore.items)) pendingTaughtStore.items = [];
+        return pendingTaughtStore;
+      };
+      const loadPendingAdvice = async () => {
+        if (pendingAdviceStore) return pendingAdviceStore;
+        const raw = await readRepoText("pending_advice.json", cfg, req);
+        pendingAdviceStore = raw ? JSON.parse(raw) : { version: 1, items: [] };
+        if (!Array.isArray(pendingAdviceStore.items)) pendingAdviceStore.items = [];
+        return pendingAdviceStore;
+      };
+      const findDoc = (id, title) => {
+        if (id) {
+          const byId = docs.find((d) => Number(d.global_order) === Number(id));
+          if (byId) return byId;
+        }
+        const nt = norm(title);
+        if (!nt) return null;
+        return docs.find((d) => norm(d.title) === nt) || docs.find((d) => norm(d.title).includes(nt) || nt.includes(norm(d.title))) || null;
+      };
+      const docTitleMap = new Map(docs.map((d) => [norm(d.title), d.title]));
+      const cleanDocTitle = (title) => docTitleMap.get(norm(title)) || "";
+
+      for (const act of actionsIn) {
+        const type = String(act?.type || "").trim();
+        try {
+          if (type === "teach_qa") {
+            const actQ = String(act.question || "").trim();
+            let existing = null;
+            if (act.id) existing = taughtStore.items.find((x) => x.id === act.id) || null;
+            if (!existing && actQ) {
+              existing = taughtStore.items.find((x) => norm(x.question) === norm(actQ)) ||
+                taughtStore.items.find((x) => Array.isArray(x.aliases) && x.aliases.some((al) => norm(al) === norm(actQ))) || null;
+            }
+            const item = existing ? { ...existing } : {
+              id: act.id ? String(act.id) : `qa_${Date.now()}_${Math.floor(Math.random() * 900 + 100)}`,
+              ctxId: "global", aliases: [], docTitle: "", bullets: [], speech: "",
+            };
+            if (actQ) item.question = actQ;
+            if (act.ctxId) item.ctxId = String(act.ctxId).trim();
+            if (Array.isArray(act.aliases)) item.aliases = act.aliases.map((x) => String(x).trim()).filter(Boolean);
+            if (act.docTitle !== undefined) item.docTitle = String(act.docTitle || "").trim();
+            if (act.summary) item.summary = stripAnalysisNote(String(act.summary));
+            if (Array.isArray(act.bullets)) item.bullets = act.bullets.map((x) => String(x).trim()).filter(Boolean);
+            if (act.speech) item.speech = stripAnalysisNote(String(act.speech));
+            if (!item.summary && item.speech) item.summary = item.speech;
+            if (!item.speech) item.speech = item.summary;
+            item.updatedAt = nowIso;
+            if (!item.question || !item.summary) {
+              results.push({ type, ok: false, message: "კითხვა ან პასუხი აკლია" });
+              continue;
+            }
+            if (canDirect) {
+              const idx = taughtStore.items.findIndex((x) => x.id === item.id);
+              if (idx >= 0) taughtStore.items[idx] = item; else taughtStore.items.unshift(item);
+              taughtDirty = true;
+              results.push({ type, ok: true, id: item.id, question: item.question, message: `${existing ? "🎓 განახლდა" : "🎓 დაემატა"} ნასწავლი პასუხი: „${item.question.slice(0, 90)}“` });
+            } else {
+              const p = await loadPendingTaught();
+              item.status = "pending";
+              item.submittedBy = currentUser.username;
+              item.submittedAt = nowIso;
+              const idx = p.items.findIndex((x) => x.id === item.id);
+              if (idx >= 0) p.items[idx] = item; else p.items.unshift(item);
+              files["pending_taught.json"] = "";
+              results.push({ type, ok: true, pending: true, id: item.id, question: item.question, message: `⏳ დასადასტურებლად გაიგზავნა: „${item.question.slice(0, 90)}“` });
+            }
+            continue;
+          }
+
+          if (type === "delete_taught") {
+            if (!canDirect) { results.push({ type, ok: false, message: "წაშლა მხოლოდ ლიდერს/ადმინს შეუძლია" }); continue; }
+            const target = taughtStore.items.find((x) => x.id === act.id) || taughtStore.items.find((x) => act.question && norm(x.question) === norm(act.question));
+            if (!target) { results.push({ type, ok: false, message: "ნასწავლი პასუხი ვერ მოიძებნა" }); continue; }
+            taughtStore.items = taughtStore.items.filter((x) => x.id !== target.id);
+            taughtDirty = true;
+            results.push({ type, ok: true, id: target.id, message: `🗑️ წაიშალა ნასწავლი პასუხი: „${String(target.question || "").slice(0, 90)}“` });
+            continue;
+          }
+
+          if (type === "upsert_advice") {
+            const actId = act.id ? String(act.id).trim() : "";
+            let existing = actId ? adviceList.find((x) => x.id === actId) : null;
+            if (!existing && act.title) existing = adviceList.find((x) => norm(x.title) === norm(act.title)) || null;
+            const role = String(act.role || existing?.role || "citizen").trim();
+            const roleLabels = { crime: "🏴 კრაიმი", police: "🚓 პოლიცია / ძალოვანი", army: "🪖 გვარდია", citizen: "👥 მოქალაქე / დაზარალებული" };
+            const pb = existing ? { ...existing } : {
+              id: actId || `advice_${Date.now()}`,
+              role, roleLabel: roleLabels[role] || roleLabels.citizen,
+              icon: "🧭", tag: "რჩევა · NG", title: "", desc: "", anyGroups: [], singleTriggers: [],
+              boostDocs: [], boostHeadings: [], searchQuery: "", summary: "", bullets: [], speech: "",
+            };
+            if (actId) pb.id = actId;
+            if (act.role) { pb.role = role; pb.roleLabel = roleLabels[role] || pb.roleLabel || roleLabels.citizen; }
+            if (act.icon) pb.icon = String(act.icon);
+            if (act.tag) pb.tag = String(act.tag);
+            if (act.title) pb.title = String(act.title).trim();
+            if (act.desc !== undefined) pb.desc = String(act.desc || "").trim();
+            if (act.summary) pb.summary = stripAnalysisNote(String(act.summary));
+            if (Array.isArray(act.bullets)) pb.bullets = act.bullets.map((x) => String(x).trim()).filter(Boolean);
+            if (act.speech) pb.speech = stripAnalysisNote(String(act.speech));
+            if (!pb.speech) pb.speech = pb.summary || "";
+            if (Array.isArray(act.singleTriggers)) pb.singleTriggers = act.singleTriggers.map((x) => String(x).trim()).filter(Boolean);
+            if (Array.isArray(act.anyGroups)) {
+              pb.anyGroups = act.anyGroups.map((g) => Array.isArray(g) ? g.map((x) => String(x).trim()).filter(Boolean) : []).filter((g) => g.length);
+            }
+            if (Array.isArray(act.boostDocs)) pb.boostDocs = act.boostDocs.map((t) => cleanDocTitle(t) || String(t).trim()).filter(Boolean);
+            if (Array.isArray(act.boostHeadings)) pb.boostHeadings = act.boostHeadings.map((x) => String(x).trim()).filter(Boolean);
+            if (act.searchQuery) pb.searchQuery = String(act.searchQuery).trim();
+            if (!pb.searchQuery) pb.searchQuery = pb.title;
+            if (!pb.singleTriggers || !pb.singleTriggers.length) pb.singleTriggers = [pb.title].filter(Boolean);
+            if (!pb.title || !pb.summary) {
+              results.push({ type, ok: false, message: "სათაური ან მოკლე პასუხი აკლია" });
+              continue;
+            }
+            if (canDirect) {
+              const idx = adviceList.findIndex((x) => x.id === pb.id);
+              if (idx >= 0) adviceList[idx] = pb; else adviceList.push(pb);
+              adviceDirty = true;
+              results.push({ type, ok: true, id: pb.id, title: pb.title, message: `${existing ? "🧭 განახლდა" : "🧭 დაემატა"} სიტუაცია: „${pb.title.slice(0, 90)}“ (${pb.id})` });
+            } else {
+              const p = await loadPendingAdvice();
+              pb.status = "pending";
+              pb.submittedBy = currentUser.username;
+              pb.submittedAt = nowIso;
+              const idx = p.items.findIndex((x) => x.id === pb.id);
+              if (idx >= 0) p.items[idx] = pb; else p.items.unshift(pb);
+              files["pending_advice.json"] = "";
+              results.push({ type, ok: true, pending: true, id: pb.id, title: pb.title, message: `⏳ დასადასტურებლად გაიგზავნა: „${pb.title.slice(0, 90)}“` });
+            }
+            continue;
+          }
+
+          if (type === "delete_advice") {
+            if (!canDirect) { results.push({ type, ok: false, message: "წაშლა მხოლოდ ლიდერს/ადმინს შეუძლია" }); continue; }
+            const target = adviceList.find((x) => x.id === act.id) || adviceList.find((x) => act.title && norm(x.title) === norm(act.title));
+            if (!target) { results.push({ type, ok: false, message: "სიტუაცია ვერ მოიძებნა" }); continue; }
+            adviceList = adviceList.filter((x) => x.id !== target.id);
+            adviceDirty = true;
+            results.push({ type, ok: true, id: target.id, message: `🗑️ წაიშალა სიტუაცია: „${String(target.title || "").slice(0, 90)}“ (${target.id})` });
+            continue;
+          }
+
+          if (type === "update_simplified") {
+            if (!isAdmin) { results.push({ type, ok: false, message: "მარტივი ახსნის შეცვლა მხოლოდ ადმინს შეუძლია" }); continue; }
+            const d = findDoc(act.docId, act.docTitle);
+            if (!d) { results.push({ type, ok: false, message: "დოკუმენტი ვერ მოიძებნა" }); continue; }
+            const sum = stripAnalysisNote(String(act.summary || "").trim());
+            if (!sum) { results.push({ type, ok: false, message: "მარტივი აღწერა აკლია" }); continue; }
+            const bulletArr = Array.isArray(act.bullets) ? act.bullets.map((x) => String(x).trim()).filter(Boolean) : [];
+            if (!simplifiedRawNow) { results.push({ type, ok: false, message: "simplified_data.js ვერ წაიკითხა" }); continue; }
+            simplifiedRawNow = updateSimplifiedJs(simplifiedRawNow, d.title, sum, bulletArr);
+            simplifiedDirty = true;
+            results.push({ type, ok: true, docId: d.global_order, title: d.title, message: `✨ განახლდა მარტივი აღწერა: „${d.title}“` });
+            continue;
+          }
+
+          results.push({ type: type || "unknown", ok: false, message: "უცნობი მოქმედება" });
+        } catch (e) {
+          results.push({ type: type || "unknown", ok: false, message: e?.message || "მოქმედება ვერ შესრულდა" });
+        }
+      }
+
+      if (taughtDirty) files["taught_qa.json"] = JSON.stringify(taughtStore, null, 2) + "\n";
+      if (adviceDirty) files["advice_data.js"] = serializeAdvicePlaybooks(adviceList);
+      if (simplifiedDirty) files["simplified_data.js"] = simplifiedRawNow;
+      if (pendingTaughtStore) files["pending_taught.json"] = JSON.stringify(pendingTaughtStore, null, 2) + "\n";
+      if (pendingAdviceStore) files["pending_advice.json"] = JSON.stringify(pendingAdviceStore, null, 2) + "\n";
+
+      let committed = false;
+      let commitSha = null;
+      const changedFiles = Object.keys(files);
+      if (changedFiles.length) {
+        try {
+          commitSha = await githubCommitFiles(files, `Admin AI: ${message.slice(0, 60)}`, cfg);
+          committed = true;
+        } catch (e) {
+          return res.status(500).json({
+            ok: false,
+            error: e?.message || "GitHub-ზე შენახვა ვერ მოხერხდა",
+            reply,
+            results: results.map((r) => ({ ...r, ok: false, message: `❌ ვერ შეინახა: ${r.message}` })),
+            actions: actionsIn, model, committed: false,
+          });
+        }
+      }
+      return res.status(200).json({ ok: true, reply, results, actions: actionsIn, model, committed, commitSha, files: changedFiles });
     }
 
     return res.status(400).json({ ok: false, error: `Unknown action: ${action}` });

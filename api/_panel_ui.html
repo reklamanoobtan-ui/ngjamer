@@ -554,6 +554,61 @@
       padding: 12px 0;
       text-align: center;
     }
+
+    /* AI Admin Assistant */
+    .assistant-chat {
+      display: grid;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #090f17;
+      margin-bottom: 12px;
+    }
+    .assistant-msg {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      max-width: 92%;
+      white-space: pre-wrap;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .assistant-msg-user {
+      background: var(--accent-soft);
+      border-color: rgba(34, 211, 238, 0.35);
+      justify-self: end;
+      color: #e0faff;
+    }
+    .assistant-msg-bot {
+      background: var(--surface-2);
+      justify-self: start;
+      color: #e2e8f0;
+    }
+    .assistant-msg-role {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .assistant-actions-list { display: grid; gap: 6px; margin-top: 8px; }
+    .assistant-action-item {
+      font-size: 12.5px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid rgba(16, 185, 129, 0.30);
+      color: #bbf7d0;
+    }
+    .assistant-action-item.err {
+      background: var(--crimson-soft);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+    }
+    .assistant-form { display: grid; gap: 10px; }
+    .assistant-actions-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -595,6 +650,7 @@
 
       <nav class="tabs" id="adminTabs">
         <button class="tab-btn active" data-tab="overview">📊 სტატუსი &amp; AI ტესტი</button>
+        <button class="tab-btn" data-tab="assistant">🤖 AI ასისტენტი</button>
         <button class="tab-btn" data-tab="analytics" id="analyticsTabBtn">📈 სტატისტიკა</button>
         <button class="tab-btn" data-tab="taught">🎓 პასუხების სწავლება</button>
         <button class="tab-btn" data-tab="advice">🧭 „რა ვქნა?“ სიტუაციები</button>
@@ -631,6 +687,30 @@
             <button id="promoteTestAiBtn" class="btn btn-gold hidden" type="button">🎓 ამ პასუხის სწავლება ბოტისთვის</button>
           </div>
           <div id="testAiOutput" class="card hidden" style="margin-top:14px; background:#090f17;"></div>
+        </div>
+      </section>
+
+      <!-- TAB: AI ADMIN ASSISTANT -->
+      <section id="tab-assistant" class="panel">
+        <div class="card">
+          <h2>🤖 AI ადმინ ასისტენტი — უთხარი და თვითონ გააკეთებს</h2>
+          <p style="font-size:13px; color:var(--muted); margin-top:0;">
+            მიუწერე ბუნებრივი ქართულით, რა უნდა გააკეთოს: მაგ. „ასწავლე ბოტს, რომ კითხვაზე ... უპასუხოს ...“, „შეცვალე სიტუაცია ...“, „დაამატე ახალი სიტუაცია ...“, „განაახლე მარტივი ახსნა დოკუმენტისთვის ...“. ასისტენტი პირდაპირ შეინახავს ცვლილებებს (GitHub → Vercel).
+          </p>
+          <div class="assistant-chat" id="assistantChat">
+            <div class="assistant-msg assistant-msg-bot">
+              <div class="assistant-msg-role">🤖 ასისტენტი</div>
+              <div class="assistant-msg-text">გამარჯობა! დამიწერე რა უნდა შევცვალო ან ასწავლო ბოტს — მაგალითად: „ასწავლე ბოტს, რომ კითხვაზე «რამდენი წუთია 1 წელი ციხეში?» უპასუხოს: 1 წელი = 5 წუთი...“</div>
+            </div>
+          </div>
+          <form id="assistantForm" class="assistant-form">
+            <textarea id="assistantInput" placeholder="მაგ: ასწავლე ბოტს, რომ კითხვაზე „რამდენი წუთია 1 წელი ციხეში?“ უპასუხოს: 1 წელი = 5 წუთი..." style="min-height:84px;"></textarea>
+            <div class="assistant-actions-row">
+              <button id="assistantSendBtn" class="btn btn-primary" type="submit">🚀 გაგზავნა</button>
+              <button id="assistantClearBtn" class="btn btn-sm" type="button">🧹 ჩათის გასუფთავება</button>
+              <span id="assistantStatus" style="font-size:12.5px; color:var(--muted);"></span>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -1179,6 +1259,89 @@
         if (!r.ok && !data.error) data.error = `HTTP ${r.status}`;
         return { status: r.status, data };
       }
+
+      // AI Admin Assistant chat
+      const assistantHistory = [];
+      function assistantWelcomeHtml() {
+        return `<div class="assistant-msg assistant-msg-bot"><div class="assistant-msg-role">🤖 ასისტენტი</div><div class="assistant-msg-text">გამარჯობა! დამიწერე რა უნდა შეცვალო ან ასწავლო ბოტს — მაგალითად: „ასწავლე ბოტს, რომ კითხვაზე «რამდენი წუთია 1 წელი ციხეში?» უპასუხოს: 1 წელი = 5 წუთი...“</div></div>`;
+      }
+      function appendAssistantMessage(role, text, results) {
+        const chat = $("assistantChat");
+        if (!chat) return;
+        const wrap = document.createElement("div");
+        wrap.className = "assistant-msg " + (role === "user" ? "assistant-msg-user" : "assistant-msg-bot");
+        const roleEl = document.createElement("div");
+        roleEl.className = "assistant-msg-role";
+        roleEl.textContent = role === "user" ? "👤 შენ" : "🤖 ასისტენტი";
+        const textEl = document.createElement("div");
+        textEl.className = "assistant-msg-text";
+        textEl.textContent = text || "";
+        wrap.appendChild(roleEl);
+        wrap.appendChild(textEl);
+        if (role !== "user" && Array.isArray(results) && results.length) {
+          const list = document.createElement("div");
+          list.className = "assistant-actions-list";
+          for (const r of results) {
+            const item = document.createElement("div");
+            item.className = "assistant-action-item" + (r && r.ok ? "" : " err");
+            item.textContent = (r && r.ok ? "✅ " : "⚠️ ") + String((r && (r.message || r.type)) || "");
+            list.appendChild(item);
+          }
+          wrap.appendChild(list);
+        }
+        chat.appendChild(wrap);
+        chat.scrollTop = chat.scrollHeight;
+      }
+      $("assistantClearBtn")?.addEventListener("click", () => {
+        assistantHistory.length = 0;
+        const chat = $("assistantChat");
+        if (chat) chat.innerHTML = assistantWelcomeHtml();
+        toast("🧹 ჩათი გასუფთავდა");
+      });
+      $("assistantForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const input = $("assistantInput");
+        const statusEl = $("assistantStatus");
+        const btn = $("assistantSendBtn");
+        const text = (input.value || "").trim();
+        if (!text) return toast("დაწერე ბრძანება ან კითხვა", true);
+        const priorHistory = assistantHistory.slice(-8);
+        input.value = "";
+        appendAssistantMessage("user", text);
+        assistantHistory.push({ role: "user", content: text });
+        if (btn) btn.disabled = true;
+        if (statusEl) statusEl.textContent = "⏳ ასისტენტი მუშაობს...";
+        try {
+          const { data } = await api("assistant", { method: "POST", body: { message: text, history: priorHistory } });
+          if (!data.ok) {
+            const errText = data.error || "ასისტენტმა ვერ უპასუხა";
+            appendAssistantMessage("assistant", (data.reply ? data.reply + "\n\n" : "") + "⚠️ " + errText, data.results || []);
+            toast(errText, true);
+          } else {
+            const replyText = data.reply || "მზადაა.";
+            const files = Array.isArray(data.files) ? data.files : [];
+            const footNote = data.committed
+              ? `\n\n💾 შენახულია GitHub/Vercel-ზე${files.length ? ` (${files.join(", ")})` : ""} — ~6 წამში აისახება საიტზე.`
+              : "";
+            appendAssistantMessage("assistant", replyText + footNote, data.results || []);
+            const resultsText = (data.results || []).map((r) => r.message || r.type).filter(Boolean).join("\n");
+            assistantHistory.push({ role: "assistant", content: replyText + (resultsText ? "\n" + resultsText : "") });
+            if (assistantHistory.length > 16) assistantHistory.splice(0, assistantHistory.length - 16);
+            if (data.committed) {
+              toast("✅ ცვლილებები შენახულია");
+              loadAllData();
+            } else if ((data.results || []).some((r) => r && !r.ok)) {
+              toast("ზოგიერთი მოქმედება ვერ შესრულდა", true);
+            }
+          }
+        } catch (err) {
+          appendAssistantMessage("assistant", "⚠️ კავშირის შეცდომა: " + (err?.message || ""));
+        } finally {
+          if (btn) btn.disabled = false;
+          if (statusEl) statusEl.textContent = "";
+          input.focus();
+        }
+      });
 
       async function boot() {
         const { status, data } = await api("me");

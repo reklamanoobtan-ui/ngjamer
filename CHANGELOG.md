@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-12-18] ადმინ პანელში AI ასისტენტი — ბუნებრივი ენით ცვლილებების გაკეთება
+- `api/admin.js`: დაემატა ახალი მოქმედება **`assistant`** (`POST /api/admin?action=assistant`) — ადმინი წერს ბუნებრივი ქართულით რა უნდა შეიცვალოს, AI (deploy.com / `deepseek-ai/deepseek-v4.1-flash-1214`) აბრუნებს `reply + actions` JSON-ს და სერვერი მოქმედებებს პირდაპირ ასრულებს ერთი GitHub commit-ით:
+  - `teach_qa` / `delete_taught` — ნასწავლი Q&A-ს დამატება/განახლება/წაშლა (არსებულის ამოცნობა id/კითხვით; moderator-ის შემთხვევაში `pending_taught.json`-ში);
+  - `upsert_advice` / `delete_advice` — „რა ვქნა?“ სიტუაციის დამატება/ნაწილობრივი განახლება/წაშლა (`advice_data.js`, moderator → `pending_advice.json`);
+  - `update_simplified` — დოკუმენტის მარტივი აღწერის განახლება `simplified_data.js`-ში (მხოლოდ ადმინი).
+  - კონტექსტში AI-ს ეგზავნება არსებული ნასწავლი Q&A, სიტუაციები, 96 დოკუმენტის სათაურები და მოთხოვნის მიხედვით შესაბამისი ამონარიდები `laws_data.js`-იდან; ისტორია (ბოლო 8 შეტყობინება) მხარდაჭერილია დაზუსტებისთვის.
+- `api/_panel_ui.html`: დაემატა ახალი ტაბი **🤖 AI ასისტენტი** — ჩათის ინტერფეისი, შესრულებული მოქმედებების სია (✅/⚠️), ცვლილებების შემდეგ ავტომატური `loadAllData()` განახლება.
+- `vercel.json`: `api/admin.js` maxDuration გაიზარდა 30 → 60 წმ-მდე (AI + GitHub commit-ისთვის).
+
+---
+
 ## [2026-12-18] AI პროვაიდერის გასუფთავება — მხოლოდ deploy.com (`deepseek-ai/deepseek-v4.1-flash-1214`)
 - `api/ask.js`, `api/admin.js`, `server.py`: ამოღებულია ძველი პროვაიდერები/მოდელები (`zai-org/glm-5.3-flash` fallback, SambaNova, პირდაპირი DeepSeek/z.ai, `AI_API_KEY`/`SAMBANOVA_API_KEY`/`DEEPSEEK_API_KEY` წაკითხვა). ახლა იკითხება მხოლოდ `AI_API_KEYS` და ყოველთვის გამოიყენება `https://api.deploy.com/api/v1/chat/completions` + `deepseek-ai/deepseek-v4.1-flash-1214` (სუფთა გასაღებიც ავტომატურად ამ ფორმატზე მოდის).
 - `.env` (არ ინახება git-ში): ძველი deploy.com გასაღები შეიცვალა ახლით; `.env.example`, `api/_panel_ui.html`, `admin_backend.py` — განახლდა მოდელის/პროვაიდერის ჩვენება.
