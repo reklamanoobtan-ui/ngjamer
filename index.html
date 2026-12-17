@@ -3629,7 +3629,6 @@
           "დილა მშვიდობის", "დილა მშვიდობისა", "საღამო მშვიდობის", "საღამო მშვიდობისა",
           "rogor xar", "rogor khar", "ras shvebi", "ra xdeba", "ra khdeba"
         ];
-        if (GREET_PHRASES.some((p) => cleaned === p || cleaned.startsWith(p + " "))) return true;
         const words = cleaned.split(" ");
         if (words.length > 4) return false;
         const GREET_WORDS = new Set([
@@ -3645,6 +3644,18 @@
           "ბოტ", "ბოტო", "ბოტი", "ძმა", "ძმაო", "ბრატ", "მეგობარო", "ყველას", "ხალხო", "ბიჭებო", "გიორგი", "ეკა",
           "bot", "boto", "dzma", "dzmao", "brat", "bro", "all", "giorgi", "eka", "jamer"
         ]);
+        const phraseHit = GREET_PHRASES.find((p) => cleaned === p || cleaned.startsWith(p + " "));
+        if (phraseHit) {
+          const rest = cleaned === phraseHit ? "" : cleaned.slice(phraseHit.length).trim();
+          if (!rest) return true;
+          const restWords = rest.split(" ");
+          const fillerOnly = restWords.every((w) => {
+            const sq = w.replace(/(.)\1+/g, "$1");
+            return GREET_WORDS.has(w) || GREET_WORDS.has(sq) || FILLER_WORDS.has(w) || FILLER_WORDS.has(sq);
+          });
+          // "რა ხდება ბოტ" = greeting, but "რა ხდება თუ პოლიციას არ დავემორჩილები?" = real question
+          return fillerOnly;
+        }
         let hasGreet = false;
         for (const w of words) {
           const sq = w.replace(/(.)\1+/g, "$1");

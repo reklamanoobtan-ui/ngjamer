@@ -880,7 +880,6 @@ function isGreetingMessage(raw) {
     "დილა მშვიდობის", "დილა მშვიდობისა", "საღამო მშვიდობის", "საღამო მშვიდობისა",
     "rogor xar", "rogor khar", "ras shvebi", "ra xdeba", "ra khdeba",
   ];
-  if (GREET_PHRASES.some((p) => cleaned === p || cleaned.startsWith(p + " "))) return true;
   const words = cleaned.split(" ");
   if (words.length > 4) return false;
   const GREET_WORDS = new Set([
@@ -896,6 +895,18 @@ function isGreetingMessage(raw) {
     "ბოტ", "ბოტო", "ბოტი", "ძმა", "ძმაო", "ბრატ", "მეგობარო", "ყველას", "ხალხო", "ბიჭებო", "გიორგი", "ეკა",
     "bot", "boto", "dzma", "dzmao", "brat", "bro", "all", "giorgi", "eka", "jamer",
   ]);
+  const phraseHit = GREET_PHRASES.find((p) => cleaned === p || cleaned.startsWith(p + " "));
+  if (phraseHit) {
+    const rest = cleaned === phraseHit ? "" : cleaned.slice(phraseHit.length).trim();
+    if (!rest) return true;
+    const restWords = rest.split(" ");
+    const fillerOnly = restWords.every((w) => {
+      const sq = w.replace(/(.)\1+/g, "$1");
+      return GREET_WORDS.has(w) || GREET_WORDS.has(sq) || FILLER_WORDS.has(w) || FILLER_WORDS.has(sq);
+    });
+    // "რა ხდება ბოტ" = greeting, but "რა ხდება თუ პოლიციას არ დავემორჩილები?" = real question
+    return fillerOnly;
+  }
   let hasGreet = false;
   for (const w of words) {
     const sq = w.replace(/(.)\1+/g, "$1");
@@ -991,17 +1002,6 @@ function isGreetingMessage(raw) {
     return res.status(200).json(out);
   }
 
-  const keys = getApiKeys();
-  if (!keys.length) {
-    return res.status(200).json({
-      ok: false,
-      fallback: true,
-      links: buildDocLinks(question, excerpts, ""),
-      linkRequested,
-      error: "AI_API_KEYS not configured",
-    });
-  }
-
   // If the client sent no excerpts (e.g. Discord bot), find relevant articles server-side.
   let effectiveExcerpts = excerpts;
   if (!Array.isArray(effectiveExcerpts) || !effectiveExcerpts.length) {
@@ -1009,6 +1009,17 @@ function isGreetingMessage(raw) {
     if (serverExcerpts.length) effectiveExcerpts = serverExcerpts;
   }
   const docLinks = buildDocLinks(question, effectiveExcerpts, "");
+
+  const keys = getApiKeys();
+  if (!keys.length) {
+    return res.status(200).json({
+      ok: false,
+      fallback: true,
+      links: docLinks,
+      linkRequested,
+      error: "AI_API_KEYS not configured",
+    });
+  }
 
   const now = Date.now();
   const messages = buildMessages(question, effectiveExcerpts, adviceContext, chatHistory, relatedTaught);
