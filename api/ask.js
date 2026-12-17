@@ -375,31 +375,134 @@ const SERVER_SEARCH_STOPWORDS = new Set([
   ...DOC_MATCH_STOPWORDS,
   "როგორ", "როდის", "რატომ", "მუშაობს", "ვქნა", "გავაკეთო", "უნდა", "შეიძლება", "არის", "იქნება",
   "მითხარი", "გეკითხები", "კითხვა", "პასუხი", "წესით", "მიხედვით", "შესახებ",
+  "სასჯელი", "სასჯელია", "სასჯელს", "სასჯელის",
 ]);
 
 const SERVER_TOKEN_EXPANSIONS = [
-  [/^(ადამიან|კაც)/, ["თანამშრომელ", "პირ", "მონაწილ"]],
-  [/^(ვიდეო|ჩანაწერ)/, ["ვიდეოჩანაწერ"]],
-  [/^(მანქან)/, ["ავტომობილ"]],
+  [/^(ადამიან|კაც|ბიჭ|ხალხ)/, ["თანამშრომელ", "პირ", "მონაწილ", "წევრ"]],
+  [/^(ვიდეო|ჩანაწერ)/, ["ვიდეოჩანაწერ", "ვიდეოფიქსაც"]],
+  [/^(მანქან|ავტომობილ)/, ["ავტომობილ", "სატრანსპორტო"]],
   [/^(მინიმალ|მინემალ|მიიმალ)/, ["მინიმალ", "რაოდენობ", "ავტომობილ"]],
-  [/^(გადაიკეტ|გადასაკეტ|გადაკეტ)/, ["გადაკეტვა", "გადაკეტვის", "გადაჭერ"]],
+  [/^(გადაიკეტ|გადასაკეტ|გადაკეტ|გადაჭედ|ჩაკეტ)/, ["გადაკეტვა", "გადაკეტვის", "გადაჭერ"]],
+  [/^(ძარცვ|ქურდ|მოპარ|მომიპარ|მომპარ|მოგვიპარ|გამომიპარ)/, ["ძარცვა", "ქურდობა", "მოპარვა", "გატაცება", "ავტომობილ"]],
+  [/^(გატაც|მძევ)/, ["გატაცება", "მძევლად", "თავისუფლების"]],
+  [/^(დაკავ|დამიჭირ|დაჭირ)/, ["დაკავება", "საპროცესო", "ხელბორკილ"]],
+  [/^(თოფ|პისტოლ|ავტომატ|იარაღ|შეიარაღ)/, ["იარაღის", "ცეცხლსასროლი", "შეიარაღ"]],
+  [/^(მოკვლ|მოკლა|მკვლელ|მოვკალ|მოკალ|მომკალ)/, ["მკვლელობა", "dm", "სიცოცხლის"]],
+  [/^(სროლ|ესროლ)/, ["სროლა", "ცეცხლის"]],
+  [/^(ჯარიმ)/, ["ჯარიმა", "demorgan"]],
+  [/^(გაქცევ|გაიქც)/, ["გაქცევა", "დევნა"]],
+  [/^(ციხ)/, ["თავისუფლების", "აღკვეთა", "პატიმრობა", "სპს"]],
+  [/^(ქურთ|ქურდ)/, ["ქურდობა", "ძარცვა", "მოპარვა"]],
+  [/^(დაუმორჩილ|დავემორჩილ|ემორჩილ|დამორჩილ)/, ["დაუმორჩილებლობა", "მორჩილება", "შეურაცხყოფა"]],
 ];
 
+const SERVER_ACRONYM_DOCS = { "სსკ": 2, "ssk": 2, "ასკ": 3, "ask": 3 };
+
+let serverVocabCache = null;
+
+function loadServerSearchVocab() {
+  if (serverVocabCache) return serverVocabCache;
+  const index = loadSearchIndex();
+  const docs = loadManifestDocs();
+  const words = new Set();
+  const df = new Map();
+  const addWord = (w) => {
+    if (w && /^[ა-ჰ]{4,}$/.test(w)) words.add(w);
+  };
+  for (const d of docs) {
+    for (const w of String(d.titleNorm || "").match(/[ა-ჰ]{4,}/g) || []) addWord(w);
+  }
+  for (const ch of index) {
+    const chunkWords = new Set((ch.headingLow + " " + ch.textLow).match(/[ა-ჰ]{4,}/g) || []);
+    for (const w of chunkWords) {
+      addWord(w);
+      df.set(w, (df.get(w) || 0) + 1);
+    }
+  }
+  const byFirst = new Map();
+  for (const w of words) {
+    const k = w[0];
+    let arr = byFirst.get(k);
+    if (!arr) { arr = []; byFirst.set(k, arr); }
+    arr.push(w);
+  }
+  serverVocabCache = { words, byFirst, df, total: Math.max(1, index.length) };
+  return serverVocabCache;
+}
+
+function editDistanceWithin(a, b, maxDist) {
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > maxDist) return false;
+  let start = 0;
+  while (start < la && start < lb && a[start] === b[start]) start++;
+  let endA = la - 1, endB = lb - 1;
+  while (endA >= start && endB >= start && a[endA] === b[endB]) { endA--; endB--; }
+  const sa = a.slice(start, endA + 1), sb = b.slice(start, endB + 1);
+  if (!sa.length) return sb.length <= maxDist;
+  if (!sb.length) return sa.length <= maxDist;
+  if (Math.abs(sa.length - sb.length) > maxDist) return false;
+  let prev = new Array(sb.length + 1);
+  for (let j = 0; j <= sb.length; j++) prev[j] = j;
+  for (let i = 1; i <= sa.length; i++) {
+    const cur = new Array(sb.length + 1);
+    cur[0] = i;
+    let rowMin = i;
+    for (let j = 1; j <= sb.length; j++) {
+      const cost = sa[i - 1] === sb[j - 1] ? 0 : 1;
+      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > maxDist) return false;
+    prev = cur;
+  }
+  return prev[sb.length] <= maxDist;
+}
+
+function nearestServerVocabWords(tok) {
+  const v = loadServerSearchVocab();
+  if (!tok || tok.length < 5 || !/^[ა-ჰ]+$/.test(tok) || v.words.has(tok)) return [];
+  const arr = v.byFirst.get(tok[0]);
+  if (!arr || !arr.length) return [];
+  const maxDist = tok.length <= 8 ? 1 : 2;
+  const p2 = tok.slice(0, 2);
+  const found = [];
+  for (const w of arr) {
+    if (Math.abs(w.length - tok.length) > maxDist) continue;
+    if (w.slice(0, 2) !== p2) continue;
+    if (editDistanceWithin(tok, w, maxDist)) {
+      found.push(w);
+      if (found.length >= 4) break;
+    }
+  }
+  return found;
+}
+
 function buildServerSearchTokens(text) {
+  const cleaned = String(text || "")
+    .replace(/მინემალ|მიიმალ/gi, "მინიმალ")
+    .replace(/გადაიკეტ/gi, "გადაკეტ");
   const tokens = Array.from(
     new Set(
-      normalizeQuestion(text)
+      normalizeQuestion(cleaned)
         .split(" ")
         .filter((t) => t.length >= 3 && !SERVER_SEARCH_STOPWORDS.has(t))
     )
   );
+  const additions = [];
   for (const t of [...tokens]) {
     for (const [re, extras] of SERVER_TOKEN_EXPANSIONS) {
       if (!re.test(t)) continue;
-      for (const e of extras) {
-        if (!tokens.includes(e)) tokens.push(e);
-      }
+      for (const e of extras) additions.push(e);
     }
+    if (/^[ა-ჰ]{5,}$/.test(t)) {
+      for (const cw of nearestServerVocabWords(t)) additions.push(cw);
+    }
+  }
+  for (const a of additions) {
+    if (a && !tokens.includes(a)) tokens.push(a);
   }
   return tokens;
 }
@@ -411,8 +514,27 @@ function findServerExcerpts(question) {
   if (!docs.length) return [];
   const docById = new Map(docs.map((d) => [d.id, d]));
 
+  const vocab = loadServerSearchVocab();
+  const boostedDocIds = new Set();
+  const qNorm = normalizeQuestion(question);
+  const qWords = new Set(qNorm.split(" "));
+  for (const [k, id] of Object.entries(SERVER_ACRONYM_DOCS)) {
+    if (qWords.has(k)) boostedDocIds.add(id);
+  }
+  if (/(დაუმორჩილ|დავემორჩილ|ემორჩილ|დამორჩილ|წინააღმდეგობ)/.test(qNorm)) {
+    boostedDocIds.add(3);
+    boostedDocIds.add(2);
+  }
+  const weightFor = (tok) => {
+    if (/^\d+(\.\d+)?$/.test(tok)) return 6;
+    const dfv = vocab.df.get(tok) || 0;
+    if (!dfv) return 3;
+    return Math.max(1, Math.min(4, Math.log((vocab.total + 1) / (dfv + 1)) + 1));
+  };
+
   const runSearch = (tokens) => {
     if (!tokens.length) return [];
+    const weights = tokens.map(weightFor);
     const scored = [];
     for (const ch of index) {
       const doc = docById.get(ch.docId);
@@ -420,7 +542,9 @@ function findServerExcerpts(question) {
       let score = 0;
       let matched = 0;
       let titleMatched = false;
-      for (const tok of tokens) {
+      for (let ti = 0; ti < tokens.length; ti++) {
+        const tok = tokens[ti];
+        const w = weights[ti];
         const pre = tok.slice(0, Math.min(6, tok.length));
         const inTitle = doc.titleNorm.includes(pre);
         const inHead = ch.headingLow.includes(pre);
@@ -428,14 +552,15 @@ function findServerExcerpts(question) {
         if (!inTitle && !inHead && !inText) continue;
         matched++;
         if (inTitle) titleMatched = true;
-        score += (inTitle ? 7 : 0) + (inHead ? 6 : 0) + (inText ? 2 : 0);
-        if (tok.length >= 5 && (ch.headingLow.includes(tok) || ch.textLow.includes(tok))) score += 3;
+        score += ((inTitle ? 7 : 0) + (inHead ? 6 : 0) + (inText ? 2 : 0)) * w;
+        if (tok.length >= 5 && (ch.headingLow.includes(tok) || ch.textLow.includes(tok))) score += 3 * w;
       }
       if (!matched) continue;
       // Rule documents whose title matches the topic are the primary source
       // (e.g. "მომარაგების წესები" for supply questions) — keep them ahead of
       // generic laws that merely repeat the same word.
       if (titleMatched && doc.section === "/rules") score += 5;
+      if (boostedDocIds.has(doc.id)) score += 35;
       if (tokens.length >= 2 && matched < 2 && score < 7) continue;
       if (score < 3) continue;
       scored.push({ ch, doc, score });
@@ -472,17 +597,19 @@ function findServerExcerpts(question) {
     picked.push(toExcerpt(item));
   };
 
-  // Prefer chunks from the single best-matching document so the AI does not
-  // mix rules from unrelated documents (e.g. guard charter + supply rules).
+  // Prefer strongly matching chunks of the best document first, then fill with
+  // other high-scoring chunks (never with loosely related noise).
+  const minKeep = topScore * 0.45;
   for (const item of scored) {
     if (picked.length >= 5) break;
+    if (item.score < minKeep) break;
     if (item.doc.id === topDocId) take(item);
   }
-  if (picked.length < 3) {
+  if (picked.length < 5) {
     for (const item of scored) {
       if (picked.length >= 5) break;
+      if (item.score < minKeep) break;
       if (item.doc.id === topDocId) continue;
-      if (item.score < topScore * 0.55) continue;
       take(item);
     }
   }
@@ -556,6 +683,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
     "8) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ სიტყვები შეიძლება ოდნავ დამახინჯებული იყოს (მაგ: 'დავიჯერე კრიმინალი' = 'დავიჭირე კრიმინალი', 'ბუხრები' = 'მუხლები', 'არარეგალური' = 'არალეგალური', 'იცენზე' = 'ლიცენზია') — მიხვდი კონტექსტით და ბუნებრივად უპასუხე.",
     "9) პასუხის სიგრძე მოარგე მომხმარებლის თხოვნას: თუ ითხოვს 'მარტო მუხლები', 'მოკლედ' ან 'მხოლოდ მუხლი და ვადა', მიეცი მხოლოდ ზუსტი მუხლის ნომრები და წუთები/ჯარიმა ზედმეტი ახსნის გარეშე; თუ ითხოვს 'მეტი განმარტება', 'დეტალურად' ან 'რატომ', მაშინ ჩაუღრმავდი დეტალურ ნაბიჯ-ნაბიჯ ახსნას; სხვა შემთხვევაში თავიდანვე დაასახელე ზუსტი მუხლი/ვადა და მოკლედ აუხსენი.",
     "10) თუ მომხმარებელი ითხოვს ლინკს/ბმულს კანონზე ან წესზე, უპასუხე მოკლედ და უთხარი, რომ პასუხს ქვემოთ ახლავს პირდაპირი ბმული შესაბამის დოკუმენტზე. არასოდეს გამოიგონო URL ან დომენი და არ ჩაწერო ბმული ტექსტში — მას სისტემა ავტომატურად დაამატებს.",
+    "11) მომხმარებლის კითხვა ხშირად იმპროვიზირებულია: სასაუბრო სიტყვები, ტიპოები, სინონიმები ან გრძელი აღწერა (მაგ: „მანქანა“ = ავტომობილი, „გადაჭედვა/გადაკეტვა/ჩაკეტვა“ = გზის გადაკეტვა, „კაცი/ბიჭები“ = პირი/მონაწილე/თანამშრომელი, „მოკვლა“ = მკვლელობა). ნუ უპასუხებ „არ წერია“ მხოლოდ იმიტომ, რომ კითხვაში სიტყვა ზუსტად ასე არ წერია — იპოვე არსებითად შესაბამისი წესი ამონარიდებში და დაეყრდენი მას. თუ რიცხვს ან ვადას გამოკითხავს, დაიწყე ზუსტი რიცხვით/ვადით და მიუთითე პუნქტი ან მუხლი (მაგ: „4 (წესი 3.3.1)“).",
   ].join("\n");
 
   const parts = [];
