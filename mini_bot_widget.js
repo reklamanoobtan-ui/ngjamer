@@ -6,7 +6,16 @@
 (function (global) {
   "use strict";
 
-  const SpeechRec = global.SpeechRecognition || global.webkitSpeechRecognition || null;
+  function getSpeechRecCtor() {
+    try {
+      return global.SpeechRecognition || global.webkitSpeechRecognition || null;
+    } catch (_) {
+      return null;
+    }
+  }
+  function isSpeechRecSupported() {
+    return Boolean(getSpeechRecCtor()) && global.isSecureContext !== false;
+  }
 
   function initMiniBotWidget(cfg = {}) {
     const serverName = cfg.serverName || "JamerRP AI ბოტი";
@@ -28,10 +37,19 @@
     let recognition = null;
     let activeMicTarget = null; // "main" | "followup" | "mini" | null
     let manualMicActive = false;
+    let micStopping = false;
+    let micStopSend = false;
+    let micStopTimer = null;
+    let micRestartTimer = null;
+    let micSessionStartedAt = 0;
+    let micConsecutiveQuickEnds = 0;
+    let micSessionWindow = [];
     let micFinalText = "";
-    let micInterimText = "";
+    let micSessionPieces = [];
     let micOrigPlaceholder = "";
     let micTargetInput = null;
+    let micToastEl = null;
+    let micToastTimer = null;
     let mainMicBtn = null;
     let followupMicBtn = null;
     let topMiniBtn = null;
@@ -70,10 +88,47 @@
         box-shadow: 0 0 0 0 rgba(239,68,68,0.55);
         animation: jmrMicPulse 1.2s infinite;
       }
+      .jmr-mic-btn.unsupported {
+        opacity: 0.55;
+        border-style: dashed;
+      }
       @keyframes jmrMicPulse {
         0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.55); }
         70% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
         100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+      }
+      .jmr-mic-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        transform: translate(-50%, 14px);
+        max-width: min(560px, calc(100vw - 28px));
+        padding: 11px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(46,230,214,0.55);
+        background: rgba(6,14,21,0.97);
+        color: #e6f7ff;
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.45;
+        text-align: center;
+        box-shadow: 0 16px 44px rgba(0,0,0,0.6);
+        z-index: 2147483000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .18s ease, transform .18s ease;
+      }
+      .jmr-mic-toast.visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .jmr-mic-toast[data-tone="error"] {
+        border-color: rgba(239,68,68,0.75);
+        color: #fecaca;
+      }
+      .jmr-mic-toast.sticky {
+        border-color: rgba(239,68,68,0.8);
       }
       .jmr-pip-top-btn {
         display: inline-flex;
@@ -494,7 +549,7 @@
 
       refs.form.addEventListener("submit", (e) => {
         e.preventDefault();
-        if (manualMicActive) {
+        if (manualMicActive || micStopping) {
           stopMicrophone(true);
           return;
         }
@@ -772,32 +827,83 @@
     }
 
     // ---------------------------------------------------------
-    // 4. Georgian Microphone (Manual Start / Manual Stop Continuous ka-GE)
-    //    Stays recording continuously until the user manually clicks 🔴 to stop & send!
+    // 4. Georgian Microphone (Continuous ka-GE, graceful stop, clear error UX)
+    //    Records continuously until user clicks 🔴 (or presses Enter) to send.
     // ---------------------------------------------------------
+    function ensureMicToast() {
+      if (micToastEl && micToastEl.isConnected) return micToastEl;
+      const el = document.createElement("div");
+      el.className = "jmr-mic-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      (document.body || document.documentElement).appendChild(el);
+      micToastEl = el;
+      return el;
+    }
+
+    function showMicToast(text, opts = {}) {
+      if (!text) {
+        hideMicToast();
+        return;
+      }
+      const el = ensureMicToast();
+      clearTimeout(micToastTimer);
+      micToastTimer = null;
+      el.textContent = text;
+      el.dataset.tone = opts.tone || "info";
+      el.classList.toggle("sticky", Boolean(opts.sticky));
+      el.classList.add("visible");
+      if (!opts.sticky) {
+        micToastTimer = setTimeout(() => hideMicToast(), opts.duration || 6000);
+      }
+    }
+
+    function hideMicToast() {
+      clearTimeout(micToastTimer);
+      micToastTimer = null;
+      if (micToastEl) {
+        micToastEl.classList.remove("visible");
+        micToastEl.classList.remove("sticky");
+      }
+    }
+
+    function micNotice(text, opts = {}) {
+      showMicToast(text, opts);
+      if (miniRefs && opts.tone === "error") {
+        setMiniStatus("idle", String(text).replace(/^[^\p{L}\p{N}]+/u, "").slice(0, 64));
+      }
+    }
+
     function setMicButtonsState(target) {
       activeMicTarget = target;
       const onMain = target === "main";
       const onFollow = target === "followup";
       const onMini = target === "mini";
+      const supported = isSpeechRecSupported();
 
       if (mainMicBtn) {
         mainMicBtn.classList.toggle("listening", onMain);
         mainMicBtn.textContent = onMain ? "🔴" : "🎙️";
-        mainMicBtn.title = onMain ? "ვუსმენ... დააჭირე გაჩერებისა და გაგზავნისთვის" : "კითხვა მიკროფონით (ქართული)";
+        mainMicBtn.title = onMain
+          ? "ვუსმენ... დააჭირე გაჩერებისა და გაგზავნისთვის"
+          : (supported ? "კითხვა მიკროფონით (ქართული)" : "ხმით კითხვა: გახსენი Chrome/Edge-ში");
       }
       if (followupMicBtn) {
         followupMicBtn.classList.toggle("listening", onFollow);
         followupMicBtn.textContent = onFollow ? "🔴" : "🎙️";
-        followupMicBtn.title = onFollow ? "ვუსმენ ჩაკითხვას... დააჭირე გასაგზავნად" : "ჩაკითხვა მიკროფონით (ქართული)";
+        followupMicBtn.title = onFollow
+          ? "ვუსმენ ჩაკითხვას... დააჭირე გასაგზავნად"
+          : (supported ? "ჩაკითხვა მიკროფონით (ქართული)" : "ხმით ჩაკითხვა: გახსენი Chrome/Edge-ში");
       }
       if (miniRefs && miniRefs.micBtn) {
         miniRefs.micBtn.classList.toggle("listening", onMini);
         miniRefs.micBtn.textContent = onMini ? "🔴" : "🎙️";
-        miniRefs.micBtn.title = onMini ? "ვუსმენ... დააჭირე 🔴 გასაგზავნად" : "კითხვა მიკროფონით (ქართული)";
+        miniRefs.micBtn.title = onMini
+          ? "ვუსმენ... დააჭირე 🔴 გასაგზავნად"
+          : (supported ? "კითხვა მიკროფონით (ქართული)" : "ხმით კითხვა: გახსენი Chrome/Edge-ში");
       }
       if (target) {
-        setMiniStatus("listening", onMini && canFollowup() ? "🔴 გისმენ (დააჭირე 🔴 გასაგზავნად)" : "🔴 გისმენ (დააჭირე 🔴)");
+        setMiniStatus("listening", "🔴 გისმენ (დააჭირე 🔴 გასაგზავნად)");
       } else {
         setMiniStatus("idle", "მზადაა");
         updateMiniModeUI();
@@ -819,6 +925,10 @@
       if (/(კრიმინალ|ქურდ|ტიპ|კაც|პოლიც|მანქან|გამტაც|მძარცვ|მუხლ|ჩავსვ|დავაკავ|რა ვქნ)/i.test(s)) {
         s = s.replace(/დავიჯერე/gi, "დავიჭირე");
       }
+      // Spoken filler words at the start are common in voice queries (keep greetings intact).
+      const beforeFillers = s;
+      s = s.replace(/^(?:(?:კაროჩე|მოკლედ|ანუ|მეთქი|მოუსმინე|გისმენ|ბოტ|ბოტო)[\s,.:;\-]+)+/gi, "");
+      if (!s) s = beforeFillers;
       return s.replace(/\s+/g, " ").trim();
     }
 
@@ -837,108 +947,257 @@
       }
     }
 
-    function stopMicrophone(sendCollected = true) {
-      const target = activeMicTarget;
-      const fullText = [micFinalText, micInterimText].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-      manualMicActive = false;
-      micFinalText = "";
-      micInterimText = "";
+    function micSessionText() {
+      return micSessionPieces.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    }
 
-      if (recognition) {
-        const oldRec = recognition;
-        recognition = null;
-        oldRec.onend = null;
-        oldRec.onerror = null;
-        oldRec.onresult = null;
-        try { oldRec.stop(); } catch (_) {}
+    function currentMicText() {
+      return [micFinalText, micSessionText()].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    }
+
+    function commitMicSession() {
+      const sessionText = micSessionText();
+      if (sessionText) {
+        micFinalText = (micFinalText ? micFinalText + " " : "") + sessionText;
       }
+      micSessionPieces = [];
+    }
 
+    function resetMicInternalState() {
+      clearTimeout(micStopTimer);
+      micStopTimer = null;
+      clearTimeout(micRestartTimer);
+      micRestartTimer = null;
+      micStopping = false;
+      manualMicActive = false;
+      micStopSend = false;
+      micFinalText = "";
+      micSessionPieces = [];
+      micConsecutiveQuickEnds = 0;
       if (micTargetInput && micOrigPlaceholder) {
         micTargetInput.placeholder = micOrigPlaceholder;
       }
       micTargetInput = null;
       micOrigPlaceholder = "";
       setMicButtonsState(null);
+    }
 
-      if (sendCollected && fullText && target) {
+    function detachRecognition(abort) {
+      const oldRec = recognition;
+      recognition = null;
+      if (!oldRec) return;
+      oldRec.onend = null;
+      oldRec.onerror = null;
+      oldRec.onresult = null;
+      try {
+        if (abort && typeof oldRec.abort === "function") oldRec.abort();
+        else oldRec.stop();
+      } catch (_) {}
+    }
+
+    function failMicrophone(reason) {
+      const messages = {
+        permission: "🎙️ მიკროფონის ნებართვა დაბლოკილია. ბრაუზერის მისამართის ველში დაუშვი მიკროფონი (Allow) და სცადე ხელახლა.",
+        "audio-capture": "🎙️ მიკროფონი ვერ მოიძებნა ან სხვა აპლიკაცია იყენებს მას. შეამოწმე მიკროფონი და სცადე ხელახლა.",
+        network: "🎙️ ხმის ამოცნობის სერვისი მიუწვდომელია (ინტერნეტი / VPN / ბრაუზერის ბლოკი). სცადე Chrome ან Edge-ში, ან ჩაწერე კითხვა ტექსტით.",
+        language: "🎙️ ამ ბრაუზერს ქართული ხმის ამოცნობა არ აქვს. გახსენი Chrome ან Edge, ან ჩაწერე კითხვა ტექსტით.",
+        stalled: "🎙️ მიკროფონი ვერ ამუშავდა (ბრაუზერმა ამოცნობა შეწყვიტა). განაახლე გვერდი ან სცადე Chrome/Edge-ში.",
+        "voice-loop": "🎙️ ხმის ამოცნობა ვერ დასტაბილურდა. სცადე ხელახლა ან ჩაწერე კითხვა ტექსტით."
+      };
+      const target = activeMicTarget;
+      const collected = currentMicText();
+      detachRecognition(true);
+      micSessionWindow = [];
+      resetMicInternalState();
+      if (collected && target) {
+        // Speech was already captured before the error (e.g. network dropped between sessions) — send it.
+        hideMicToast();
+        dispatchSpoken(target, collected);
+        return;
+      }
+      micNotice(messages[reason] || messages.stalled, { tone: "error", duration: 8500 });
+    }
+
+    function finishStop() {
+      const hadSession = manualMicActive || micStopping || !!recognition || activeMicTarget !== null || !!micRestartTimer || !!micStopTimer;
+      if (!hadSession) return;
+      const target = activeMicTarget;
+      const send = micStopSend;
+      const fullText = currentMicText();
+      detachRecognition(false);
+      resetMicInternalState();
+      hideMicToast();
+      if (send && fullText && target) {
         dispatchSpoken(target, fullText);
+      } else if (send && !fullText && target) {
+        micNotice("🎙️ ხმა ვერ აღიქვა — სცადე ხელახლა ან ჩაწერე კითხვა ტექსტით.", { tone: "error", duration: 6000 });
+      }
+    }
+
+    function stopMicrophone(sendCollected = true) {
+      if (micStopping) {
+        micStopSend = !!sendCollected;
+        return;
+      }
+      if (!manualMicActive && !recognition) {
+        micStopSend = false;
+        finishStop();
+        return;
+      }
+      micStopping = true;
+      micStopSend = !!sendCollected;
+      manualMicActive = false;
+      clearTimeout(micRestartTimer);
+      micRestartTimer = null;
+      const rec = recognition;
+      if (rec) {
+        if (sendCollected) showMicToast("⏳ ვამუშავებ...", { sticky: true });
+        try {
+          rec.stop(); // graceful: capture final transcript in onresult/onend before dispatching
+        } catch (_) {
+          if (micStopping) finishStop();
+          return;
+        }
+        if (!micStopping) return; // onend already completed synchronously
+        clearTimeout(micStopTimer);
+        micStopTimer = setTimeout(() => {
+          micStopTimer = null;
+          if (micStopping) finishStop();
+        }, 1100);
+      } else {
+        finishStop();
       }
     }
 
     function startRecognitionSession(target) {
-      if (!manualMicActive || !SpeechRec) return;
-      const rec = new SpeechRec();
+      if (!manualMicActive) return;
+      const Ctor = getSpeechRecCtor();
+      if (!Ctor) {
+        failMicrophone("stalled");
+        return;
+      }
+      const now = Date.now();
+      micSessionWindow = micSessionWindow.filter((t) => now - t < 20000);
+      micSessionWindow.push(now);
+      if (micSessionWindow.length > 14) {
+        failMicrophone("voice-loop");
+        return;
+      }
+
+      const rec = new Ctor();
       rec.lang = "ka-GE";
       rec.interimResults = true;
       rec.continuous = true;
       rec.maxAlternatives = 1;
       recognition = rec;
+      micSessionStartedAt = now;
+      let sessionHadSpeech = false;
+      let sessionEnded = false;
 
       rec.onresult = (ev) => {
-        if (!manualMicActive) return;
-        let interim = "";
-        for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          const piece = (ev.results[i][0] && ev.results[i][0].transcript) ? ev.results[i][0].transcript.trim() : "";
+        if (recognition !== rec) return;
+        const results = (ev && ev.results) || [];
+        // Keep results in their original index order and overwrite each slot, so
+        // repeated/duplicate final events or out-of-order finalization never duplicate or scramble text.
+        for (let i = 0; i < results.length; i++) {
+          const res = results[i];
+          const piece = (res && res[0] && res[0].transcript) ? String(res[0].transcript).trim() : "";
           if (!piece) continue;
-          if (ev.results[i].isFinal) {
-            micFinalText = (micFinalText ? micFinalText + " " : "") + piece;
-          } else {
-            interim += (interim ? " " : "") + piece;
-          }
+          micSessionPieces[i] = piece;
+          sessionHadSpeech = true;
         }
-        micInterimText = interim;
-        const preview = [micFinalText, micInterimText].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+        const preview = currentMicText();
         if (preview && micTargetInput) {
           micTargetInput.value = preview;
         }
       };
 
       rec.onerror = (ev) => {
-        const err = ev && ev.error;
+        if (recognition !== rec) return;
+        const err = ev && ev.error ? String(ev.error) : "unknown";
         if (err === "not-allowed" || err === "service-not-allowed") {
-          stopMicrophone(false);
-          setMiniStatus("idle", "მიკროფონის ნებართვა დაბლოკილია");
-          alert("გთხოვ ბრაუზერში დაუშვა მიკროფონის გამოყენება (Allow) და კიდევ სცადო.");
+          failMicrophone("permission");
         } else if (err === "audio-capture") {
-          stopMicrophone(false);
-          setMiniStatus("idle", "მიკროფონი ვერ მოიძებნა");
+          failMicrophone("audio-capture");
+        } else if (err === "network") {
+          failMicrophone("network");
+        } else if (err === "language-not-supported") {
+          failMicrophone("language");
         }
-        // Ignore "no-speech" / "aborted" while manualMicActive === true; onend will keep listening!
+        // "no-speech" / "aborted" are transient while the user is still listening: onend restarts.
       };
 
       rec.onend = () => {
-        // Keep listening continuously until the user manually clicks 🔴 to stop!
-        if (manualMicActive) {
-          if (micInterimText) {
-            micFinalText = (micFinalText ? micFinalText + " " : "") + micInterimText;
-            micInterimText = "";
-          }
-          setTimeout(() => {
-            if (manualMicActive) startRecognitionSession(target);
-          }, 120);
+        if (sessionEnded) return;
+        sessionEnded = true;
+        if (recognition === rec) recognition = null;
+        commitMicSession();
+        if (micStopping) {
+          finishStop();
+          return;
         }
+        if (!manualMicActive) return;
+        const lasted = Date.now() - micSessionStartedAt;
+        if (!sessionHadSpeech && lasted < 400) {
+          micConsecutiveQuickEnds++;
+        } else {
+          micConsecutiveQuickEnds = 0;
+        }
+        if (micConsecutiveQuickEnds >= 4) {
+          failMicrophone("stalled");
+          return;
+        }
+        const delay = Math.min(1200, 140 * Math.pow(1.7, Math.min(3, micConsecutiveQuickEnds)));
+        micRestartTimer = setTimeout(() => {
+          micRestartTimer = null;
+          if (manualMicActive) startRecognitionSession(target);
+        }, delay);
       };
 
       try {
         rec.start();
       } catch (_) {
-        if (manualMicActive) {
-          setTimeout(() => {
-            if (manualMicActive) startRecognitionSession(target);
-          }, 250);
+        if (recognition === rec) recognition = null;
+        if (micStopping) {
+          finishStop();
+          return;
         }
+        if (!manualMicActive) return;
+        micConsecutiveQuickEnds++;
+        if (micConsecutiveQuickEnds >= 4) {
+          failMicrophone("stalled");
+          return;
+        }
+        micRestartTimer = setTimeout(() => {
+          micRestartTimer = null;
+          if (manualMicActive) startRecognitionSession(target);
+        }, Math.min(1000, 200 * micConsecutiveQuickEnds));
       }
     }
 
     function toggleMicrophone(target = "main") {
-      if (manualMicActive) {
-        const wasSame = activeMicTarget === target;
-        // Clicking the active red mic stops recording and sends the entire spoken message!
-        stopMicrophone(wasSame);
-        if (wasSame) return;
+      if (micStopping) {
+        const samePending = activeMicTarget === target;
+        micStopSend = !!samePending;
+        finishStop();
+        if (samePending) return;
       }
-      if (!SpeechRec) {
-        alert("მიკროფონით ქართული ამოცნობა მუშაობს Chrome, Edge, Brave ან Opera ბრაუზერებში.");
+      if (manualMicActive) {
+        if (activeMicTarget === target) {
+          // Clicking the active red mic finishes gracefully and sends the spoken question.
+          stopMicrophone(true);
+          return;
+        }
+        micStopSend = false;
+        finishStop();
+      }
+      if (global.isSecureContext === false) {
+        micNotice("🎙️ მიკროფონი მუშაობს მხოლოდ დაცულ კავშირზე (https://www.jamer.live).", { tone: "error", duration: 7500 });
+        return;
+      }
+      const Ctor = getSpeechRecCtor();
+      if (!Ctor) {
+        micNotice("🎙️ ხმით კითხვა ამ ბრაუზერში არ მუშაობს — გახსენი Chrome, Edge ან Opera-თი (მობილურზეც Chrome), ან ჩაწერე კითხვა ტექსტით.", { tone: "error", duration: 9000 });
         return;
       }
       // Pause bot audio before listening so mic never captures bot's own voice
@@ -947,7 +1206,11 @@
       }
 
       micFinalText = "";
-      micInterimText = "";
+      micSessionPieces = [];
+      micConsecutiveQuickEnds = 0;
+      micSessionWindow = [];
+      micStopping = false;
+      micStopSend = false;
       micTargetInput =
         target === "followup"
           ? document.getElementById("followupInput")
@@ -957,13 +1220,12 @@
       micOrigPlaceholder = micTargetInput ? micTargetInput.placeholder : "";
       if (micTargetInput) {
         micTargetInput.value = "";
-        micTargetInput.placeholder = (target === "followup" || (target === "mini" && canFollowup()))
-          ? "🔴 ისაუბრე... დააჭირე 🔴 გასაგზავნად"
-          : "🔴 ისაუბრე... დააჭირე 🔴 გასაგზავნად";
+        micTargetInput.placeholder = "🔴 ისაუბრე... დასრულებისას დააჭირე 🔴-ს ან Enter-ს";
       }
 
       manualMicActive = true;
       setMicButtonsState(target);
+      showMicToast("🎙️ გისმენ... ილაპარაკე, დასრულებისას დააჭირე 🔴-ს ან Enter-ს", { sticky: true });
       startRecognitionSession(target);
     }
 
@@ -1086,11 +1348,11 @@
       mainMicBtn = document.createElement("button");
       mainMicBtn.id = "jmrMainMicBtn";
       mainMicBtn.type = "button";
-      mainMicBtn.className = "jmr-mic-btn";
+      mainMicBtn.className = "jmr-mic-btn" + (isSpeechRecSupported() ? "" : " unsupported");
       mainMicBtn.textContent = "🎙️";
-      mainMicBtn.title = SpeechRec
+      mainMicBtn.title = isSpeechRecSupported()
         ? "კითხვა მიკროფონით (ქართული)"
-        : "მიკროფონი მუშაობს Chrome/Edge-ში";
+        : "ხმით კითხვა: გახსენი Chrome/Edge-ში";
       mainMicBtn.addEventListener("click", () => toggleMicrophone("main"));
       askInput.insertAdjacentElement("afterend", mainMicBtn);
     }
@@ -1102,14 +1364,37 @@
       followupMicBtn = document.createElement("button");
       followupMicBtn.id = "jmrFollowupMicBtn";
       followupMicBtn.type = "button";
-      followupMicBtn.className = "jmr-mic-btn";
+      followupMicBtn.className = "jmr-mic-btn" + (isSpeechRecSupported() ? "" : " unsupported");
       followupMicBtn.textContent = "🎙️";
-      followupMicBtn.title = SpeechRec
+      followupMicBtn.title = isSpeechRecSupported()
         ? "ჩაკითხვა მიკროფონით (ქართული)"
-        : "მიკროფონი მუშაობს Chrome/Edge-ში";
+        : "ხმით ჩაკითხვა: გახსენი Chrome/Edge-ში";
       followupMicBtn.addEventListener("click", () => toggleMicrophone("followup"));
       followupInput.insertAdjacentElement("afterend", followupMicBtn);
     }
+
+    // Enter/submit while the mic is listening stops recording and sends the spoken question
+    // (the normal form handler would otherwise send the unfinished interim preview).
+    function interceptMicFormSubmit(form) {
+      if (!form || form.dataset.jmrMicBound === "1") return;
+      form.dataset.jmrMicBound = "1";
+      form.addEventListener("submit", (e) => {
+        if (!manualMicActive && !micStopping) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        stopMicrophone(true);
+      }, true);
+    }
+    interceptMicFormSubmit(askForm);
+    interceptMicFormSubmit(followupForm);
+
+    // Esc cancels the active microphone session without sending.
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && (manualMicActive || micStopping)) {
+        e.preventDefault();
+        stopMicrophone(false);
+      }
+    }, true);
 
     const presetsWrap = document.getElementById("presetsWrap");
     if (presetsWrap && !document.getElementById("jmrTopMiniBtn")) {

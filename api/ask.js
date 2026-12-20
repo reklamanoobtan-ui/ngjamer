@@ -140,11 +140,28 @@ function getApiKeys() {
 }
 
 function normalizeQuestion(q) {
-  return String(q || "")
+  let s = String(q || "")
     .toLowerCase()
-    .replace(/[?!.,:;"'„“«»()[\]{}—–\-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/[?!.,:;"'„“«»()[\]{}—–\-]/g, " ");
+  // Georgian voice/STT and colloquial typo normalization (shared with the client widget).
+  s = s
+    .replace(/₾/g, "ლ")
+    .replace(/სისიხლ/g, "სისხლ")
+    .replace(/ბუხრებ|ბუხლებ/g, "მუხლებ")
+    .replace(/არარეგალურ|არა\s+რეგალურ|არ\s+რეგალურ/g, "არალეგალურ")
+    .replace(/იცენზე|იცენზია|იცენზი/g, "ლიცენზია")
+    .replace(/იარაღებიე/g, "იარაღები")
+    .replace(/დავიძირე|დავიძი(?=\s|$)/g, "დავიჭირე")
+    .replace(/გენისპექც/g, "გენინსპექც")
+    .replace(/მინემალ|მიიმალ/g, "მინიმალ")
+    .replace(/გადაიკეტ/g, "გადაკეტ");
+  if (/(კრიმინალ|ქურდ|ტიპ|კაც|პოლიც|მანქან|გამტაც|მძარცვ|მუხლ|ჩავსვ|დავაკავ|რა ვქნ)/.test(s)) {
+    s = s.replace(/დავიჯერე/g, "დავიჭირე");
+  }
+  const beforeFillers = s;
+  s = s.replace(/^(?:(?:კაროჩე|მოკლედ|ანუ|მეთქი|მოუსმინე|გისმენ|ბოტ|ბოტო)[\s,.:;\-]+)+/g, "");
+  if (!s) s = beforeFillers;
+  return s.replace(/\s+/g, " ").trim();
 }
 
 // --- Direct document links (jamer.live/#ng/doc/<docId>[/<chunkId>]) ---
@@ -979,6 +996,18 @@ function isGreetingMessage(raw) {
     if (serverExcerpts.length) effectiveExcerpts = serverExcerpts;
   }
   const docLinks = buildDocLinks(question, effectiveExcerpts, "");
+
+  // No grounded NG source at all (no excerpts, no conversation context): never let the model invent a rule.
+  if (!effectiveExcerpts.length && !adviceContext && !relatedTaught.length && !chatHistory.length) {
+    return res.status(200).json({
+      ok: false,
+      notFound: true,
+      fallback: true,
+      links: docLinks,
+      linkRequested,
+      error: "NG Georgia-ს ბაზაში პასუხი ვერ მოიძებნა",
+    });
+  }
 
   const keys = getApiKeys();
   if (!keys.length) {

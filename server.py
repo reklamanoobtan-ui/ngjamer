@@ -96,8 +96,24 @@ def _get_api_keys() -> list[str]:
 
 
 def _norm_question(q: str) -> str:
-    q = re.sub(r'[?!.,:;"\'„“«»()[\]{}—–\-]', " ", (q or "").lower())
-    return re.sub(r"\s+", " ", q).strip()
+    s = re.sub(r'[?!.,:;"\'„“«»()[\]{}—–\-]', " ", (q or "").lower())
+    s = s.replace("₾", "ლ")
+    s = re.sub(r"სისიხლ", "სისხლ", s)
+    s = re.sub(r"ბუხრებ|ბუხლებ", "მუხლებ", s)
+    s = re.sub(r"არარეგალურ|არა\s+რეგალურ|არ\s+რეგალურ", "არალეგალურ", s)
+    s = re.sub(r"იცენზე|იცენზია|იცენზი", "ლიცენზია", s)
+    s = re.sub(r"იარაღებიე", "იარაღები", s)
+    s = re.sub(r"დავიძირე|დავიძი(?=\s|$)", "დავიჭირე", s)
+    s = re.sub(r"გენისპექც", "გენინსპექც", s)
+    s = re.sub(r"მინემალ|მიიმალ", "მინიმალ", s)
+    s = re.sub(r"გადაიკეტ", "გადაკეტ", s)
+    if re.search(r"(კრიმინალ|ქურდ|ტიპ|კაც|პოლიც|მანქან|გამტაც|მძარცვ|მუხლ|ჩავსვ|დავაკავ|რა ვქნ)", s):
+        s = re.sub(r"დავიჯერე", "დავიჭირე", s)
+    before_fillers = s
+    s = re.sub(r"^(?:(?:კაროჩე|მოკლედ|ანუ|მეთქი|მოუსმინე|გისმენ|ბოტ|ბოტო)[\s,.:;\-]+)+", "", s)
+    if not s:
+        s = before_fillers
+    return re.sub(r"\s+", " ", s).strip()
 
 
 def _resolve_provider(entry: str) -> tuple[str, str, str, str]:
@@ -481,6 +497,16 @@ def _ask_ai(question: str, excerpts: list, advice_context: dict | None, *, taugh
                         cached_val["links"] = _build_doc_links(question, excerpts, cached_val.get("docTitle", ""))
                     cached_val["linkRequested"] = link_requested
                     return {"ok": True, **cached_val, "cached": True}
+
+    if not raw_mode and not excerpts and not advice_context and not related_taught and not has_chat_history:
+        return {
+            "ok": False,
+            "notFound": True,
+            "fallback": True,
+            "links": _build_doc_links(question, excerpts, ""),
+            "linkRequested": link_requested,
+            "error": "NG Georgia-ს ბაზაში პასუხი ვერ მოიძებნა",
+        }
 
     keys = _get_api_keys()
     if not keys:

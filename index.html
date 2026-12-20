@@ -2672,7 +2672,7 @@
   <script src="search_engine.js"></script>
   <script src="assets/overviews/manifest.js"></script>
   <script src="tts_cache.js"></script>
-  <script src="mini_bot_widget.js"></script>
+  <script src="mini_bot_widget.js?v=20261220a"></script>
   <script>
     (function () {
       "use strict";
@@ -3766,18 +3766,35 @@
         }
 
         if (!res.results.length) {
-          const taughtHit = await askGroundedAI(q, [], null, true);
+          // Nothing in the local index (often a voice/STT-garbled or heavily colloquial query).
+          // Ask the server: taught Q&A -> hot prepared answers -> server-side NG search + grounded AI.
+          try { stopSpeaking(); } catch (_) {}
+          showAnswer({
+            title: `კითხვა: „${q}“`,
+            intentLabel: "⏳ AI ეძებს NG ბაზაში...",
+            summary: "⏳ ვეძებ პასუხს NG Georgia-ს 96 დოკუმენტში...",
+            bullets: [],
+            speech: "",
+            matches: [],
+            tokens: []
+          });
+          const aiHit = await askGroundedAI(q, [], null, false);
           if (seq !== activeSearchSeq) return;
-          if (taughtHit && taughtHit.ok && taughtHit.summary) {
+          if (aiHit && aiHit.ok && aiHit.summary) {
+            const badgeTag = aiHit.taught
+              ? "🎓 ნასწავლი პასუხი · NG ბაზა"
+              : aiHit.hotPrepared
+                ? "⚡ მზა პასუხი · NG ბაზა"
+                : "🧠 ბოტის ანალიზი · NG ბაზა";
             showAnswer({
               title: `კითხვა: „${q}“`,
-              intentLabel: "🎓 ნასწავლი პასუხი · NG ბაზა",
-              summary: taughtHit.summary,
-              bullets: taughtHit.bullets || [],
-              speech: taughtHit.speech || taughtHit.summary,
+              intentLabel: badgeTag,
+              summary: aiHit.summary,
+              bullets: aiHit.bullets || [],
+              speech: aiHit.speech || aiHit.summary,
               matches: [],
               tokens: [],
-              links: taughtHit.links || []
+              links: aiHit.links || []
             });
             return;
           }
@@ -3789,6 +3806,7 @@
             summary: notFound,
             bullets: [
               "სცადე კითხვა სხვა სიტყვებით (მაგ: „პოლიციამ გამაჩერა“, „სასწრაფოს გაძარცვა“, „ციხეში 3 წელი“, „იარაღის ლიცენზია“).",
+              "თუ ხმით ამბობდი — სცადე უფრო მკაფიოდ ან ჩაწერე კითხვა ტექსტით.",
               "ან აირჩიე სასურველი ორგანიზაციის მენიუ ზემოდან."
             ],
             speech: notFound,
@@ -4066,6 +4084,9 @@
             });
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
             const data = await resp.json();
+            if (data && data.ok === false && data.notFound) {
+              return { ok: false, notFound: true };
+            }
             const cleanSummary = sanitizeAnswerDisplay(data && data.summary);
             if (!(data && data.ok && cleanSummary && !looksLikeAiReasoning(cleanSummary))) {
               throw new Error("bad ai payload");
