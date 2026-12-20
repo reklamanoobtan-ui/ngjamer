@@ -50,10 +50,163 @@
     let micTargetInput = null;
     let micToastEl = null;
     let micToastTimer = null;
+    let micSilenceTimer = null;
+    let micAnySpeech = false;
+    let micLastTarget = "main";
+    let micDiag = null;
     let mainMicBtn = null;
     let followupMicBtn = null;
     let topMiniBtn = null;
     let dockMiniBtn = null;
+
+    const MIC_DIAG_CSS = `
+      .jmr-diag-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483200;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        background: rgba(2, 8, 13, 0.78);
+        backdrop-filter: blur(5px);
+        font-family: inherit;
+      }
+      .jmr-diag-card {
+        width: min(580px, 100%);
+        max-height: 92vh;
+        overflow-y: auto;
+        border-radius: 16px;
+        border: 1px solid rgba(46, 230, 214, 0.45);
+        background: linear-gradient(180deg, rgba(12, 22, 32, 0.99), rgba(6, 13, 20, 0.99));
+        color: #e6f7ff;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 32px rgba(46, 230, 214, 0.12);
+        padding: 16px 16px 14px;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      .jmr-diag-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .jmr-diag-title { font-size: 17px; font-weight: 800; color: #ffffff; }
+      .jmr-diag-reason { font-size: 13px; color: #bae6fd; margin-top: 4px; }
+      .jmr-diag-x {
+        width: 32px; height: 32px; flex-shrink: 0;
+        border-radius: 9px;
+        border: 1px solid rgba(255,255,255,0.16);
+        background: rgba(255,255,255,0.06);
+        color: #e2e8f0;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .jmr-diag-x:hover { border-color: #ef4444; background: rgba(239,68,68,0.22); color: #fff; }
+      .jmr-diag-checks { display: grid; gap: 5px; margin-bottom: 12px; }
+      .jmr-diag-check {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 7px 9px;
+        border-radius: 9px;
+        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.035);
+        font-size: 12.8px;
+      }
+      .jmr-diag-check .ic { flex-shrink: 0; width: 18px; text-align: center; }
+      .jmr-diag-check .lbl { font-weight: 700; color: #f1f5f9; }
+      .jmr-diag-check .val { color: #cbd5e1; }
+      .jmr-diag-check.ok { border-color: rgba(34, 197, 94, 0.32); background: rgba(34, 197, 94, 0.08); }
+      .jmr-diag-check.warn { border-color: rgba(245, 158, 11, 0.38); background: rgba(245, 158, 11, 0.09); }
+      .jmr-diag-check.bad { border-color: rgba(239, 68, 68, 0.42); background: rgba(239, 68, 68, 0.10); }
+      .jmr-diag-test {
+        border: 1px solid rgba(46, 230, 214, 0.28);
+        background: rgba(46, 230, 214, 0.06);
+        border-radius: 12px;
+        padding: 10px 11px;
+        margin-bottom: 11px;
+      }
+      .jmr-diag-test-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.8px;
+        font-weight: 800;
+        color: #ccfbf1;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+      }
+      .jmr-diag-select {
+        max-width: 100%;
+        background: #08131c;
+        color: #e2e8f0;
+        border: 1px solid rgba(46, 230, 214, 0.35);
+        border-radius: 8px;
+        padding: 5px 8px;
+        font-family: inherit;
+        font-size: 12px;
+      }
+      .jmr-diag-meter-wrap {
+        height: 12px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.09);
+        overflow: hidden;
+        margin-bottom: 7px;
+      }
+      .jmr-diag-meter {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #22c55e, #facc15, #ef4444);
+        transition: width 0.08s linear;
+      }
+      .jmr-diag-test-status { font-size: 12.5px; color: #cbd5e1; min-height: 19px; }
+      .jmr-diag-test-status[data-tone="ok"] { color: #86efac; }
+      .jmr-diag-test-status[data-tone="warn"] { color: #fde68a; }
+      .jmr-diag-test-status[data-tone="bad"] { color: #fecaca; }
+      .jmr-diag-help {
+        display: grid;
+        gap: 5px;
+        margin-bottom: 12px;
+        font-size: 12.5px;
+        color: #dbeafe;
+      }
+      .jmr-diag-help-item {
+        padding: 7px 9px;
+        border-radius: 8px;
+        background: rgba(59, 130, 246, 0.09);
+        border: 1px solid rgba(96, 165, 250, 0.24);
+      }
+      .jmr-diag-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+      .jmr-diag-btn {
+        padding: 8px 11px;
+        border-radius: 9px;
+        border: 1px solid rgba(255,255,255,0.16);
+        background: rgba(255,255,255,0.06);
+        color: #e6f7ff;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .jmr-diag-btn:hover { border-color: #2ee6d6; background: rgba(46, 230, 214, 0.16); }
+      .jmr-diag-btn.primary {
+        background: #2ee6d6;
+        border-color: #2ee6d6;
+        color: #04151a;
+      }
+      .jmr-diag-btn.primary:hover { filter: brightness(1.08); }
+      .jmr-diag-btn:disabled { opacity: 0.5; cursor: default; }
+      .jmr-diag-foot { font-size: 11.5px; color: #94a3b8; }
+      @media (max-width: 480px) {
+        .jmr-diag-card { padding: 13px 11px 11px; font-size: 13px; }
+        .jmr-diag-title { font-size: 15.5px; }
+        .jmr-diag-btn { flex: 1 1 auto; }
+      }
+    `;
 
     // ---------------------------------------------------------
     // 1. Inject Compact Styles into Main Page
@@ -177,7 +330,7 @@
         .jmr-pip-top-btn span.jmr-pip-label { display: none; }
         .jmr-pip-top-btn { padding: 8px 10px; }
       }
-    `;
+    ` + MIC_DIAG_CSS;
     document.head.appendChild(style);
 
     // ---------------------------------------------------------
@@ -568,7 +721,7 @@
         if (onPlayPause) onPlayPause();
       });
       function handleStartNewChat() {
-        if (manualMicActive) stopMicrophone(false);
+        if (manualMicActive || micStopping) cancelMicrophone();
         if (onResetChat) onResetChat();
         resetMiniUI();
         if (refs.input) {
@@ -874,6 +1027,563 @@
       }
     }
 
+    // ---------------------------------------------------------
+    // 4a. Microphone diagnostics popup (permissions, device, live level test)
+    // ---------------------------------------------------------
+    function detectBrowserEnv() {
+      const nav = global.navigator || {};
+      const ua = nav.userAgent || "";
+      const pick = (re) => { const m = ua.match(re); return (m && m[1]) || ""; };
+      let name = "უცნობი";
+      let version = "";
+      if (/Edg\//.test(ua)) { name = "Microsoft Edge"; version = pick(/Edg\/([\d.]+)/); }
+      else if (/OPR\//.test(ua)) { name = "Opera"; version = pick(/OPR\/([\d.]+)/); }
+      else if (/SamsungBrowser\//.test(ua)) { name = "Samsung Internet"; version = pick(/SamsungBrowser\/([\d.]+)/); }
+      else if (/YaBrowser\//.test(ua)) { name = "Yandex Browser"; version = pick(/YaBrowser\/([\d.]+)/); }
+      else if (/FxiOS\//.test(ua)) { name = "Firefox (iOS)"; version = pick(/FxiOS\/([\d.]+)/); }
+      else if (/Firefox\//.test(ua)) { name = "Firefox"; version = pick(/Firefox\/([\d.]+)/); }
+      else if (/CriOS\//.test(ua)) { name = "Chrome (iOS)"; version = pick(/CriOS\/([\d.]+)/); }
+      else if (/Chrome\//.test(ua)) { name = "Chrome"; version = pick(/Chrome\/([\d.]+)/); }
+      else if (/Safari\//.test(ua)) { name = "Safari"; version = pick(/Version\/([\d.]+)/); }
+
+      let os = "სხვა";
+      if (/Windows NT/.test(ua)) os = "Windows";
+      else if (/Android/.test(ua)) os = "Android";
+      else if (/iPhone|iPad|iPod/.test(ua)) os = "iOS";
+      else if (/Mac OS X/.test(ua)) os = "macOS";
+      else if (/Linux/.test(ua)) os = "Linux";
+
+      let inApp = "";
+      const inApps = [
+        [/FBAN|FBAV|FB_IAB/i, "Facebook"],
+        [/Instagram/i, "Instagram"],
+        [/Messenger/i, "Messenger"],
+        [/Telegram/i, "Telegram"],
+        [/Viber/i, "Viber"],
+        [/TikTok|BytedanceWebview/i, "TikTok"],
+        [/Snapchat/i, "Snapchat"],
+        [/MicroMessenger/i, "WeChat"],
+        [/GSA\//i, "Google App"],
+        [/\bwv\b/i, "Android WebView"],
+      ];
+      for (const [re, label] of inApps) {
+        if (re.test(ua)) { inApp = label; break; }
+      }
+      const uadMobile = !!(nav.userAgentData && nav.userAgentData.mobile);
+      const mobile = uadMobile || /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+      return { name, version, os, inApp, mobile, ua };
+    }
+
+    function getMicReasonInfo(reason, data) {
+      const env = (data && data.env) || detectBrowserEnv();
+      const map = {
+        "no-speech": "ხმა ვერ აღიქვა — თითქოს საიტი არ გისმენს. მოდი ერთად შევამოწმოთ მიკროფონი და ნებართვა.",
+        silence: "მიკროფონი ჩართულია, მაგრამ 7 წამია ხმა არ აღიქმება. შეამოწმე მიკროფონი და ნებართვა.",
+        permission: "მიკროფონის ნებართვა დაბლოკილია ან არ არის მინიჭებული — საიტი ვერ ისმენს.",
+        "audio-capture": "მიკროფონი ვერ მოიძებნა ან სხვა აპლიკაცია იყენებს მას.",
+        network: "მიკროფონს შეიძლება არაფერი ჭირდეს — ბრაუზერის ხმის ამოცნობის სერვისი მიუწვდომელია (ინტერნეტი / VPN / ბლოკი).",
+        language: "ამ ბრაუზერს ქართული ხმის ამოცნობა არ აქვს.",
+        stalled: "მიკროფონი ვერ ამუშავდა — ბრაუზერმა ამოცნობა მაშინვე შეწყვიტა.",
+        "voice-loop": "ხმის ამოცნობა არასტაბილურად მუშაობს — ციკლი შეწყდა.",
+        insecure: "მიკროფონი მუშაობს მხოლოდ დაცულ HTTPS მისამართზე (https://www.jamer.live).",
+        unsupported: `ამ ბრაუზერს/მოწყობილობას ხმის აღქმა არ აქვს (${env.name}${env.inApp ? " · " + env.inApp : ""}).`,
+        manual: "მიკროფონის შემოწმება და დახმარება.",
+      };
+      return map[reason] || map.manual;
+    }
+
+    function describeMediaError(err) {
+      const name = (err && err.name) || "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        return { tone: "bad", text: "❌ მიკროფონის ნებართვა უარყოფილია/დაბლოკილია. მისამართის ველში 🔒-ზე დააჭირე → Site settings → Microphone → Allow და განაახლე გვერდი." };
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return { tone: "bad", text: "❌ მიკროფონი ვერ მოიძებნა. შეაერთე მიკროფონი ან შეამოწმე სისტემის Sound settings." };
+      }
+      if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") {
+        return { tone: "warn", text: "⚠️ მიკროფონი დაკავებულია სხვა აპით ან ვერ იხსნება. დახურე Zoom/Discord/OBS/სხვა ჩამწერი და სცადე ისევ." };
+      }
+      if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
+        return { tone: "warn", text: "⚠️ არჩეული მიკროფონი ვერ მოიძებნა — აირჩიე „ავტომატური (ნაგულისხმევი)“." };
+      }
+      if (name === "SecurityError") {
+        return { tone: "bad", text: "❌ მიკროფონი დაბლოკილია უსაფრთხოების გამო — გახსენი საიტი https://www.jamer.live-ზე." };
+      }
+      return { tone: "bad", text: `❌ მიკროფონის გახსნა ვერ მოხერხდა (${name || (err && err.message) || "უცნობი შეცდომა"}).` };
+    }
+
+    async function collectMicDiagnostics(reason) {
+      const env = detectBrowserEnv();
+      const nav = global.navigator || {};
+      let permission = "unknown";
+      if (nav.permissions && typeof nav.permissions.query === "function") {
+        try {
+          const st = await nav.permissions.query({ name: "microphone" });
+          permission = (st && st.state) || "unknown";
+        } catch (_) {}
+      }
+      let devices = [];
+      let deviceError = "";
+      if (nav.mediaDevices && typeof nav.mediaDevices.enumerateDevices === "function") {
+        try {
+          const all = await nav.mediaDevices.enumerateDevices();
+          devices = (all || [])
+            .filter((dv) => dv && dv.kind === "audioinput")
+            .map((dv) => ({ deviceId: dv.deviceId || "", label: dv.label || "" }));
+        } catch (e) {
+          deviceError = (e && e.name) || String(e);
+        }
+      }
+      return {
+        env,
+        permission,
+        devices,
+        deviceError,
+        secure: global.isSecureContext !== false,
+        speechSupported: Boolean(getSpeechRecCtor()),
+        onLine: nav.onLine !== false,
+        host: (global.location && global.location.host) || "",
+        protocol: (global.location && global.location.protocol) || "",
+        reason: reason || "manual",
+      };
+    }
+
+    function buildMicHelpSteps(reason, data) {
+      const steps = [];
+      const env = data.env || detectBrowserEnv();
+      if (!data.secure) steps.push("გახსენი საიტი https://www.jamer.live-ით (HTTPS) — HTTP-ზე მიკროფონი დაიბლოკება.");
+      if (env.inApp) steps.push(`ეს გვერდი ${env.inApp}-ის ჩაშენებულ ბრაუზერშია — ხმის აღქმა იქ ხშირად არ მუშაობს. გახსენი ლინკი Chrome ან Edge-ში.`);
+      if (!data.speechSupported) steps.push("ამ ბრაუზერს ხმის ამოცნობის API არ აქვს (მაგ. Firefox). გახსენი Chrome, Edge ან Opera (მობილურზეც Chrome).");
+      if (data.permission === "denied" || reason === "permission") {
+        steps.push("მისამართის ველში 🔒 ლოკზე დააჭირე → Site settings → Microphone → Allow → განაახლე გვერდი.");
+      } else if (data.permission === "prompt") {
+        steps.push("დაჭირე „🎤 მიკროფონის ტესტს“ და ბრაუზერის მოთხოვნაზე აირჩიე Allow (დაშვება).");
+      } else if (data.permission === "unknown" && data.speechSupported) {
+        steps.push("თუ ბრაუზერი ნებართვას არ ითხოვს — მისამართის ველში 🔒-ზე დააჭირე და Microphone → Allow მონიშნე.");
+      }
+      if (reason === "network" || !data.onLine) steps.push("გამორთე VPN/Proxy ან შეცვალე ინტერნეტი — Chrome-ის ხმის ამოცნობა გარე სერვისს იყენებს.");
+      if (data.devices.length === 0) steps.push("მიკროფონი სისტემას ვერ ხედავს — შეაერთე ის ან შეამოწმე Sound settings → Input.");
+      else steps.push("შეამოწმე მიკროფონი mute-ზე არ არის და სისტემაში სწორი მიკროფონია არჩეული (ზემოთ სიიდანაც შეგიძლია არჩევა).");
+      if (env.os === "Windows") steps.push("Windows-ზე: Settings → Privacy & security → Microphone → ჩართე „Microphone access“ და ნება მიეცი ბრაუზერს.");
+      if (env.os === "Android" || env.mobile) steps.push("მობილურზე: მისამართის ველში 🔒 → Permissions → Microphone → Allow; სისტემურ პარამეტრებშიც შეამოწმე ბრაუზერის მიკროფონის ნებართვა.");
+      steps.push("თუ ტესტზე ხმის დონე იძვრება, მაგრამ საიტი მაინც ვერ იგებს — პრობლემა ხმის ამოცნობის სერვისშია: სცადე Chrome/Edge და გამორთე VPN/AdBlock.");
+      return steps;
+    }
+
+    function ensureDiagStyle(doc) {
+      if (!doc || doc.getElementById("jmrMicDiagStyle")) return;
+      const st = doc.createElement("style");
+      st.id = "jmrMicDiagStyle";
+      st.textContent = MIC_DIAG_CSS;
+      (doc.head || doc.documentElement).appendChild(st);
+    }
+
+    function setDiagTestStatus(text, tone) {
+      if (!micDiag || !micDiag.refs || !micDiag.refs.testStatus) return;
+      micDiag.refs.testStatus.textContent = text;
+      micDiag.refs.testStatus.dataset.tone = tone || "info";
+    }
+
+    function stopMicTest() {
+      if (!micDiag) return;
+      const d = micDiag;
+      if (d.testInterval) { clearInterval(d.testInterval); d.testInterval = null; }
+      if (d.audioCtx) { try { d.audioCtx.close(); } catch (_) {} d.audioCtx = null; }
+      if (d.testStream && typeof d.testStream.getTracks === "function") {
+        try { d.testStream.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} }); } catch (_) {}
+      }
+      d.testStream = null;
+      d.analyser = null;
+      d.testRunning = false;
+      if (d.refs) {
+        if (d.refs.testBtn) { d.refs.testBtn.textContent = "🎤 მიკროფონის ტესტი"; d.refs.testBtn.disabled = false; }
+        if (d.refs.meter) d.refs.meter.style.width = "0%";
+      }
+    }
+
+    async function startMicTest() {
+      if (!micDiag) return;
+      const nav = global.navigator || {};
+      if (!nav.mediaDevices || typeof nav.mediaDevices.getUserMedia !== "function") {
+        setDiagTestStatus("❌ ამ ბრაუზერს მიკროფონზე წვდომის API არ აქვს.", "bad");
+        return;
+      }
+      stopMicTest();
+      if (!micDiag) return;
+      const d = micDiag;
+      d.testRunning = true;
+      if (d.refs.testBtn) { d.refs.testBtn.textContent = "⏹ ტესტის შეწყვეტა"; d.refs.testBtn.disabled = false; }
+      setDiagTestStatus("⏳ ვითხოვ მიკროფონზე წვდომას...", "info");
+      const sel = d.refs.deviceSelect && d.refs.deviceSelect.value ? d.refs.deviceSelect.value : "";
+      d.selectedDeviceId = sel;
+      const audioConstraints = sel
+        ? { deviceId: { exact: sel }, echoCancellation: true, noiseSuppression: true }
+        : { echoCancellation: true, noiseSuppression: true };
+      let stream;
+      try {
+        stream = await nav.mediaDevices.getUserMedia({ audio: audioConstraints });
+      } catch (err) {
+        if (!micDiag) return;
+        micDiag.testRunning = false;
+        if (micDiag.refs.testBtn) micDiag.refs.testBtn.textContent = "🎤 მიკროფონის ტესტი";
+        const info = describeMediaError(err);
+        setDiagTestStatus(info.text, info.tone);
+        refreshMicDiagnostics();
+        return;
+      }
+      if (!micDiag) { try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {} return; }
+      const d2 = micDiag;
+      if (!d2.testRunning) { try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {} return; }
+      d2.testStream = stream;
+      const track = stream.getAudioTracks && stream.getAudioTracks()[0];
+      const label = (track && track.label) || "";
+      refreshMicDiagnostics();
+      const AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) {
+        setDiagTestStatus(`✅ მიკროფონი გაიხსნა${label ? " (" + label + ")" : ""}, მაგრამ ბრაუზერს ხმის დონის გაზომვა არ შეუძლია.`, "ok");
+        return;
+      }
+      let analyser;
+      try {
+        const ctx = new AC();
+        d2.audioCtx = ctx;
+        if (ctx.state === "suspended") { try { await ctx.resume(); } catch (_) {} }
+        const source = ctx.createMediaStreamSource(stream);
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.35;
+        source.connect(analyser);
+        d2.analyser = analyser;
+      } catch (e) {
+        setDiagTestStatus("⚠️ მიკროფონი გაიხსნა, მაგრამ ხმის დონის გაზომვა ვერ მოხერხდა: " + ((e && e.message) || e), "warn");
+        return;
+      }
+      const buf = new Uint8Array(analyser.fftSize);
+      const startedAt = Date.now();
+      let heard = false;
+      let lastWarnAt = 0;
+      const tick = () => {
+        if (!micDiag || micDiag.analyser !== analyser) return;
+        analyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / buf.length);
+        const pct = Math.max(0, Math.min(100, Math.round(rms * 280)));
+        if (micDiag.refs.meter) micDiag.refs.meter.style.width = pct + "%";
+        if (pct >= 7) heard = true;
+        if (heard) {
+          setDiagTestStatus(`✅ ხმა აღიქმება!${label ? " მიკროფონი: " + label + "." : ""} თუ საიტი მაინც ვერ იგებს, პრობლემა ხმის ამოცნობის სერვისშია — სცადე Chrome/Edge და გამორთე VPN.`, "ok");
+        } else if (Date.now() - startedAt > 3200 && Date.now() - lastWarnAt > 1500) {
+          lastWarnAt = Date.now();
+          const secs = Math.round((Date.now() - startedAt) / 1000);
+          setDiagTestStatus(`⚠️ ${secs} წმ-ია ხმა თითქმის არ მოდის (დონე ${pct}%). ილაპარაკე ხმამაღლა, შეამოწმე mute ღილაკი ან აირჩიე სხვა მიკროფონი სიიდან.`, "warn");
+        }
+      };
+      d2.testInterval = setInterval(tick, 70);
+      tick();
+    }
+
+    function legacyCopy(text, doc) {
+      try {
+        const d = doc || document;
+        const ta = d.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        (d.body || d.documentElement).appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = (typeof d.execCommand === "function") && d.execCommand("copy");
+        ta.remove();
+        return !!ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function copyMicDiagnostics() {
+      if (!micDiag) return;
+      const d = micDiag;
+      const data = d.data || { env: detectBrowserEnv(), devices: [], permission: "unknown", reason: d.reason };
+      const env = data.env || detectBrowserEnv();
+      const lines = [
+        "🎙️ მიკროფონის დიაგნოსტიკა — jamer.live",
+        `მიზეზი: ${d.reason}`,
+        `დრო: ${new Date().toISOString()}`,
+        `გვერდი: ${data.protocol || ""}//${data.host || ""}`,
+        `ბრაუზერი: ${env.name} ${env.version || ""} / ${env.os}${env.mobile ? " / mobile" : ""}${env.inApp ? " / in-app: " + env.inApp : ""}`,
+        `HTTPS: ${data.secure ? "yes" : "NO"}`,
+        `SpeechRecognition: ${data.speechSupported ? "yes" : "NO"}`,
+        `ნებართვა: ${data.permission}`,
+        `მიკროფონები: ${(data.devices || []).length}${(data.devices || []).some((x) => x.label) ? " — " + (data.devices || []).map((x) => x.label).filter(Boolean).join(", ") : ""}`,
+        `ონლაინ: ${data.onLine === false ? "NO" : "yes"}`,
+        `UA: ${env.ua || ""}`,
+      ];
+      if (d.refs && d.refs.testStatus) lines.push(`ტესტი: ${d.refs.testStatus.textContent}`);
+      const text = lines.join("\n");
+      const done = (ok) => {
+        if (!micDiag || !micDiag.refs || !micDiag.refs.copyBtn) return;
+        const btn = micDiag.refs.copyBtn;
+        btn.textContent = ok ? "✅ დაკოპირდა" : "⚠️ ვერ დაკოპირდა";
+        setTimeout(() => {
+          if (micDiag && micDiag.refs && micDiag.refs.copyBtn) micDiag.refs.copyBtn.textContent = "📋 დიაგნოსტიკის კოპირება";
+        }, 1800);
+        if (!ok && micDiag.refs.foot) micDiag.refs.foot.textContent = "კლიპბორდზე კოპირება ვერ მოხერხდა — სცადე ხელახლა.";
+      };
+      try {
+        const nav = global.navigator || {};
+        if (nav.clipboard && typeof nav.clipboard.writeText === "function") {
+          nav.clipboard.writeText(text).then(() => done(true)).catch(() => done(legacyCopy(text, d.doc)));
+        } else {
+          done(legacyCopy(text, d.doc));
+        }
+      } catch (_) {
+        done(false);
+      }
+    }
+
+    function renderMicDiagnostics(data, reason) {
+      if (!micDiag) return;
+      const refs = micDiag.refs;
+      const doc = micDiag.doc;
+      const env = data.env || detectBrowserEnv();
+      if (refs.reason) refs.reason.textContent = getMicReasonInfo(reason, data);
+      const checks = [];
+      checks.push({
+        status: data.secure ? "ok" : "bad",
+        label: "დაცული კავშირი (HTTPS)",
+        value: data.secure ? `${data.protocol}//${data.host}` : `ახლა ${data.protocol || "http:"} — საჭიროა https://`,
+      });
+      checks.push({
+        status: env.inApp ? "warn" : (data.speechSupported ? "ok" : "bad"),
+        label: "ბრაუზერი / მოწყობილობა",
+        value: `${env.name}${env.version ? " " + env.version : ""} · ${env.os}${env.mobile ? " · მობილური" : ""}${env.inApp ? " · " + env.inApp + "-ის ჩაშენებული ბრაუზერი" : ""}`,
+      });
+      checks.push({
+        status: data.speechSupported ? "ok" : "bad",
+        label: "ხმის ამოცნობა (ka-GE)",
+        value: data.speechSupported ? "ხელმისაწვდომია" : "ამ ბრაუზერს SpeechRecognition არ აქვს — გახსენი Chrome/Edge/Opera",
+      });
+      const permMap = {
+        granted: { status: "ok", value: "ნებადართულია" },
+        denied: { status: "bad", value: "დაბლოკილია — უნდა დაუშვა (Allow)" },
+        prompt: { status: "warn", value: "ჯერ არ არის მინიჭებული — დაჭირე „მიკროფონის ტესტს“" },
+        unknown: { status: "warn", value: "ვერ დადგინდა — ტესტი გამოავლენს" },
+      };
+      const perm = permMap[data.permission] || permMap.unknown;
+      checks.push({ status: perm.status, label: "მიკროფონის ნებართვა", value: perm.value });
+      let devStatus = "ok";
+      let devText = "";
+      if (!data.devices.length) {
+        devStatus = "bad";
+        devText = data.deviceError ? `ვერ მოიძებნა (${data.deviceError})` : "მიკროფონი არ ჩანს";
+      } else {
+        const labels = data.devices.map((dv) => dv.label).filter(Boolean);
+        devText = `${data.devices.length} მიკროფონი` + (labels.length ? `: ${labels.slice(0, 2).join(", ")}${labels.length > 2 ? "…" : ""}` : " (სახელების სანახავად საჭიროა ნებართვა)");
+      }
+      checks.push({ status: devStatus, label: "მიკროფონის მოწყობილობა", value: devText });
+      checks.push({ status: data.onLine ? "ok" : "warn", label: "ინტერნეტი", value: data.onLine ? "ონლაინ" : "გამორთულია" });
+
+      if (refs.checks) {
+        refs.checks.innerHTML = "";
+        for (const c of checks) {
+          const row = doc.createElement("div");
+          row.className = "jmr-diag-check " + c.status;
+          const ic = doc.createElement("span");
+          ic.className = "ic";
+          ic.textContent = c.status === "ok" ? "✅" : (c.status === "warn" ? "⚠️" : "❌");
+          const txt = doc.createElement("span");
+          const lbl = doc.createElement("span");
+          lbl.className = "lbl";
+          lbl.textContent = c.label + ": ";
+          const val = doc.createElement("span");
+          val.className = "val";
+          val.textContent = c.value;
+          txt.appendChild(lbl);
+          txt.appendChild(val);
+          row.appendChild(ic);
+          row.appendChild(txt);
+          refs.checks.appendChild(row);
+        }
+      }
+
+      if (refs.deviceSelect) {
+        const select = refs.deviceSelect;
+        const prev = micDiag.selectedDeviceId !== undefined ? micDiag.selectedDeviceId : (select.value || "");
+        select.innerHTML = "";
+        const autoOpt = doc.createElement("option");
+        autoOpt.value = "";
+        autoOpt.textContent = "🎤 ავტომატური (ნაგულისხმევი)";
+        select.appendChild(autoOpt);
+        data.devices.forEach((dv, idx) => {
+          const opt = doc.createElement("option");
+          opt.value = dv.deviceId || "";
+          opt.textContent = dv.label || `მიკროფონი ${idx + 1}`;
+          select.appendChild(opt);
+        });
+        const hasPrev = prev && Array.from(select.options).some((o) => o.value === prev);
+        select.value = hasPrev ? prev : "";
+        select.style.display = data.devices.length > 1 ? "" : "none";
+        micDiag.selectedDeviceId = select.value;
+      }
+
+      if (refs.help) {
+        refs.help.innerHTML = "";
+        for (const step of buildMicHelpSteps(reason, data)) {
+          const item = doc.createElement("div");
+          item.className = "jmr-diag-help-item";
+          item.textContent = "• " + step;
+          refs.help.appendChild(item);
+        }
+      }
+
+      if (refs.foot) {
+        refs.foot.textContent = `დიაგნოსტიკა განახლდა: ${new Date().toLocaleTimeString("ka-GE")} · ${env.name} ${env.version || ""} · ${env.os}`;
+      }
+    }
+
+    async function refreshMicDiagnostics() {
+      if (!micDiag) return;
+      const d = micDiag;
+      const reason = d.reason;
+      let data;
+      try {
+        data = await collectMicDiagnostics(reason);
+      } catch (_) {
+        data = {
+          env: detectBrowserEnv(),
+          permission: "unknown",
+          devices: [],
+          deviceError: "",
+          secure: global.isSecureContext !== false,
+          speechSupported: Boolean(getSpeechRecCtor()),
+          onLine: true,
+          host: "",
+          protocol: "",
+          reason,
+        };
+      }
+      if (!micDiag || micDiag !== d) return;
+      d.data = data;
+      renderMicDiagnostics(data, reason);
+    }
+
+    function closeMicDiagnostics() {
+      if (!micDiag) return;
+      stopMicTest();
+      const d = micDiag;
+      try { d.doc.removeEventListener("keydown", d.keyHandler, true); } catch (_) {}
+      if (d.overlay && d.overlay.parentNode) d.overlay.parentNode.removeChild(d.overlay);
+      micDiag = null;
+    }
+
+    function openMicDiagnostics(reason = "manual", target = null) {
+      if (target) micLastTarget = target;
+      hideMicToast();
+      if (micDiag && micDiag.overlay && micDiag.overlay.isConnected) {
+        micDiag.reason = reason;
+        refreshMicDiagnostics();
+        return;
+      }
+      const doc = (pipWindow && !pipWindow.closed && pipWindow.document) ? pipWindow.document : document;
+      ensureDiagStyle(doc);
+      const overlay = doc.createElement("div");
+      overlay.className = "jmr-diag-overlay";
+      overlay.innerHTML = `
+        <div class="jmr-diag-card" role="dialog" aria-modal="true" aria-label="მიკროფონის დიაგნოსტიკა">
+          <div class="jmr-diag-head">
+            <div>
+              <div class="jmr-diag-title">🎙️ მიკროფონის დიაგნოსტიკა</div>
+              <div class="jmr-diag-reason" data-ref="reason"></div>
+            </div>
+            <button type="button" class="jmr-diag-x" data-ref="close" aria-label="დახურვა">✕</button>
+          </div>
+          <div class="jmr-diag-checks" data-ref="checks"></div>
+          <div class="jmr-diag-test">
+            <div class="jmr-diag-test-head">
+              <span>🎤 მიკროფონის ტესტი — მოდის თუ არა ხმა?</span>
+              <select class="jmr-diag-select" data-ref="deviceSelect" style="display:none;" title="მიკროფონის არჩევა"></select>
+            </div>
+            <div class="jmr-diag-meter-wrap"><div class="jmr-diag-meter" data-ref="meter"></div></div>
+            <div class="jmr-diag-test-status" data-ref="testStatus" data-tone="info">დაჭირე „მიკროფონის ტესტს“ — ვნახავთ, მოდის თუ არა ხმა მიკროფონიდან.</div>
+          </div>
+          <div class="jmr-diag-help" data-ref="help"></div>
+          <div class="jmr-diag-actions">
+            <button type="button" class="jmr-diag-btn primary" data-ref="testBtn">🎤 მიკროფონის ტესტი</button>
+            <button type="button" class="jmr-diag-btn" data-ref="retryBtn">🔄 სცადე ისევ</button>
+            <button type="button" class="jmr-diag-btn" data-ref="copyBtn">📋 დიაგნოსტიკის კოპირება</button>
+            <button type="button" class="jmr-diag-btn" data-ref="refreshBtn">⟳ განახლება</button>
+          </div>
+          <div class="jmr-diag-foot" data-ref="foot"></div>
+        </div>
+      `;
+      const q = (r) => overlay.querySelector(`[data-ref="${r}"]`);
+      const refs = {
+        overlay,
+        reason: q("reason"),
+        close: q("close"),
+        checks: q("checks"),
+        deviceSelect: q("deviceSelect"),
+        meter: q("meter"),
+        testStatus: q("testStatus"),
+        help: q("help"),
+        testBtn: q("testBtn"),
+        retryBtn: q("retryBtn"),
+        copyBtn: q("copyBtn"),
+        refreshBtn: q("refreshBtn"),
+        foot: q("foot"),
+      };
+      const keyHandler = (e) => {
+        if (e.key === "Escape" && micDiag) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeMicDiagnostics();
+        }
+      };
+      micDiag = {
+        overlay,
+        doc,
+        refs,
+        reason,
+        target: micLastTarget,
+        data: null,
+        testStream: null,
+        audioCtx: null,
+        analyser: null,
+        testInterval: null,
+        testRunning: false,
+        selectedDeviceId: "",
+        keyHandler,
+      };
+      refs.close.addEventListener("click", () => closeMicDiagnostics());
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) closeMicDiagnostics(); });
+      doc.addEventListener("keydown", keyHandler, true);
+      refs.testBtn.addEventListener("click", () => {
+        if (!micDiag) return;
+        if (micDiag.testRunning) stopMicTest();
+        else startMicTest();
+      });
+      refs.retryBtn.addEventListener("click", () => {
+        const t = (micDiag && micDiag.target) || micLastTarget || "main";
+        closeMicDiagnostics();
+        setTimeout(() => toggleMicrophone(t), 220);
+      });
+      refs.copyBtn.addEventListener("click", () => copyMicDiagnostics());
+      refs.refreshBtn.addEventListener("click", () => refreshMicDiagnostics());
+      refs.deviceSelect.addEventListener("change", () => {
+        if (!micDiag) return;
+        micDiag.selectedDeviceId = refs.deviceSelect.value || "";
+        if (micDiag.testRunning) startMicTest();
+      });
+      (doc.body || doc.documentElement).appendChild(overlay);
+      if (miniRefs) setMiniStatus("idle", "მიკროფონის დიაგნოსტიკა");
+      refreshMicDiagnostics();
+      setTimeout(() => { try { refs.close.focus(); } catch (_) {} }, 30);
+    }
+
     function setMicButtonsState(target) {
       activeMicTarget = target;
       const onMain = target === "main";
@@ -968,6 +1678,9 @@
       micStopTimer = null;
       clearTimeout(micRestartTimer);
       micRestartTimer = null;
+      clearTimeout(micSilenceTimer);
+      micSilenceTimer = null;
+      micAnySpeech = false;
       micStopping = false;
       manualMicActive = false;
       micStopSend = false;
@@ -996,15 +1709,7 @@
     }
 
     function failMicrophone(reason) {
-      const messages = {
-        permission: "🎙️ მიკროფონის ნებართვა დაბლოკილია. ბრაუზერის მისამართის ველში დაუშვი მიკროფონი (Allow) და სცადე ხელახლა.",
-        "audio-capture": "🎙️ მიკროფონი ვერ მოიძებნა ან სხვა აპლიკაცია იყენებს მას. შეამოწმე მიკროფონი და სცადე ხელახლა.",
-        network: "🎙️ ხმის ამოცნობის სერვისი მიუწვდომელია (ინტერნეტი / VPN / ბრაუზერის ბლოკი). სცადე Chrome ან Edge-ში, ან ჩაწერე კითხვა ტექსტით.",
-        language: "🎙️ ამ ბრაუზერს ქართული ხმის ამოცნობა არ აქვს. გახსენი Chrome ან Edge, ან ჩაწერე კითხვა ტექსტით.",
-        stalled: "🎙️ მიკროფონი ვერ ამუშავდა (ბრაუზერმა ამოცნობა შეწყვიტა). განაახლე გვერდი ან სცადე Chrome/Edge-ში.",
-        "voice-loop": "🎙️ ხმის ამოცნობა ვერ დასტაბილურდა. სცადე ხელახლა ან ჩაწერე კითხვა ტექსტით."
-      };
-      const target = activeMicTarget;
+      const target = activeMicTarget || micLastTarget;
       const collected = currentMicText();
       detachRecognition(true);
       micSessionWindow = [];
@@ -1015,7 +1720,8 @@
         dispatchSpoken(target, collected);
         return;
       }
-      micNotice(messages[reason] || messages.stalled, { tone: "error", duration: 8500 });
+      hideMicToast();
+      openMicDiagnostics(reason, target);
     }
 
     function finishStop() {
@@ -1030,8 +1736,16 @@
       if (send && fullText && target) {
         dispatchSpoken(target, fullText);
       } else if (send && !fullText && target) {
-        micNotice("🎙️ ხმა ვერ აღიქვა — სცადე ხელახლა ან ჩაწერე კითხვა ტექსტით.", { tone: "error", duration: 6000 });
+        openMicDiagnostics("no-speech", target);
       }
+    }
+
+    function cancelMicrophone() {
+      if (!manualMicActive && !micStopping && !recognition && activeMicTarget === null) return;
+      micStopSend = false;
+      detachRecognition(true);
+      resetMicInternalState();
+      hideMicToast();
     }
 
     function stopMicrophone(sendCollected = true) {
@@ -1049,6 +1763,8 @@
       manualMicActive = false;
       clearTimeout(micRestartTimer);
       micRestartTimer = null;
+      clearTimeout(micSilenceTimer);
+      micSilenceTimer = null;
       const rec = recognition;
       if (rec) {
         if (sendCollected) showMicToast("⏳ ვამუშავებ...", { sticky: true });
@@ -1105,6 +1821,9 @@
           if (!piece) continue;
           micSessionPieces[i] = piece;
           sessionHadSpeech = true;
+          micAnySpeech = true;
+          clearTimeout(micSilenceTimer);
+          micSilenceTimer = null;
         }
         const preview = currentMicText();
         if (preview && micTargetInput) {
@@ -1191,13 +1910,14 @@
         micStopSend = false;
         finishStop();
       }
+      micLastTarget = target;
       if (global.isSecureContext === false) {
-        micNotice("🎙️ მიკროფონი მუშაობს მხოლოდ დაცულ კავშირზე (https://www.jamer.live).", { tone: "error", duration: 7500 });
+        openMicDiagnostics("insecure", target);
         return;
       }
       const Ctor = getSpeechRecCtor();
       if (!Ctor) {
-        micNotice("🎙️ ხმით კითხვა ამ ბრაუზერში არ მუშაობს — გახსენი Chrome, Edge ან Opera-თი (მობილურზეც Chrome), ან ჩაწერე კითხვა ტექსტით.", { tone: "error", duration: 9000 });
+        openMicDiagnostics("unsupported", target);
         return;
       }
       // Pause bot audio before listening so mic never captures bot's own voice
@@ -1209,6 +1929,7 @@
       micSessionPieces = [];
       micConsecutiveQuickEnds = 0;
       micSessionWindow = [];
+      micAnySpeech = false;
       micStopping = false;
       micStopSend = false;
       micTargetInput =
@@ -1227,6 +1948,15 @@
       setMicButtonsState(target);
       showMicToast("🎙️ გისმენ... ილაპარაკე, დასრულებისას დააჭირე 🔴-ს ან Enter-ს", { sticky: true });
       startRecognitionSession(target);
+      clearTimeout(micSilenceTimer);
+      micSilenceTimer = setTimeout(() => {
+        micSilenceTimer = null;
+        if (!manualMicActive || micAnySpeech) return;
+        const t = activeMicTarget || target || micLastTarget;
+        micStopSend = false;
+        finishStop();
+        openMicDiagnostics("silence", t);
+      }, 7000);
     }
 
     // ---------------------------------------------------------
@@ -1238,6 +1968,7 @@
     }
 
     function closeMiniBot() {
+      if (micDiag && pipWindow && micDiag.doc === pipWindow.document) closeMicDiagnostics();
       if (pipWindow) {
         try { pipWindow.close(); } catch (_) {}
         pipWindow = null;
@@ -1277,6 +2008,7 @@
           win.document.body.appendChild(miniRefs.root);
 
           win.addEventListener("pagehide", () => {
+            if (micDiag && micDiag.doc === win.document) closeMicDiagnostics();
             pipWindow = null;
             miniRefs = null;
             updateMiniButtonsActive(false);
@@ -1388,11 +2120,11 @@
     interceptMicFormSubmit(askForm);
     interceptMicFormSubmit(followupForm);
 
-    // Esc cancels the active microphone session without sending.
+    // Esc cancels the active microphone session immediately without sending.
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && (manualMicActive || micStopping)) {
         e.preventDefault();
-        stopMicrophone(false);
+        cancelMicrophone();
       }
     }, true);
 
