@@ -2488,6 +2488,7 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
+      cursor: pointer;
       transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
     }
     .guide-rect:hover { border-color: var(--border-strong); background: var(--card-hover); transform: translateY(-2px); }
@@ -5435,6 +5436,10 @@
             </div>
           `;
           if (doc) {
+            card.addEventListener("click", (e) => {
+              if (e.target.closest("button, a")) return;
+              openDocModal(doc.id, "simple");
+            });
             card.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
             card.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
             card.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
@@ -5493,6 +5498,10 @@
             <button class="mini-btn detail btn-exp-official" type="button">📖 მუხლები</button>
           </div>
         `;
+        item.addEventListener("click", (e) => {
+          if (e.target.closest("button, a")) return;
+          openDocModal(d.id, "simple");
+        });
         item.querySelector(".btn-exp-speak").addEventListener("click", () => explainDocSimply(d));
         item.querySelector(".btn-exp-simple").addEventListener("click", () => openDocModal(d.id, "simple"));
         item.querySelector(".btn-exp-official").addEventListener("click", () => openDocModal(d.id, "official"));
