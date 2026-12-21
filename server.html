@@ -291,7 +291,8 @@
 
   <script src="assets/overviews/manifest.js"></script>
   <script src="tts_cache.js"></script>
-  <script src="mini_bot_widget.js?v=20261220b"></script>
+  <script src="speech_sync.js?v=20261222"></script>
+  <script src="mini_bot_widget.js?v=20261222"></script>
   <script>
     (function () {
       const $ = (id) => document.getElementById(id);
@@ -315,16 +316,25 @@
       let activeAudio = null;
       let lastSpeech = "";
 
+      let lastSpeakTargets = null;
+
       function stopSpeaking() {
+        if (window.JamerSpeechSync) window.JamerSpeechSync.clearHighlights();
         if (activeAudio) { try { activeAudio.pause(); } catch (_) {} activeAudio = null; }
         $("vdPlayPauseBtn").textContent = "▶";
       }
 
-      async function speakText(text) {
+      async function speakText(text, syncTargets) {
         const clean = String(text || "").trim().slice(0, 900);
         if (!clean) return;
         lastSpeech = clean;
+        const resolvedTargets = syncTargets !== undefined
+          ? syncTargets
+          : ($("answerPanel").classList.contains("visible") ? [$("ansSimple")] : null);
+        lastSpeakTargets = resolvedTargets;
         stopSpeaking();
+        const hasSync = !!(window.JamerSpeechSync && resolvedTargets && resolvedTargets.length);
+        if (hasSync) window.JamerSpeechSync.prepare(resolvedTargets, { groupSize: 3 });
         try {
           let url = "";
           if (window.JamerTTSCache && typeof window.JamerTTSCache.fetchAudioBlobUrl === "function") {
@@ -342,7 +352,14 @@
           const audio = new Audio(url);
           activeAudio = audio;
           $("vdPlayPauseBtn").textContent = "⏸";
-          audio.onended = () => { $("vdPlayPauseBtn").textContent = "▶"; URL.revokeObjectURL(url); };
+          if (hasSync) {
+            window.JamerSpeechSync.attachAudio(audio, { rangeStart: 0, rangeEnd: 1, clearOnEnd: true });
+          }
+          audio.onended = () => {
+            if (window.JamerSpeechSync) window.JamerSpeechSync.clearHighlights();
+            $("vdPlayPauseBtn").textContent = "▶";
+            URL.revokeObjectURL(url);
+          };
           audio.play().catch(() => {});
         } catch (_) {}
       }

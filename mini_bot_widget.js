@@ -775,7 +775,10 @@
       }
     }
 
+    let lastMiniAnswerSig = "";
+
     function resetMiniUI() {
+      lastMiniAnswerSig = "";
       if (!miniRefs) return;
       miniRefs.empty.style.display = "grid";
       miniRefs.ansWrap.style.display = "none";
@@ -868,6 +871,9 @@
         resetMiniUI();
         return;
       }
+      const sig = JSON.stringify(st);
+      if (sig === lastMiniAnswerSig) return;
+      lastMiniAnswerSig = sig;
 
       miniRefs.empty.style.display = "none";
       miniRefs.ansWrap.style.display = "block";
@@ -962,7 +968,13 @@
     // Observe main page answerPanel (class + content + follow-up thread!) & speakStatus
     const ansPanel = document.getElementById("answerPanel");
     if (ansPanel && typeof MutationObserver !== "undefined") {
-      new MutationObserver(() => syncAnswerToMini()).observe(ansPanel, {
+      new MutationObserver((records) => {
+        const onlySpeechSync = records.length > 0 && records.every((r) =>
+          r.type === "attributes" && r.target && r.target.classList && r.target.classList.contains("tts-wg")
+        );
+        if (onlySpeechSync) return;
+        syncAnswerToMini();
+      }).observe(ansPanel, {
         attributes: true,
         attributeFilter: ["class"],
         childList: true,

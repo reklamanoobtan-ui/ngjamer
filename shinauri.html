@@ -1234,7 +1234,8 @@
   <script src="shinauri/shinauri_search.js"></script>
   <script src="assets/overviews/manifest.js"></script>
   <script src="tts_cache.js"></script>
-  <script src="mini_bot_widget.js?v=20261220b"></script>
+  <script src="speech_sync.js?v=20261222"></script>
+  <script src="mini_bot_widget.js?v=20261222"></script>
   <script>
     (function () {
       "use strict";
@@ -1514,9 +1515,18 @@
         if (label) speakStatus.textContent = label;
         syncAudioControlsUI();
       }
+      let lastSpeakTargets = null;
+      function resolveDefaultSpeakTargets() {
+        if (answerPanel && answerPanel.classList.contains("visible")) {
+          return [answerSimpleSummary, answerSimpleBullets].filter(Boolean);
+        }
+        return null;
+      }
+
       function stopSpeaking() {
         speechSessionId++;
         isPaused = false;
+        if (window.JamerSpeechSync) window.JamerSpeechSync.clearHighlights();
         if (activeAbortCtrl) { activeAbortCtrl.abort(); activeAbortCtrl = null; }
         if (activeAudio) { activeAudio.pause(); activeAudio.src = ""; activeAudio = null; }
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -1549,14 +1559,21 @@
         }
       }
 
-      async function playWithServerTTS(text) {
+      async function playWithServerTTS(text, syncTargets) {
         stopSpeaking();
         lastSpokenText = text;
+        const resolvedTargets = syncTargets !== undefined ? syncTargets : resolveDefaultSpeakTargets();
+        lastSpeakTargets = resolvedTargets;
         const mySession = speechSessionId;
         const voice = currentVoice;
         const hasFullStatic = window.JamerTTSCache && window.JamerTTSCache.lookupStaticUrl(text, voice, "+0%");
         const chunks = hasFullStatic ? [text] : splitIntoSpeechChunks(text, 400);
         if (!chunks.length) return;
+        const hasSync = !!(window.JamerSpeechSync && resolvedTargets && resolvedTargets.length);
+        if (hasSync) window.JamerSpeechSync.prepare(resolvedTargets, { groupSize: 3 });
+        const chunkRanges = hasSync
+          ? window.JamerSpeechSync.computeChunkRanges(chunks)
+          : chunks.map((_, idx) => ({ start: idx / chunks.length, end: (idx + 1) / chunks.length }));
         setSpeakingUI(true, hasFullStatic ? "🔊 საუბრობს ბოტი..." : "🔊 იტვირთება ხმა...");
         let nextPromise = null;
         for (let i = 0; i < chunks.length; i++) {
@@ -1569,6 +1586,7 @@
           let blobUrl;
           try { blobUrl = await curPromise; } catch (_) {
             if (mySession !== speechSessionId) break;
+            if (hasSync) window.JamerSpeechSync.clearHighlights();
             setSpeakingUI(false, "ხმის გენერაცია ვერ მოხერხდა");
             return;
           }
@@ -1582,12 +1600,23 @@
             audio.volume = getEffectiveVolume();
             audio.playbackRate = currentSpeed;
             activeAudio = audio;
+            if (hasSync) {
+              const rng = chunkRanges[i] || { start: 0, end: 1 };
+              window.JamerSpeechSync.attachAudio(audio, {
+                rangeStart: rng.start,
+                rangeEnd: rng.end,
+                clearOnEnd: i === chunks.length - 1
+              });
+            }
             audio.onended = () => { URL.revokeObjectURL(blobUrl); activeAudio = null; resolve(); };
             audio.onerror = () => { URL.revokeObjectURL(blobUrl); activeAudio = null; resolve(); };
             audio.play().catch(() => resolve());
           });
         }
-        if (mySession === speechSessionId) setSpeakingUI(false, "დასრულდა");
+        if (mySession === speechSessionId) {
+          if (hasSync) window.JamerSpeechSync.clearHighlights();
+          setSpeakingUI(false, "დასრულდა");
+        }
       }
 
       function pickWebSpeechGeorgianVoice(preferName) {
@@ -1597,9 +1626,11 @@
         return ka.find((v) => v.name.toLowerCase().includes(preferName)) || ka[0];
       }
 
-      function playWithWebSpeech(text) {
+      function playWithWebSpeech(text, syncTargets) {
         stopSpeaking();
         lastSpokenText = text;
+        const resolvedTargets = syncTargets !== undefined ? syncTargets : resolveDefaultSpeakTargets();
+        lastSpeakTargets = resolvedTargets;
         if (!("speechSynthesis" in window)) { setSpeakingUI(false, "ბრაუზერს Web Speech არ აქვს"); return; }
         const voice = pickWebSpeechGeorgianVoice(currentVoice.includes("Eka") ? "eka" : "giorgi");
         if (!voice) {
@@ -1610,14 +1641,26 @@
         }
         const chunks = splitIntoSpeechChunks(text, 280);
         const mySession = speechSessionId;
+        const hasSync = !!(window.JamerSpeechSync && resolvedTargets && resolvedTargets.length);
+        if (hasSync) window.JamerSpeechSync.prepare(resolvedTargets, { groupSize: 3 });
+        const chunkRanges = hasSync
+          ? window.JamerSpeechSync.computeChunkRanges(chunks)
+          : chunks.map((_, i) => ({ start: i / chunks.length, end: (i + 1) / chunks.length }));
         let idx = 0;
         function next() {
           if (mySession !== speechSessionId || idx >= chunks.length) {
-            if (mySession === speechSessionId) setSpeakingUI(false, "დასრულდა");
+            if (mySession === speechSessionId) {
+              if (hasSync) window.JamerSpeechSync.clearHighlights();
+              setSpeakingUI(false, "დასრულდა");
+            }
             return;
           }
           const u = new SpeechSynthesisUtterance(chunks[idx]);
           u.voice = voice; u.lang = "ka-GE"; u.rate = currentSpeed; u.volume = getEffectiveVolume();
+          if (hasSync) {
+            const rng = chunkRanges[idx] || { start: 0, end: 1 };
+            window.JamerSpeechSync.setProgress(rng.start);
+          }
           setSpeakingUI(true, `🔊 საუბრობს ბოტი (${idx + 1}/${chunks.length})`);
           u.onend = () => { idx++; next(); };
           u.onerror = () => { idx++; next(); };
@@ -1626,11 +1669,11 @@
         next();
       }
 
-      function speakText(text) {
+      function speakText(text, syncTargets) {
         if (!text) return;
         lastSpokenText = text;
-        if (useLocalServerTTS) playWithServerTTS(text);
-        else playWithWebSpeech(text);
+        if (useLocalServerTTS) playWithServerTTS(text, syncTargets);
+        else playWithWebSpeech(text, syncTargets);
       }
 
       async function detectTTSEngine() {
@@ -1774,7 +1817,7 @@
             </div>
             <div class="match-excerpt">${highlightText(ch.text, tokens)}</div>
           `;
-          card.querySelector(".listen-chunk-btn").addEventListener("click", () => speakText(buildChunkSpeech(ch)));
+          card.querySelector(".listen-chunk-btn").addEventListener("click", () => speakText(buildChunkSpeech(ch), [card.querySelector(".match-excerpt")].filter(Boolean)));
           card.querySelector(".open-doc-btn").addEventListener("click", () => openDocModal(ch.docId, "official", ch.id));
           matchList.appendChild(card);
         }
@@ -2340,7 +2383,8 @@
           window.scrollTo({ top: 0, behavior: "smooth" });
           if (autoRead && autoSpeak && autoSpeech) {
             lastSpokenText = autoSpeech;
-            speakText(autoSpeech);
+            const bannerSub = sectionDetailBody.querySelector(".section-banner-sub");
+            speakText(autoSpeech, bannerSub ? [bannerSub] : null);
           }
         }
       }
@@ -2645,7 +2689,7 @@
               <button class="details-toggle-btn" id="modalSwitchOfficialBtn" type="button">📖 სრული ოფიციალური ვიკი (${(engine.chunksByDoc.get(doc.id) || []).length} სექცია)</button>
             </div>
           `;
-          card.querySelector("#modalPlaySimpleBtn").addEventListener("click", () => speakText(buildSimpleDocSpeech(doc, simp)));
+          card.querySelector("#modalPlaySimpleBtn").addEventListener("click", () => speakText(buildSimpleDocSpeech(doc, simp), [card.querySelector(".modal-simple-title"), card.querySelector(".modal-simple-list")].filter(Boolean)));
           card.querySelector("#modalSwitchOfficialBtn").addEventListener("click", () => { currentModalTab = "official"; modalArticleFilter.value = ""; renderModalContent(); });
           modalBody.appendChild(card);
           modalBody.scrollTop = 0;
@@ -2664,7 +2708,7 @@
             <div class="article-block-head"><span>${escapeHtml(ch.heading)}</span><button class="mini-btn" type="button">🔊 მოისმინე</button></div>
             <div class="article-block-text">${escapeHtml(ch.text)}</div>
           `;
-          blk.querySelector("button").addEventListener("click", () => speakText(buildChunkSpeech(ch, doc.title)));
+          blk.querySelector("button").addEventListener("click", () => speakText(buildChunkSpeech(ch, doc.title), [blk.querySelector(".article-block-text")].filter(Boolean)));
           modalBody.appendChild(blk);
         }
         if (!shown) modalBody.innerHTML = `<div style="color:var(--muted);padding:16px;">ამ ფილტრით სექცია ვერ მოიძებნა.</div>`;
