@@ -2293,6 +2293,107 @@
     .library-tile-foot { border-top: none; padding-top: 0; gap: 8px; white-space: nowrap; }
     @media (max-width: 640px) { .library-tile { flex-direction: column; align-items: flex-start; } }
 
+    /* 24-Hour Recent History Block */
+    .recent-history-section {
+      margin-top: 22px;
+      background: linear-gradient(180deg, rgba(14, 25, 33, 0.86), rgba(10, 18, 24, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 18px;
+    }
+    .recent-history-section.hidden { display: none; }
+    .recent-history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .recent-history-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+    }
+    .recent-history-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .recent-history-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .recent-history-item {
+      text-align: left;
+      font-family: inherit;
+      background: rgba(8, 15, 20, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 13px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color .15s ease, transform .12s ease, background .15s ease;
+    }
+    .recent-history-item:hover {
+      border-color: var(--border-strong);
+      background: rgba(18, 33, 44, 0.92);
+      transform: translateY(-1px);
+    }
+    .recent-history-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .recent-history-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(46, 230, 214, 0.12);
+      border: 1px solid rgba(46, 230, 214, 0.28);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 10.5px;
+    }
+    .recent-history-badge.doc {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+    }
+    .recent-history-badge.advice {
+      background: rgba(192, 132, 252, 0.12);
+      border-color: rgba(192, 132, 252, 0.3);
+      color: #e9d5ff;
+    }
+    .recent-history-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .recent-history-preview {
+      font-size: 11.8px;
+      color: var(--muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
     /* NG Focused Section Detail View */
     .detail-nav-bar {
       display: flex;
@@ -2591,6 +2692,17 @@
         <div class="detail-switcher" id="ngDetailSwitcher"></div>
       </div>
       <div id="ngDetailBody"></div>
+    </section>
+
+    <!-- 24-HOUR RECENT HISTORY (Persisted in localStorage) -->
+    <section id="ngRecentHistoryWrap" class="recent-history-section hidden" aria-label="წინა ნაკითხები">
+      <div class="recent-history-head">
+        <div>
+          <h3 class="recent-history-title">🕘 წინა ნაკითხები <span class="recent-history-sub">(ინახება 24 საათით)</span></h3>
+        </div>
+        <button id="clearRecentHistoryBtn" class="ctrl-btn" type="button" style="padding:5px 10px;font-size:12px;">🗑️ გასუფთავება</button>
+      </div>
+      <div id="ngRecentHistoryList" class="recent-history-list"></div>
     </section>
 
     <footer id="footerStats">
@@ -3367,11 +3479,36 @@
           const a = document.createElement("a");
           a.className = "answer-doc-link";
           a.href = link.hash;
+          a.dataset.docId = String(link.docId || "");
+          if (link.chunkId) a.dataset.chunkId = String(link.chunkId);
           a.dataset.fullUrl = link.fullUrl;
           a.title = link.heading ? `${link.title} — ${link.heading}` : (link.title || "");
           a.textContent = `🔗 ${link.title}`;
           container.appendChild(a);
         }
+      }
+
+      // Open answer/followup document links directly in the modal WITHOUT triggering hashchange -> ngShowHomeTiles -> closeAnswerPanel().
+      if (answerPanel) {
+        answerPanel.addEventListener("click", (e) => {
+          const a = e.target.closest("a.answer-doc-link");
+          if (!a) return;
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
+          const href = a.getAttribute("href") || "";
+          let docId = parseInt(a.dataset.docId || "", 10);
+          let chunkId = a.dataset.chunkId || null;
+          if (!docId && href.startsWith("#ng/doc/")) {
+            const parts = href.slice("#ng/doc/".length).split("/");
+            docId = parseInt(parts[0], 10);
+            if (parts[1]) {
+              try { chunkId = decodeURIComponent(parts[1]); } catch (_) { chunkId = parts[1]; }
+            }
+          }
+          if (docId && engine.docById.has(docId)) {
+            e.preventDefault();
+            openDocModal(docId, chunkId ? "official" : "simple", chunkId || null);
+          }
+        });
       }
 
       let detailsOpen = false;
@@ -3431,7 +3568,142 @@
         }
       }
 
-      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question, links }) {
+      // =========================================================
+      // 2b. 24-Hour Recent History ("წინა ნაკითხები")
+      // =========================================================
+      const RECENT_HISTORY_KEY = "ng_recent_history_v1";
+      const RECENT_HISTORY_TTL_MS = 24 * 60 * 60 * 1000;
+      const RECENT_HISTORY_MAX = 18;
+      const ngRecentHistoryWrap = document.getElementById("ngRecentHistoryWrap");
+      const ngRecentHistoryList = document.getElementById("ngRecentHistoryList");
+      const clearRecentHistoryBtn = document.getElementById("clearRecentHistoryBtn");
+
+      function loadRecentHistory() {
+        try {
+          const raw = localStorage.getItem(RECENT_HISTORY_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(list)) return [];
+          const cutoff = Date.now() - RECENT_HISTORY_TTL_MS;
+          const fresh = list.filter((it) => it && Number(it.ts || 0) >= cutoff);
+          if (fresh.length !== list.length) {
+            localStorage.setItem(RECENT_HISTORY_KEY, JSON.stringify(fresh));
+          }
+          return fresh;
+        } catch {
+          return [];
+        }
+      }
+
+      function saveRecentHistory(item) {
+        if (!item || !item.key || !item.title) return;
+        try {
+          const list = loadRecentHistory().filter((x) => x.key !== item.key);
+          list.unshift({ ...item, ts: Date.now() });
+          localStorage.setItem(RECENT_HISTORY_KEY, JSON.stringify(list.slice(0, RECENT_HISTORY_MAX)));
+          renderRecentHistory();
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      function formatRelTimeKa(ts) {
+        const diffMin = Math.max(0, Math.floor((Date.now() - Number(ts || 0)) / 60000));
+        if (diffMin < 1) return "ახლახანს";
+        if (diffMin < 60) return `${diffMin} წთ წინ`;
+        const h = Math.floor(diffMin / 60);
+        return `${h} სთ წინ`;
+      }
+
+      function renderRecentHistory() {
+        if (!ngRecentHistoryWrap || !ngRecentHistoryList) return;
+        const list = loadRecentHistory();
+        if (!list.length) {
+          ngRecentHistoryWrap.classList.add("hidden");
+          ngRecentHistoryList.innerHTML = "";
+          return;
+        }
+        ngRecentHistoryWrap.classList.remove("hidden");
+        ngRecentHistoryList.innerHTML = "";
+        for (const it of list) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "recent-history-item";
+          const badgeCls = it.kind === "doc" ? "doc" : it.kind === "advice" ? "advice" : "";
+          const badgeTxt = it.kind === "doc" ? "📄 კანონი" : it.kind === "advice" ? "🧭 რჩევა" : "🤖 კითხვა";
+          btn.innerHTML = `
+            <div class="recent-history-meta">
+              <span class="recent-history-badge ${badgeCls}">${badgeTxt}</span>
+              <span>${escapeHtml(formatRelTimeKa(it.ts))}</span>
+            </div>
+            <div class="recent-history-label">${escapeHtml(it.title)}</div>
+            ${it.preview ? `<div class="recent-history-preview">${escapeHtml(it.preview)}</div>` : ""}
+          `;
+          btn.addEventListener("click", () => restoreRecentHistoryItem(it));
+          ngRecentHistoryList.appendChild(btn);
+        }
+      }
+
+      function restoreRecentHistoryItem(it) {
+        if (!it) return;
+        if (it.kind === "doc" && it.docId && engine.docById.has(it.docId)) {
+          openDocModal(it.docId, it.tab || "simple", it.chunkId || null);
+          return;
+        }
+        if (it.kind === "advice" && it.playbookId) {
+          const pb = (window.NG_ADVICE_PLAYBOOKS || []).find((p) => p.id === it.playbookId);
+          if (pb) {
+            const backing = engine.search(pb.searchQuery, { docHints: pb.boostDocs || [], skipAdvice: true });
+            showAnswer({
+              title: `${pb.icon} ${pb.title}`,
+              intentLabel: `🧭 RP რჩევა · ${pb.roleLabel}`,
+              summary: pb.summary,
+              bullets: pb.bullets,
+              speech: pb.speech,
+              matches: backing.results,
+              tokens: backing.tokens,
+              primaryDocId: backing.results[0] ? backing.results[0].docId : null,
+              advicePlaybook: pb,
+              skipHistory: true
+            });
+            return;
+          }
+        }
+        if (it.payload && it.payload.summary) {
+          const restoredMatches = (it.payload.matchRefs || []).map((ref) => {
+            const chs = engine.chunksByDoc.get(ref.docId) || [];
+            const ch = chs.find((c) => String(c.id) === String(ref.chunkId)) || chs[0];
+            const d = engine.docById.get(ref.docId);
+            if (!ch || !d) return null;
+            return { ...ch, docTitle: d.title, docCategory: d.category, docSubcategory: d.subcategory, docUrl: d.url };
+          }).filter(Boolean);
+          showAnswer({
+            title: it.payload.title || it.title,
+            intentLabel: it.payload.intentLabel || "🕘 შენახული პასუხი",
+            summary: it.payload.summary,
+            bullets: it.payload.bullets || [],
+            speech: it.payload.speech || it.payload.summary,
+            matches: restoredMatches,
+            tokens: [],
+            primaryDocId: it.payload.primaryDocId || null,
+            question: it.payload.question || it.title,
+            links: it.payload.links || [],
+            skipHistory: true
+          });
+          return;
+        }
+        if (it.question) {
+          handleQuestion(it.question);
+        }
+      }
+
+      if (clearRecentHistoryBtn) {
+        clearRecentHistoryBtn.addEventListener("click", () => {
+          try { localStorage.removeItem(RECENT_HISTORY_KEY); } catch {}
+          renderRecentHistory();
+        });
+      }
+
+      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question, links, skipHistory }) {
         answerPanel.classList.add("visible");
         answerTitle.textContent = title;
         intentBadgeWrap.innerHTML = intentLabel
@@ -3490,6 +3762,29 @@
           speakText(lastSpokenText);
         } else {
           setSpeakingUI(false, "დააჭირე „მოისმინე მარტივად“ ხმის ჩასართავად");
+        }
+        if (!skipHistory && cleanSummary) {
+          const builtLinks = buildAnswerLinks(matches || [], links || []);
+          const histTitle = advicePlaybook ? advicePlaybook.title : (seedQuestion || title || "კითხვა");
+          saveRecentHistory({
+            key: advicePlaybook ? `advice:${advicePlaybook.id}` : `ask:${normalizeAiQuestion(seedQuestion || title)}`,
+            kind: advicePlaybook ? "advice" : "ask",
+            title: histTitle,
+            preview: cleanSummary.slice(0, 120),
+            playbookId: advicePlaybook ? advicePlaybook.id : null,
+            question: seedQuestion || title || "",
+            payload: {
+              title,
+              intentLabel: intentLabel || "",
+              summary: cleanSummary,
+              bullets: cleanBullets,
+              speech: lastSpokenText,
+              primaryDocId: currentPrimaryDocId,
+              question: seedQuestion || title || "",
+              links: builtLinks,
+              matchRefs: (matches || []).slice(0, 4).map((m) => ({ docId: m.docId, chunkId: m.id }))
+            }
+          });
         }
         answerPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
@@ -3846,7 +4141,9 @@
             summary: res.simpleSummary || "",
             bullets: res.simpleBullets || []
           } : null;
-          askGroundedAI(q, res.results, matchedCtx).then((ai) => {
+          const relMain = buildRelatedEventsBundle(q, res.matchedDoc ? res.matchedDoc.id : (res.results[0] && res.results[0].docId), res.results);
+          const aiInputExcerpts = [...relMain.excerpts, ...(res.results || [])].slice(0, 8);
+          askGroundedAI(q, aiInputExcerpts, matchedCtx).then((ai) => {
             if (seq !== activeSearchSeq) return;
             const aiLooksFalseRefusal =
               ai && ai.ok && !ai.taught && (res.matchedDoc || (res.intents && res.intents.length)) &&
@@ -3876,6 +4173,24 @@
               }
             }
             lastSpokenText = ai.speech || ai.summary;
+            saveRecentHistory({
+              key: `ask:${normalizeAiQuestion(q)}`,
+              kind: "ask",
+              title: q,
+              preview: String(ai.summary || "").slice(0, 120),
+              question: q,
+              payload: {
+                title: answerTitle ? answerTitle.textContent : q,
+                intentLabel: ai.taught ? "🎓 ნასწავლი პასუხი · NG ბაზა" : "🧠 ბოტის ანალიზი · NG ბაზა",
+                summary: ai.summary,
+                bullets: ai.bullets || [],
+                speech: lastSpokenText,
+                primaryDocId: currentPrimaryDocId,
+                question: q,
+                links: buildAnswerLinks(res.results, ai.links || []),
+                matchRefs: (res.results || []).slice(0, 4).map((m) => ({ docId: m.docId, chunkId: m.id }))
+              }
+            });
             if (intentBadgeWrap) {
               const badgeTag = ai.taught
                 ? "🎓 ნასწავლი პასუხი · NG ბაზა"
@@ -3930,8 +4245,178 @@
       }
 
       // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
-      const AI_CACHE_KEY = "ng_ai_qa_cache_v6";
+      const AI_CACHE_KEY = "ng_ai_qa_cache_v7";
       const AI_CACHE_LIMIT = 200;
+
+      // Cross-event relationship graph (verified against laws_data.js) so the web bot knows which NG events are similar
+      const NG_EVENT_RELATIONS = {
+        94: { // ჰამერების ომი
+          related: [91, 93, 96, 95, 92],
+          note: "ჰამერების ომი (OOC, ორშ/ოთხშ/პარ 19:00, ბანდები/ბაიკერები/ძალოვნები). ყველაზე მსგავსი ფრაქციული ივენთებია: ომი მატარებლისთვის (IC — კრაიმი, ოჯახები და ძალოვნები იბრძვიან მატარებლის ტვირთის ხელში ჩასაგდებად და ბაზაზე მისატანად, გამონაკლისი PG/DM), ომი AirDrop-ისთვის (OOC ცალკე განზომილება — კრაიმი, ოჯახები და ძალოვნები), უბნის კონტაქტები (IC, ორშ/ოთხშ/პარ — წერტილების დაკავება) და მომარაგება/FZ-ზე თავდასხმა."
+        },
+        91: { // ომი მატარებლისთვის
+          related: [94, 93, 95, 92, 96],
+          note: "ომი მატარებლისთვის (IC — მატარებლიდან ტვირთის გატანა, კრაიმი/ოჯახები/ძალოვნები). ყველაზე მსგავსი ივენთებია: ჰამერების ომი (OOC, ორშ/ოთხშ/პარ 19:00 — 10 ჰამერის ჩაბარება), ომი AirDrop-ისთვის (OOC — კრაიმი, ოჯახები, ძალოვნები), მომარაგების წესები (კოლონის გადაჭერა) და FZ-ზე თავდასხმა."
+        },
+        93: { // ომი AirDrop-ისთვის
+          related: [94, 91, 96, 89],
+          note: "ომი AirDrop-ისთვის (OOC, ცალკე ვირტუალური განზომილება). ყველაზე მსგავსი ივენთებია: ჰამერების ომი (ასევე OOC მასშტაბური ფრაქციული ომი), ომი მატარებლისთვის (IC ფრაქციული ბრძოლა ტვირთისთვის) და უბნის კონტაქტები."
+        },
+        96: { // უბნის კონტაქტები
+          related: [94, 91, 93, 88, 89],
+          note: "უბნის კონტაქტები (IC, ორშ/ოთხშ/პარ — რუკაზე წერტილების ხელში ჩაგდება). მსგავსი ივენთებია: ჰამერების ომი, ომი მატარებლისთვის, ომი AirDrop-ისთვის და გრაფიტის ომი."
+        },
+        89: { // სახიფათო უბანი
+          related: [88, 80, 96, 94],
+          note: "სახიფათო უბანი (ცეცხლი IC მიზეზის გარეშე ზონაში). მსგავსია: გრაფიტის ომი, ტერიტორიისთვის ომის წესები (კაპტი) და უბნის კონტაქტები."
+        },
+        88: { // გრაფიტის ომი
+          related: [80, 81, 87, 89, 73],
+          note: "გრაფიტის ომი (IC, ბანდები — ყოველ კენტ საათზე 13:00-დან). მსგავსი კრიმინალური ომებია: ტერიტორიისთვის ომის წესები (კაპტი), ომი ბენზინგასამართი სადგურებისთვის (OOC, ბაიკერები), ოჯახების ომის წესები და სახიფათო უბანი."
+        },
+        80: { // ტერიტორიისთვის ომის წესები
+          related: [87, 81, 88, 73],
+          note: "ტერიტორიისთვის ომი / კაპტი (ბანდები). მსგავსია: ოჯახების ომის წესები (ოჯახების კაპტი), ომი ბენზინგასამართი სადგურებისთვის (ბაიკერების OOC ომი) და გრაფიტის ომი."
+        },
+        81: { // ომი ბენზინგასამართი სადგურებისთვის
+          related: [80, 87, 94, 88],
+          note: "ომი ბენზინგასამართი სადგურებისთვის (OOC, ბაიკერები: Angels of Death vs The Lost MC). მსგავსია: ტერიტორიისთვის ომი (ბანდების კაპტი), ოჯახების ომი და ჰამერების ომი (OOC)."
+        },
+        87: { // ოჯახების ომის წესები
+          related: [80, 81, 91, 93],
+          note: "ოჯახების ომის წესები (ოჯახების კაპტი/კვადრატები). მსგავსია: ტერიტორიისთვის ომი (ბანდები), ომი ბენზინგასამართი სადგურებისთვის (ბაიკერები), ომი მატარებლისთვის და AirDrop."
+        },
+        90: { // ბიზნესებისა და ბანკების ძარცვა
+          related: [83, 74, 92, 95],
+          note: "ბიზნესებისა და ბანკების ძარცვა (მინ. 4 პირი). მსგავსი კრიმინალური ოპერაციებია: ძარცვისა და გატაცების წესები, სახელმწიფო ორგანიზაციების ხელში ჩაგდება, FZ-ზე თავდასხმა და მომარაგების გადაჭერა."
+        },
+        92: { // FZ-ზე თავდასხმის წესები
+          related: [95, 74, 76, 91, 94],
+          note: "Fort Zancudo (FZ)-ზე თავდასხმა და დაცვა (გვარდია vs კრაიმი). მსგავსი მასშტაბური ოპერაციებია: მომარაგების წესები (კოლონის დაცვა/გადაჭერა), სახელმწიფო ორგანიზაციების ხელში ჩაგდება, რეიდის წესები და ომი მატარებლისთვის."
+        },
+        95: { // მომარაგების წესები
+          related: [92, 91, 94, 76],
+          note: "მომარაგების წესები (Sandy Shores / Humane Labs მასალების კოლონა და გადაჭერა). მსგავსია: FZ-ზე თავდასხმა, ომი მატარებლისთვის (ტვირთის გატანა) და ჰამერების ომი (მასალებისთვის)."
+        },
+        76: { // კრიმინალურ ორგანიზაციებზე რეიდის წესები
+          related: [75, 92, 74, 95],
+          note: "კრიმინალურ ორგანიზაციებზე რეიდი (ძალოვნების სპეცოპერაცია). მსგავსი სახელმწიფო ღონისძიებებია: საომარი მდგომარეობის შემოღება, FZ-ზე დაცვა, მომარაგება და სახელმწიფო ორგანიზაციების ხელში ჩაგდება."
+        },
+        75: { // საომარი მდგომარეობის შემოღების წესები
+          related: [76, 74, 92],
+          note: "საომარი მდგომარეობა (პრემიერ-მინისტრის სპეციალური რეჟიმი). მსგავსი სახელმწიფო ღონისძიებებია: კრიმინალურ ორგანიზაციებზე რეიდი, სახელმწიფო ორგანიზაციების ხელში ჩაგდება და FZ-ზე თავდასხმა."
+        },
+        74: { // სახელმწიფო ორგანიზაციების ხელში ჩაგდება
+          related: [92, 90, 76, 75],
+          note: "სახელმწიფო ორგანიზაციების ხელში ჩაგდება. მსგავსია: FZ-ზე თავდასხმა, ბიზნესებისა და ბანკების ძარცვა, რეიდები და საომარი მდგომარეობა."
+        },
+        73: { // კრიმინალური ორგანიზაციების ღონისძიებები
+          related: [88, 80, 81, 90, 91, 93, 94],
+          note: "კრიმინალური ორგანიზაციების ღონისძიებები. მსგავსი და დაკავშირებული ივენთებია: გრაფიტის ომი, ტერიტორიისთვის ომი, ბენზინგასამართების ომი, ჰამერების ომი, ომი მატარებლისთვის და AirDrop."
+        }
+      };
+
+      const SIMILAR_OR_EVENT_QUERY_RE = /(მსგავს|ანალოგ|კიდევ\s+რა|სხვა\s+(?:ივენთ|ივენტ|ღონისძიებ|ომ|აქტივობ)|რა\s+(?:ივენთ|ივენტ|ღონისძიებ|ომებ)|მსგავსია|გავს|ჰგავს)/i;
+
+      function buildRelatedEventsBundle(question, primaryDocId, baseExcerpts = []) {
+        const q = String(question || "");
+        const wantsSimilar = SIMILAR_OR_EVENT_QUERY_RE.test(q);
+        if (!wantsSimilar) return { excerpts: [], links: [] };
+
+        let activeId = primaryDocId || (baseExcerpts[0] && baseExcerpts[0].docId) || null;
+        if (!activeId && /ჰამერ|ჯამერ|რამერ/.test(q)) activeId = 94;
+        else if (!activeId && /მატარებ/.test(q)) activeId = 91;
+        else if (!activeId && /airdrop|აირდროპ|ეარდროპ/i.test(q)) activeId = 93;
+
+        const relEntry = activeId ? NG_EVENT_RELATIONS[activeId] : null;
+        let siblingDocs = [];
+        let relationNote = "";
+
+        if (relEntry) {
+          relationNote = relEntry.note;
+          siblingDocs = relEntry.related.map((id) => engine.docById.get(id)).filter(Boolean);
+        } else if (activeId && engine.docById.has(activeId)) {
+          const curDoc = engine.docById.get(activeId);
+          siblingDocs = DB.docs
+            .filter((d) => d.id !== curDoc.id && ((curDoc.subcategory && d.subcategory === curDoc.subcategory) || d.category === curDoc.category))
+            .slice(0, 6);
+        } else if (/(ივენთ|ივენტ|ღონისძიებ|ომი|ომებ)/i.test(q)) {
+          siblingDocs = [94, 91, 93, 96, 88, 80, 81, 92, 95].map((id) => engine.docById.get(id)).filter(Boolean);
+          relationNote = "NG Georgia-ს მთავარი სერვერული და ფრაქციული ღონისძიებები:";
+        }
+
+        if (!siblingDocs.length) return { excerpts: [], links: [] };
+
+        const lines = [];
+        if (relationNote) lines.push(relationNote);
+        for (const d of siblingDocs.slice(0, 6)) {
+          const simp = typeof window.getNGSimplifiedDoc === "function" ? window.getNGSimplifiedDoc(d) : null;
+          const ch0 = (engine.chunksByDoc.get(d.id) || [])[0];
+          const brief = (simp && simp.summary) || (ch0 ? String(ch0.text || "").replace(/\s+/g, " ").slice(0, 220) : d.title);
+          lines.push(`• ${d.title}: ${brief}`);
+        }
+        const summaryExcerpt = {
+          docId: siblingDocs[0].id,
+          docTitle: "სერვერის მსგავსი ღონისძიებები და კავშირები",
+          heading: "დაკავშირებული ოფიციალური წესები",
+          text: lines.join("\n")
+        };
+        const links = siblingDocs.slice(0, 3).map((d) => ({
+          docId: d.id,
+          title: d.title,
+          heading: d.subcategory || d.category || "",
+          officialUrl: d.url || ""
+        }));
+        return { excerpts: [summaryExcerpt], links };
+      }
+
+      function findActiveDocMatchingChunks(question, docId, limit = 4) {
+        if (!docId || !engine.chunksByDoc.has(docId)) return [];
+        const doc = engine.docById.get(docId);
+        const allChunks = engine.chunksByDoc.get(docId) || [];
+        if (!doc || !allChunks.length) return [];
+
+        // Run search strictly boosted/filtered to this document with full synonym expansion
+        const docRes = engine.search(question, { docHints: [doc.title], skipAdvice: true });
+        const fromSearch = (docRes.results || []).filter((m) => m.docId === docId);
+
+        // Also score all chunks of this doc directly using expanded query tokens so short rules (like "ტრანსპორტით გადაადგილება") are never missed!
+        const expandedQ = engine.expandQuery ? engine.expandQuery(question) : question;
+        const toks = (engine.tokenize ? engine.tokenize(expandedQ) : String(expandedQ).toLowerCase().split(/\s+/)).filter((t) => t.length >= 3);
+        const directScored = [];
+        for (const ch of allChunks) {
+          const hay = ((ch.heading || "") + " " + (ch.text || "")).toLowerCase();
+          let score = 0;
+          for (const t of toks) {
+            const stem = t.slice(0, Math.min(5, t.length));
+            if (stem.length >= 3 && hay.includes(stem)) score++;
+          }
+          if (score > 0) directScored.push({ ch, score });
+        }
+        directScored.sort((a, b) => b.score - a.score);
+
+        const out = [];
+        const seen = new Set();
+        const addChunk = (ch) => {
+          const k = String(ch.id || ch.heading || "");
+          if (seen.has(k)) return;
+          seen.add(k);
+          out.push({
+            docId: doc.id,
+            chunkId: ch.id,
+            docTitle: doc.title,
+            docUrl: doc.url,
+            heading: ch.heading || "",
+            text: ch.text || ""
+          });
+        };
+        for (const m of fromSearch) addChunk(m);
+        for (const s of directScored) {
+          if (out.length >= limit) break;
+          addChunk(s.ch);
+        }
+        return out.slice(0, limit);
+      }
 
       function normalizeAiQuestion(q) {
         return String(q || "")
@@ -4143,12 +4628,30 @@
           summary: [pb.summary, historyText ? "წინა საუბრის კონტექსტი:\n" + historyText : ""].filter(Boolean).join("\n\n")
         };
         const origExcerpts = Array.isArray(pb.originalExcerpts) ? pb.originalExcerpts : [];
-        const seenExcerpts = new Set(origExcerpts.map((e) => `${e.docTitle || ""}::${e.heading || ""}::${String(e.text || "").slice(0, 80)}`));
-        const extraExcerpts = (res.results || [])
-          .filter((m) => !seenExcerpts.has(`${m.docTitle || ""}::${m.heading || ""}::${String(m.text || "").slice(0, 80)}`))
-          .slice(0, 2);
-        const ai = await askGroundedAI(q, [...origExcerpts, ...extraExcerpts], pbForAi, false, pb.chatHistory.slice(-8));
-        const replyLinks = buildAnswerLinks([...(res.results || []), ...origExcerpts], (ai && ai.links) || []);
+        const primaryDocForFollowup = currentPrimaryDocId || (origExcerpts[0] && origExcerpts[0].docId) || null;
+        const activeDocHits = findActiveDocMatchingChunks(q, primaryDocForFollowup, 4);
+        const relatedBundle = buildRelatedEventsBundle(q, primaryDocForFollowup, origExcerpts);
+
+        const seenExcerpts = new Set();
+        const combinedExcerpts = [];
+        const pushExcerpt = (e) => {
+          if (!e) return;
+          const k = `${e.docTitle || ""}::${e.heading || ""}::${String(e.text || "").slice(0, 80)}`;
+          if (seenExcerpts.has(k)) return;
+          seenExcerpts.add(k);
+          combinedExcerpts.push(e);
+        };
+        // Prioritize: (1) related sibling events if asking "მსგავსი", (2) matching chunks from the active doc (e.g. transport rule 1.6!), (3) general search hits, (4) original context excerpts
+        for (const e of relatedBundle.excerpts) pushExcerpt(e);
+        for (const e of activeDocHits) pushExcerpt(e);
+        for (const e of (res.results || []).slice(0, 3)) pushExcerpt(e);
+        for (const e of origExcerpts.slice(0, 3)) pushExcerpt(e);
+
+        const ai = await askGroundedAI(q, combinedExcerpts.slice(0, 8), pbForAi, false, pb.chatHistory.slice(-8));
+        const replyLinks = buildAnswerLinks(
+          [...(relatedBundle.links.length ? [] : (res.results || [])), ...origExcerpts],
+          [...relatedBundle.links, ...((ai && ai.links) || [])]
+        );
 
         let replySummary = "";
         let replyBullets = [];
@@ -4279,8 +4782,18 @@
           badge: `${projectRulesDocs.length} წესი`,
           accent: "#c084fc",
           accentBg: "rgba(192, 132, 252, 0.14)"
+        },
+        {
+          id: "events_group",
+          icon: "🎯",
+          title: "ღონისძიებები & ივენთები",
+          shortLabel: "🎯 ღონისძიებები",
+          desc: "ფუნქციონალური ივენთები (ჰამერები, მატარებელი, AirDrop), კრიმინალური ომები და GOV ოპერაციები",
+          badge: "3 კატეგორია",
+          accent: "#fb923c",
+          accentBg: "rgba(251, 146, 60, 0.15)"
         }
-      ];
+      ]; // NG home tiles grid capacity: up to 9 tiles (3x3 responsive)
 
       const ngHomeTilesView = document.getElementById("ngHomeTilesView");
       const ngTilesGrid = document.getElementById("ngTilesGrid");
@@ -4310,6 +4823,7 @@
         civil_group: "აქ არის სახელმწიფო და სამოქალაქო სტრუქტურები: მთავრობა და სასამართლო, სასწრაფო დახმარება სსდ და მედია NG News. აირჩიე სასურველი უწყება წესებისა და უფლებამოსილებების სანახავად.",
         laws_group: "კონსტიტუციის, კოდექსების და კანონების განყოფილება. შეგიძლია ცალკე შეხვიდე შტატის კონსტიტუციაში, 7 მთავარ კოდექსში ან 18 სპეციალურ კანონში.",
         rules_group: "NG GTA 5 RP პროექტის ოფიციალური წესები დაყოფილია 5 მიმართულებად: ძირითადი RP წესები, კრიმინალური წესები, სახელმწიფო სტრუქტურები, ოჯახები და სერვერის ღონისძიებები.",
+        events_group: "აქ თავმოყრილია სერვერის ყველა ფუნქციონალური ღონისძიება და ივენთი სამ მიმართულებად: საერთო ფუნქციონალური ივენთები, კრიმინალური ორგანიზაციების ღონისძიებები და სახელმწიფო სტრუქტურების ოპერაციები.",
         library: "სრული კანონმდებლობის ბიბლიოთეკა აერთიანებს ყველა 96 ოფიციალურ დოკუმენტს ge-gta.com-იდან კატეგორიის ფილტრითა და სწრაფი ძებნით."
       };
 
@@ -4522,6 +5036,48 @@
           }).filter((g) => g.docs.length > 0);
         }
 
+        if (sectionId === "events_group") {
+          const eventGroups = [
+            {
+              id: "ev_functional",
+              icon: "⚔️",
+              title: "ფუნქციონალური ივენთები (სერვერული)",
+              shortLabel: "⚔️ ფუნქციონალური",
+              desc: "ჰამერების ომი, ომი მატარებლისთვის, AirDrop, უბნის კონტაქტები და სახიფათო უბანი",
+              accent: "#fb923c",
+              accentBg: "rgba(251, 146, 60, 0.15)",
+              docIds: [94, 91, 93, 96, 89],
+              overviewSpeech: "სერვერის ფუნქციონალური ივენთები: ჰამერების ომი, ომი მატარებლისთვის, აირდროპი, უბნის კონტაქტები და სახიფათო უბანი. აირჩიე კონკრეტული ღონისძიება სრული წესების სანახავად."
+            },
+            {
+              id: "ev_crime",
+              icon: "🏴",
+              title: "კრიმინალური ორგანიზაციების ღონისძიებები",
+              shortLabel: "🏴 კრაიმ ივენთები",
+              desc: "გრაფიტის ომი, ტერიტორიის კაპტი, ბენზინგასამართების ომი, ოჯახების ომი, ბანკების ძარცვა და შენობების დაპყრობა",
+              accent: "#f87171",
+              accentBg: "rgba(248, 113, 113, 0.14)",
+              docIds: [73, 88, 80, 81, 87, 90, 74],
+              overviewSpeech: "კრიმინალური ორგანიზაციების, ბანდების, ბაიკერებისა და ოჯახების ღონისძიებები: გრაფიტი, კაპტები, ბენზინგასამართების ომი, ბანკებისა და ბიზნესების ძარცვა."
+            },
+            {
+              id: "ev_gov",
+              icon: "🏛️",
+              title: "სახელმწიფო (GOV / ძალოვნები) ღონისძიებები",
+              shortLabel: "🏛️ GOV / ძალოვნები",
+              desc: "FZ-ზე თავდასხმა და დაცვა, მომარაგების კოლონა, კრიმინალურ ორგანიზაციებზე რეიდი და საომარი მდგომარეობა",
+              accent: "#38bdf8",
+              accentBg: "rgba(56, 189, 248, 0.14)",
+              docIds: [92, 95, 76, 75],
+              overviewSpeech: "სახელმწიფო და ძალოვანი სტრუქტურების ღონისძიებები: ფორტ ზანკუდოს დაცვა, მასალების მომარაგება, რეიდები და საომარი მდგომარეობის წესები."
+            }
+          ];
+          return eventGroups.map((g) => {
+            const docs = g.docIds.map((id) => engine.docById.get(id)).filter(Boolean);
+            return { ...g, badge: `${docs.length} ივენთი`, docs };
+          }).filter((g) => g.docs.length > 0);
+        }
+
         return [];
       }
 
@@ -4719,7 +5275,7 @@
           } else if (tileDef && tileDef.orgIds) {
             activeSubOrgByTile[tileDef.id] = validSub;
             renderNgOrgSingleSection(tileDef, validSub);
-          } else if (sectionId === "laws_group" || sectionId === "rules_group") {
+          } else if (sectionId === "laws_group" || sectionId === "rules_group" || sectionId === "events_group") {
             renderNgDocsSubGroupSection(subObj);
           }
         }
@@ -5180,10 +5736,16 @@
         }
       }
 
+      let modalReturnHash = "#ng";
+
       function openDocModal(docId, tab = "simple", highlightChunkId = null, opts = {}) {
         const doc = engine.docById.get(docId);
         if (!doc) return;
         rpTrack({ type: "item_click", server: "ng", label: doc.title || "" });
+        const curHash = window.location.hash || "#ng";
+        if (!curHash.startsWith("#ng/doc/")) {
+          modalReturnHash = curHash || "#ng";
+        }
         currentModalDoc = doc;
         currentModalTab = tab;
         currentHighlightChunkId = highlightChunkId;
@@ -5195,6 +5757,18 @@
 
         renderModalContent();
         docModal.classList.add("open");
+        if (!opts.skipHistory) {
+          const simp = typeof window.getNGSimplifiedDoc === "function" ? window.getNGSimplifiedDoc(doc) : null;
+          saveRecentHistory({
+            key: `doc:${doc.id}`,
+            kind: "doc",
+            title: doc.title,
+            preview: (simp && simp.summary ? simp.summary : (doc.subcategory || doc.category || "")).slice(0, 120),
+            docId: doc.id,
+            tab,
+            chunkId: highlightChunkId || null
+          });
+        }
         if (!opts.fromRoute) {
           const targetHash = siteDocHash(docId, highlightChunkId);
           if (window.location.hash !== targetHash) {
@@ -5208,7 +5782,8 @@
         currentModalDoc = null;
         currentHighlightChunkId = null;
         if (!opts.fromRoute && (window.location.hash || "").startsWith("#ng/doc/")) {
-          try { history.replaceState(null, "", "#ng"); } catch (_) {}
+          const backHash = (modalReturnHash && !modalReturnHash.startsWith("#ng/doc/")) ? modalReturnHash : "#ng";
+          try { history.replaceState(null, "", backHash); } catch (_) {}
         }
       }
 
@@ -5740,19 +6315,26 @@
 
       function syncRouteFromHash() {
         const h = window.location.hash || "";
+        const ngAlreadyOpen = ngAppRoot && !ngAppRoot.classList.contains("app-hidden");
         if (h.startsWith("#ng/doc/")) {
-          showNGApp(false, null);
+          if (!ngAlreadyOpen) showNGApp(false, null);
           if (!openDocFromRoute(h.slice("#ng/doc/".length))) {
             if (docModal.classList.contains("open")) closeDocModal({ fromRoute: true });
             try { history.replaceState(null, "", "#ng"); } catch (_) {}
           }
           return;
         }
-        if (docModal.classList.contains("open")) closeDocModal({ fromRoute: true });
+        const wasModalOpen = docModal.classList.contains("open");
+        if (wasModalOpen) closeDocModal({ fromRoute: true });
         if (h === "#ng") {
+          // If only closing a modal while already on NG home tiles, preserve the active Answer Panel!
+          if (wasModalOpen && ngAlreadyOpen && !activeNgSectionId) return;
           showNGApp(false, null);
         } else if (h.startsWith("#ng/")) {
-          showNGApp(false, h.slice(4));
+          const targetSub = h.slice(4);
+          const curSub = activeNgSectionId ? (activeNgSubId ? `${activeNgSectionId}/${activeNgSubId}` : activeNgSectionId) : "";
+          if (wasModalOpen && ngAlreadyOpen && targetSub === curSub) return;
+          showNGApp(false, targetSub);
         } else {
           showHubView();
         }
@@ -5764,6 +6346,7 @@
       // Boot
       syncAudioControlsUI();
       renderNgHomeTiles();
+      renderRecentHistory();
       detectTTSEngine();
       if (typeof window.initJamerMiniBot === "function") {
         window.initJamerMiniBot({
