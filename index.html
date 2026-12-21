@@ -2394,6 +2394,304 @@
       overflow: hidden;
     }
 
+    /* ========== INTERACTIVE STEP-BY-STEP JOBS GUIDE ========== */
+    .job-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .job-card {
+      background: linear-gradient(180deg, rgba(16, 29, 38, 0.94), rgba(10, 18, 24, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .job-card.ready {
+      cursor: pointer;
+      border-color: rgba(46, 230, 214, 0.34);
+    }
+    .job-card.ready:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 14px 36px rgba(46, 230, 214, 0.14);
+    }
+    .job-card.soon { opacity: 0.72; }
+    .job-meta-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .job-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .job-pill.live {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.38);
+      color: #a7f3d0;
+    }
+    .job-pill.gold {
+      background: rgba(251, 191, 36, 0.13);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+
+    .tour-shell {
+      background: linear-gradient(180deg, rgba(14, 26, 35, 0.96), rgba(9, 16, 22, 0.98));
+      border: 1px solid rgba(46, 230, 214, 0.28);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
+    }
+    .tour-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tour-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 15px;
+      background: rgba(7, 13, 18, 0.86);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .tour-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tour-play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(46, 230, 214, 0.55);
+      background: linear-gradient(135deg, #2ee6d6, #14b8a6);
+      color: #051317;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(46, 230, 214, 0.28);
+      transition: transform .1s ease, filter .15s ease;
+    }
+    .tour-play-btn:hover { filter: brightness(1.06); }
+    .tour-play-btn:active { transform: scale(0.98); }
+    .tour-play-btn.playing {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 8px 22px rgba(251, 191, 36, 0.25);
+    }
+    .tour-status {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .tour-progress-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .tour-progress-fill {
+      height: 100%;
+      width: 14%;
+      background: linear-gradient(90deg, #2ee6d6, #38bdf8);
+      border-radius: 999px;
+      transition: width .3s ease;
+    }
+    .tour-stepper {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: thin;
+    }
+    .tour-step-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(11, 20, 27, 0.85);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.2px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .tour-step-pill:hover { color: var(--text); border-color: rgba(255,255,255,0.22); }
+    .tour-step-pill.done {
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+    }
+    .tour-step-pill.active {
+      background: rgba(46, 230, 214, 0.16);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(46, 230, 214, 0.35);
+    }
+    .tour-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .tour-stage { grid-template-columns: 1fr; }
+    }
+    .tour-media-box {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(46, 230, 214, 0.32);
+      background: #050a0e;
+      aspect-ratio: 16 / 9;
+      cursor: zoom-in;
+    }
+    .tour-media-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity .22s ease, transform .25s ease;
+    }
+    .tour-media-box:hover img { transform: scale(1.015); }
+    .tour-img-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(5, 11, 16, 0.84);
+      border: 1px solid rgba(46, 230, 214, 0.45);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      backdrop-filter: blur(6px);
+    }
+    .tour-zoom-hint {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: 9px;
+      background: rgba(5, 11, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .tour-info-box {
+      background: rgba(8, 15, 20, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .tour-step-title {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.35;
+    }
+    .tour-keys {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tour-key-chip {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      color: #fde68a;
+      font-size: 11.8px;
+      font-weight: 700;
+    }
+    .tour-bullets {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 9px;
+      font-size: 13.3px;
+      color: #d6edf2;
+      line-height: 1.55;
+    }
+    .craft-strip {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 15px;
+      background: rgba(8, 15, 20, 0.78);
+      border: 1px solid var(--border);
+    }
+    .craft-grid {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .craft-chip {
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 12.2px;
+      color: var(--text);
+    }
+    .craft-chip.hl {
+      background: rgba(46, 230, 214, 0.14);
+      border-color: var(--accent);
+      color: #ccfbf1;
+      font-weight: 700;
+    }
+    .img-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 10, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+      cursor: zoom-out;
+    }
+    .img-lightbox.open { display: flex; }
+    .img-lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 14px;
+      border: 1px solid rgba(46, 230, 214, 0.45);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
+    }
+
     /* NG Focused Section Detail View */
     .detail-nav-bar {
       display: flex;
@@ -2776,12 +3074,18 @@
     <button id="dockTitleBtn" class="dock-btn auto-btn dock-collapsible" type="button" title="სათაურის წაკითხვა: გამორთული (მხოლოდ ტექსტი) / ჩართული">სათ. ✕</button>
   </aside>
 
+  <!-- Fullscreen Image Lightbox for Step-by-Step Job Screenshots -->
+  <div id="jobImgLightbox" class="img-lightbox" role="dialog" aria-modal="true" title="დააჭირე დასახურად">
+    <img id="jobLightboxImg" src="" alt="Screenshot" />
+  </div>
+
   <!-- Local Data & Modular Engine -->
   <script src="servers_config.js"></script>
   <script src="laws_data.js"></script>
   <script src="simplified_data.js"></script>
   <script src="org_menus.js"></script>
   <script src="advice_data.js"></script>
+  <script src="jobs_data.js?v=20261221"></script>
   <script src="search_engine.js"></script>
   <script src="assets/overviews/manifest.js"></script>
   <script src="tts_cache.js"></script>
@@ -3149,7 +3453,17 @@
         syncAudioControlsUI();
       }
 
+      let jobTourSessionId = 0;
+      let jobTourActive = false;
+
+      function stopJobTourAudioOnly() {
+        jobTourSessionId++;
+        jobTourActive = false;
+      }
+
       function stopSpeaking() {
+        jobTourSessionId++;
+        jobTourActive = false;
         speechSessionId++;
         isPaused = false;
         introStarting = false;
@@ -4793,6 +5107,16 @@
           badge: "3 კატეგორია",
           accent: "#fb923c",
           accentBg: "rgba(251, 146, 60, 0.15)"
+        },
+        {
+          id: "jobs_group",
+          icon: "💼",
+          title: "სამუშაოები & ფულის შოვნა",
+          shortLabel: "💼 სამუშაოები",
+          desc: "კრიმინალური და ლეგალური სამუშაოების ნაბიჯ-ნაბიჯ ხმოვანი სქრინ-გაიდები (მანქანების გატაცება და სხვ.)",
+          badge: "2 მიმართულება",
+          accent: "#f59e0b",
+          accentBg: "rgba(245, 158, 11, 0.15)"
         }
       ]; // NG home tiles grid capacity: up to 9 tiles (3x3 responsive)
 
@@ -4825,6 +5149,7 @@
         laws_group: "კონსტიტუციის, კოდექსების და კანონების განყოფილება. შეგიძლია ცალკე შეხვიდე შტატის კონსტიტუციაში, 7 მთავარ კოდექსში ან 18 სპეციალურ კანონში.",
         rules_group: "NG GTA 5 RP პროექტის ოფიციალური წესები დაყოფილია 5 მიმართულებად: ძირითადი RP წესები, კრიმინალური წესები, სახელმწიფო სტრუქტურები, ოჯახები და სერვერის ღონისძიებები.",
         events_group: "აქ თავმოყრილია სერვერის ყველა ფუნქციონალური ღონისძიება და ივენთი სამ მიმართულებად: საერთო ფუნქციონალური ივენთები, კრიმინალური ორგანიზაციების ღონისძიებები და სახელმწიფო სტრუქტურების ოპერაციები.",
+        jobs_group: "სამუშაოებისა და ფულის შოვნის განყოფილება. აირჩიე კრიმინალური ან ლეგალური მიმართულება და ნახე ნაბიჯ-ნაბიჯ ხმოვანი გაიდი რეალური სქრინებით.",
         library: "სრული კანონმდებლობის ბიბლიოთეკა აერთიანებს ყველა 96 ოფიციალურ დოკუმენტს ge-gta.com-იდან კატეგორიის ფილტრითა და სწრაფი ძებნით."
       };
 
@@ -5079,6 +5404,16 @@
           }).filter((g) => g.docs.length > 0);
         }
 
+        if (sectionId === "jobs_group") {
+          const jData = window.NG_JOBS_DATA || { categories: [], jobs: [] };
+          return (jData.categories || []).map((cat) => {
+            const list = (jData.jobs || []).filter((j) => j.categoryId === cat.id);
+            const readyCount = list.filter((j) => j.ready).length;
+            const badge = readyCount ? `${readyCount} მზა გაიდი` : "მალე დაემატება";
+            return { ...cat, badge, jobs: list };
+          });
+        }
+
         return [];
       }
 
@@ -5278,6 +5613,8 @@
             renderNgOrgSingleSection(tileDef, validSub);
           } else if (sectionId === "laws_group" || sectionId === "rules_group" || sectionId === "events_group") {
             renderNgDocsSubGroupSection(subObj);
+          } else if (sectionId === "jobs_group") {
+            renderNgJobsCategorySection(subObj);
           }
         }
 
@@ -5545,6 +5882,339 @@
         }
         if (filter) filter.addEventListener("input", fill);
         fill();
+      }
+
+      function renderNgJobsCategorySection(subObj) {
+        const jobs = (subObj && subObj.jobs) || [];
+        ngDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>${subObj.icon}</span><span>${escapeHtml(subObj.title)}</span></h2>
+              <p class="section-banner-sub">${escapeHtml(subObj.desc)}</p>
+            </div>
+            <button id="secJobsOverviewSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
+          </div>
+          <div id="secJobsListWrap" class="job-cards-grid"></div>
+        `;
+        const speakBtn = ngDetailBody.querySelector("#secJobsOverviewSpeakBtn");
+        if (speakBtn) {
+          speakBtn.addEventListener("click", () => {
+            speakText(subObj.overviewSpeech || subObj.desc || "");
+          });
+        }
+        const grid = ngDetailBody.querySelector("#secJobsListWrap");
+        if (!jobs.length) {
+          grid.innerHTML = `<div class="job-card soon" style="grid-column:1/-1;"><div class="guide-rect-title">⏳ მალე დაემატება</div><div class="guide-rect-summary">ამ განყოფილებაში ეტაპობრივად დაემატება სამუშაოების სრული ხმოვანი გაიდები რეალური სქრინებით.</div></div>`;
+          return;
+        }
+        for (const job of jobs) {
+          const card = document.createElement("div");
+          card.className = "job-card " + (job.ready ? "ready" : "soon");
+          card.innerHTML = `
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <span style="font-size:28px;">${job.icon}</span>
+                <span class="job-pill ${job.ready ? "live" : ""}">${job.ready ? `✅ ${job.steps.length} ნაბიჯი · სქრინ-გაიდი` : "⏳ მალე დაემატება"}</span>
+              </div>
+              <div class="guide-rect-title" style="font-size:17px;">${escapeHtml(job.title)}</div>
+              <div style="font-size:11.5px;color:var(--accent);margin-bottom:6px;">${escapeHtml(job.tag || "")}</div>
+              <div class="guide-rect-summary">${escapeHtml(job.summary || "")}</div>
+              <div class="job-meta-row">
+                ${job.payout ? `<span class="job-pill gold">💰 ${escapeHtml(job.payout)}</span>` : ""}
+                ${job.cooldown ? `<span class="job-pill">⏱️ ${escapeHtml(job.cooldown)}</span>` : ""}
+                ${job.team ? `<span class="job-pill">👥 ${escapeHtml(job.team)}</span>` : ""}
+              </div>
+            </div>
+            ${job.ready ? `<div class="nav-tile-foot" style="margin-top:4px;"><span style="color:var(--accent);font-weight:800;">▶ ხმოვანი სქრინ-გაიდის გახსნა</span><span class="nav-tile-arrow">→</span></div>` : ""}
+          `;
+          if (job.ready) {
+            card.addEventListener("click", () => renderJobTourView(job, subObj));
+          }
+          grid.appendChild(card);
+        }
+      }
+
+      function renderJobTourView(job, parentSubObj) {
+        stopSpeaking();
+        rpTrack({ type: "item_click", server: "ng", label: `JobTour: ${job.title}` });
+        const steps = job.steps || [];
+        let curIdx = 0;
+        let isAutoTour = false;
+        let isTourPaused = false;
+        let tourAudio = null;
+
+        const craftHtml = (job.craftTable && job.craftTable.length)
+          ? `<div class="craft-strip">
+              <div style="font-size:13px;font-weight:800;color:var(--text);">🔧 ბაზის დაზგა — საჭირო ტექნიკური მასალები</div>
+              <div class="craft-grid">${job.craftTable.map((c) => `<span class="craft-chip${c.highlight ? " hl" : ""}">${escapeHtml(c.name)}: <b>${escapeHtml(c.cost)}</b></span>`).join("")}</div>
+            </div>`
+          : "";
+
+        ngDetailBody.innerHTML = `
+          <div class="tour-shell">
+            <div class="tour-header">
+              <div>
+                <button id="tourBackJobsBtn" class="back-tiles-btn" type="button" style="margin-bottom:10px;">← ${escapeHtml(parentSubObj ? parentSubObj.title : "ყველა სამუშაო")}</button>
+                <h2 class="section-banner-title" style="margin:0;"><span>${job.icon}</span><span>${escapeHtml(job.title)} — ნაბიჯ-ნაბიჯ გაიდი</span></h2>
+                <div class="job-meta-row" style="margin-top:8px;">
+                  ${job.payout ? `<span class="job-pill gold">💰 ${escapeHtml(job.payout)}</span>` : ""}
+                  ${job.cooldown ? `<span class="job-pill">⏱️ ${escapeHtml(job.cooldown)}</span>` : ""}
+                  ${job.team ? `<span class="job-pill">👥 ${escapeHtml(job.team)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="tour-controls">
+              <div class="tour-btn-group">
+                <button id="tourPlayAllBtn" class="tour-play-btn" type="button">▶ დაიწყე ხმოვანი გაიდი (ნაბიჯ-ნაბიჯ)</button>
+                <button id="tourStopBtn" class="ctrl-btn danger" type="button" style="display:none;">⏹ გაჩერება</button>
+                <button id="tourPrevBtn" class="ctrl-btn" type="button">◀ წინა</button>
+                <button id="tourNextBtn" class="ctrl-btn" type="button">შემდეგი ▶</button>
+              </div>
+              <div id="tourStatusText" class="tour-status">ნაბიჯი 1 / ${steps.length} · დააჭირე „დაიწყე ხმოვანი გაიდი“</div>
+            </div>
+
+            <div class="tour-progress-track"><div id="tourProgressFill" class="tour-progress-fill"></div></div>
+            <div id="tourStepper" class="tour-stepper"></div>
+
+            <div class="tour-stage">
+              <div id="tourMediaBox" class="tour-media-box" title="დააჭირე სრულ ეკრანზე სანახავად">
+                <img id="tourImg" src="" alt="" />
+                <div id="tourImgBadge" class="tour-img-badge"></div>
+                <div class="tour-zoom-hint">🔍 გაადიდე სქრინი</div>
+              </div>
+              <div class="tour-info-box">
+                <h3 id="tourStepTitle" class="tour-step-title"></h3>
+                <div id="tourKeys" class="tour-keys"></div>
+                <ul id="tourBullets" class="tour-bullets"></ul>
+                <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="tourSpeakOneBtn" class="mini-btn ok" type="button">🔊 ამ ნაბიჯის მოსმენა</button>
+                </div>
+              </div>
+            </div>
+            ${craftHtml}
+          </div>
+        `;
+
+        const playAllBtn = ngDetailBody.querySelector("#tourPlayAllBtn");
+        const stopBtn = ngDetailBody.querySelector("#tourStopBtn");
+        const prevBtn = ngDetailBody.querySelector("#tourPrevBtn");
+        const nextBtn = ngDetailBody.querySelector("#tourNextBtn");
+        const statusEl = ngDetailBody.querySelector("#tourStatusText");
+        const progFill = ngDetailBody.querySelector("#tourProgressFill");
+        const stepperEl = ngDetailBody.querySelector("#tourStepper");
+        const mediaBox = ngDetailBody.querySelector("#tourMediaBox");
+        const imgEl = ngDetailBody.querySelector("#tourImg");
+        const imgBadge = ngDetailBody.querySelector("#tourImgBadge");
+        const titleEl = ngDetailBody.querySelector("#tourStepTitle");
+        const keysEl = ngDetailBody.querySelector("#tourKeys");
+        const bulletsEl = ngDetailBody.querySelector("#tourBullets");
+        const speakOneBtn = ngDetailBody.querySelector("#tourSpeakOneBtn");
+
+        function syncTourButtons() {
+          if (isAutoTour && !isTourPaused) {
+            playAllBtn.classList.add("playing");
+            playAllBtn.textContent = "⏸ პაუზა";
+            stopBtn.style.display = "inline-flex";
+          } else if (isAutoTour && isTourPaused) {
+            playAllBtn.classList.remove("playing");
+            playAllBtn.textContent = "▶ გაგრძელება";
+            stopBtn.style.display = "inline-flex";
+          } else {
+            playAllBtn.classList.remove("playing");
+            playAllBtn.textContent = curIdx > 0 ? "▶ გააგრძელე ხმოვანი გაიდი" : "▶ დაიწყე ხმოვანი გაიდი (ნაბიჯ-ნაბიჯ)";
+            stopBtn.style.display = "none";
+          }
+          prevBtn.disabled = curIdx <= 0;
+          nextBtn.disabled = curIdx >= steps.length - 1;
+        }
+
+        function renderStep(idx) {
+          curIdx = Math.max(0, Math.min(steps.length - 1, idx));
+          const st = steps[curIdx];
+          if (!st) return;
+
+          imgEl.style.opacity = "0.25";
+          imgEl.src = st.image;
+          imgEl.alt = st.title;
+          imgEl.onload = () => { imgEl.style.opacity = "1"; };
+          setTimeout(() => { imgEl.style.opacity = "1"; }, 120);
+
+          imgBadge.textContent = `ნაბიჯი ${st.num} / ${steps.length} · ${st.shortTitle}`;
+          titleEl.textContent = st.title;
+          keysEl.innerHTML = (st.keys || []).map((k) => `<span class="tour-key-chip">⌨️ ${escapeHtml(k)}</span>`).join("");
+          bulletsEl.innerHTML = (st.bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join("");
+          progFill.style.width = `${Math.round(((curIdx + 1) / steps.length) * 100)}%`;
+
+          stepperEl.innerHTML = "";
+          steps.forEach((s, i) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "tour-step-pill" + (i === curIdx ? " active" : (i < curIdx ? " done" : ""));
+            b.textContent = `${s.num}. ${s.shortTitle}`;
+            b.addEventListener("click", () => {
+              renderStep(i);
+              if (isAutoTour) {
+                playStepAudio(i, true);
+              }
+            });
+            stepperEl.appendChild(b);
+          });
+
+          if (!isAutoTour) {
+            statusEl.textContent = `ნაბიჯი ${st.num} / ${steps.length} · ${st.shortTitle}`;
+          }
+          syncTourButtons();
+        }
+
+        async function playStepAudio(idx, autoAdvance) {
+          stopSpeaking();
+          renderStep(idx);
+          const st = steps[idx];
+          if (!st) return;
+
+          isAutoTour = !!autoAdvance;
+          isTourPaused = false;
+          jobTourActive = true;
+          const myTourId = ++jobTourSessionId;
+          syncTourButtons();
+          statusEl.textContent = `🔊 ნაბიჯი ${st.num} / ${steps.length} — საუბრობს ბოტი...`;
+          setSpeakingUI(true, `🔊 ნაბიჯი ${st.num}/${steps.length}: ${st.shortTitle}`);
+
+          let audioSrc = st.audio || "";
+          let shouldRevoke = false;
+          const useEka = currentVoice && currentVoice.includes("Eka");
+          if (!audioSrc || useEka) {
+            try {
+              activeAbortCtrl = new AbortController();
+              audioSrc = await fetchAudioBlobUrl(st.speech, currentVoice || "ka-GE-GiorgiNeural", "+0%", activeAbortCtrl.signal);
+              shouldRevoke = true;
+            } catch {
+              audioSrc = st.audio || "";
+            }
+          }
+          if (myTourId !== jobTourSessionId || !audioSrc) return;
+
+          const audio = new Audio(audioSrc);
+          audio.volume = currentVolume;
+          tourAudio = audio;
+          activeAudio = audio;
+
+          const cleanup = () => {
+            if (shouldRevoke) {
+              try { URL.revokeObjectURL(audioSrc); } catch {}
+            }
+          };
+
+          audio.onended = () => {
+            cleanup();
+            if (activeAudio === audio) activeAudio = null;
+            if (tourAudio === audio) tourAudio = null;
+            if (myTourId !== jobTourSessionId) return;
+
+            if (autoAdvance && idx + 1 < steps.length) {
+              statusEl.textContent = `⏭️ გადავდივართ ნაბიჯზე ${idx + 2} / ${steps.length}...`;
+              setTimeout(() => {
+                if (myTourId !== jobTourSessionId) return;
+                playStepAudio(idx + 1, true);
+              }, 650);
+            } else {
+              isAutoTour = false;
+              isTourPaused = false;
+              jobTourActive = false;
+              setSpeakingUI(false, "გაიდი დასრულდა");
+              statusEl.textContent = idx + 1 >= steps.length
+                ? `✅ გაიდი დასრულდა! (${steps.length}/${steps.length})`
+                : `ნაბიჯი ${st.num} / ${steps.length} დასრულდა`;
+              syncTourButtons();
+            }
+          };
+          audio.onerror = () => {
+            cleanup();
+            isAutoTour = false;
+            isTourPaused = false;
+            syncTourButtons();
+            statusEl.textContent = "ხმის ჩატვირთვა ვერ მოხერხდა — წაიკითხე ნაბიჯი ეკრანზე.";
+          };
+          audio.play().catch(() => {
+            cleanup();
+            isAutoTour = false;
+            syncTourButtons();
+            statusEl.textContent = "დააჭირე „დაიწყე ხმოვანი გაიდი“ ხმის ჩასართავად.";
+          });
+        }
+
+        playAllBtn.addEventListener("click", () => {
+          if (isAutoTour && tourAudio) {
+            if (!isTourPaused) {
+              tourAudio.pause();
+              isTourPaused = true;
+              statusEl.textContent = `⏸ დაპაუზებულია (ნაბიჯი ${curIdx + 1}/${steps.length})`;
+              setSpeakingUI(false, "დაპაუზებულია");
+              syncTourButtons();
+            } else {
+              tourAudio.play().catch(() => {});
+              isTourPaused = false;
+              statusEl.textContent = `🔊 ნაბიჯი ${curIdx + 1} / ${steps.length} — საუბრობს ბოტი...`;
+              setSpeakingUI(true, `🔊 ნაბიჯი ${curIdx + 1}/${steps.length}`);
+              syncTourButtons();
+            }
+            return;
+          }
+          const startIdx = curIdx >= steps.length - 1 ? 0 : curIdx;
+          playStepAudio(startIdx, true);
+        });
+
+        stopBtn.addEventListener("click", () => {
+          isAutoTour = false;
+          isTourPaused = false;
+          tourAudio = null;
+          stopSpeaking();
+          statusEl.textContent = `⏹ გაჩერებულია · ნაბიჯი ${curIdx + 1} / ${steps.length}`;
+          syncTourButtons();
+        });
+
+        prevBtn.addEventListener("click", () => {
+          if (curIdx <= 0) return;
+          if (isAutoTour) playStepAudio(curIdx - 1, true);
+          else renderStep(curIdx - 1);
+        });
+
+        nextBtn.addEventListener("click", () => {
+          if (curIdx >= steps.length - 1) return;
+          if (isAutoTour) playStepAudio(curIdx + 1, true);
+          else renderStep(curIdx + 1);
+        });
+
+        speakOneBtn.addEventListener("click", () => {
+          playStepAudio(curIdx, false);
+        });
+
+        ngDetailBody.querySelector("#tourBackJobsBtn").addEventListener("click", () => {
+          stopSpeaking();
+          renderNgJobsCategorySection(parentSubObj);
+        });
+
+        mediaBox.addEventListener("click", () => {
+          const lb = document.getElementById("jobImgLightbox");
+          const lbImg = document.getElementById("jobLightboxImg");
+          if (lb && lbImg && steps[curIdx]) {
+            lbImg.src = steps[curIdx].image;
+            lb.classList.add("open");
+          }
+        });
+
+        renderStep(0);
+      }
+
+      const jobImgLightbox = document.getElementById("jobImgLightbox");
+      if (jobImgLightbox) {
+        jobImgLightbox.addEventListener("click", () => jobImgLightbox.classList.remove("open"));
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && jobImgLightbox.classList.contains("open")) {
+            jobImgLightbox.classList.remove("open");
+          }
+        });
       }
 
       function renderNgLibrarySection() {
