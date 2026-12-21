@@ -3085,7 +3085,7 @@
   <script src="simplified_data.js"></script>
   <script src="org_menus.js"></script>
   <script src="advice_data.js"></script>
-  <script src="jobs_data.js?v=20261222"></script>
+  <script src="jobs_data.js?v=20261222b"></script>
   <script src="search_engine.js"></script>
   <script src="assets/overviews/manifest.js"></script>
   <script src="tts_cache.js"></script>
@@ -6120,14 +6120,14 @@
 
           let audioSrc = st.audio || "";
           let shouldRevoke = false;
-          const useEka = currentVoice && currentVoice.includes("Eka");
-          if (!audioSrc || useEka) {
+          // Always play pre-recorded static Cartesia MP3 when available (0 runtime TTS credits!)
+          if (!audioSrc) {
             try {
               activeAbortCtrl = new AbortController();
               audioSrc = await fetchAudioBlobUrl(st.speech, currentVoice || "ka-GE-GiorgiNeural", "+0%", activeAbortCtrl.signal);
               shouldRevoke = true;
             } catch {
-              audioSrc = st.audio || "";
+              audioSrc = "";
             }
           }
           if (myTourId !== jobTourSessionId || !audioSrc) return;
