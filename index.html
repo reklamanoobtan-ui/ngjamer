@@ -5050,8 +5050,8 @@
           icon: "🏴",
           title: "კრაიმი, ბაიკერები & ოჯახები",
           shortLabel: "🏴 კრაიმი",
-          desc: "4 ბანდა, 2 ბაიკერული კლუბი (MC), კრიმინალური ოჯახები, გეტო და ძარცვის წესები",
-          badge: "3 მიმართულება",
+          desc: "4 ბანდა, 2 ბაიკერული კლუბი (MC), კრიმინალური ოჯახები, გეტო და კრიმინალური ღონისძიებები",
+          badge: "4 მიმართულება",
           accent: "#f87171",
           accentBg: "rgba(248, 113, 113, 0.14)",
           orgIds: ["crime", "bikers", "family"]
@@ -5061,8 +5061,8 @@
           icon: "🚓",
           title: "ძალოვანი სტრუქტურები",
           shortLabel: "🚓 ძალოვნები",
-          desc: "პოლიცია, სუს (SSG), სსს (SIS), ეროვნული გვარდია და სპს (ციხე)",
-          badge: "5 უწყება",
+          desc: "პოლიცია, სუს (SSG), სსს (SIS), ეროვნული გვარდია, სპს (ციხე) და ძალოვნების ღონისძიებები",
+          badge: "6 მიმართულება",
           accent: "#60a5fa",
           accentBg: "rgba(96, 165, 250, 0.14)",
           orgIds: ["police", "ssg", "sis", "guard", "sps"]
@@ -5235,7 +5235,7 @@
 
         const tileDef = NG_TILE_SECTIONS.find((t) => t.id === sectionId);
         if (tileDef && tileDef.orgIds) {
-          return tileDef.orgIds.map((oid, idx) => {
+          const items = tileDef.orgIds.map((oid, idx) => {
             const org = orgById.get(oid);
             if (!org) return null;
             const pal = NG_SUB_ACCENTS[idx % NG_SUB_ACCENTS.length];
@@ -5252,6 +5252,41 @@
               overviewSpeech: org.overviewSpeech
             };
           }).filter(Boolean);
+
+          if (sectionId === "crime_group") {
+            const crimeEvDocs = [73, 88, 80, 81, 87, 90, 74, 94, 91, 93, 96, 89]
+              .map((id) => engine.docById.get(id))
+              .filter(Boolean);
+            items.push({
+              id: "crime_events",
+              icon: "🎯",
+              title: "კრიმინალური ღონისძიებები",
+              shortLabel: "🎯 ღონისძიებები",
+              desc: "გრაფიტის ომი, ტერიტორიის კაპტი, ბენზინგასამართების ომი, ოჯახების ომი, ჰამერები, მატარებელი, AirDrop და ძარცვა",
+              badge: `${crimeEvDocs.length} ივენთი`,
+              accent: "#fb923c",
+              accentBg: "rgba(251, 146, 60, 0.15)",
+              docs: crimeEvDocs,
+              overviewSpeech: "კრიმინალურ სტრუქტურებთან დაკავშირებული ყველა ღონისძიება: გრაფიტის ომი, კაპტები, ბენზინგასამართების ომი, ჰამერების ომი, მატარებელი, აირდროპი და ბანკების ძარცვა."
+            });
+          } else if (sectionId === "forces_group") {
+            const forcesEvDocs = [92, 95, 76, 75, 94, 91, 93, 74, 90]
+              .map((id) => engine.docById.get(id))
+              .filter(Boolean);
+            items.push({
+              id: "forces_events",
+              icon: "🎯",
+              title: "ძალოვნების ღონისძიებები",
+              shortLabel: "🎯 ღონისძიებები",
+              desc: "FZ-ზე თავდასხმა და დაცვა, მომარაგება, რეიდები, საომარი მდგომარეობა, ჰამერების ომი, მატარებელი და AirDrop",
+              badge: `${forcesEvDocs.length} ივენთი`,
+              accent: "#fb923c",
+              accentBg: "rgba(251, 146, 60, 0.15)",
+              docs: forcesEvDocs,
+              overviewSpeech: "ძალოვანი სტრუქტურების ღონისძიებები და სპეცოპერაციები: ფორტ ზანკუდოს დაცვა, მომარაგების კოლონა, რეიდები, საომარი მდგომარეობა, ჰამერების ომი, მატარებელი და აირდროპი."
+            });
+          }
+          return items;
         }
 
         if (sectionId === "laws_group") {
@@ -5608,6 +5643,8 @@
           autoSpeech = (subObj && (subObj.overviewSpeech || subObj.desc)) || "";
           if (sectionId === "advice") {
             renderNgAdviceSubSection(subObj);
+          } else if (subObj && Array.isArray(subObj.docs)) {
+            renderNgDocsSubGroupSection(subObj);
           } else if (tileDef && tileDef.orgIds) {
             activeSubOrgByTile[tileDef.id] = validSub;
             renderNgOrgSingleSection(tileDef, validSub);
