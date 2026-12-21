@@ -54,10 +54,144 @@
     let micAnySpeech = false;
     let micLastTarget = "main";
     let micDiag = null;
+    let micCustomStream = null;
+    let micNetworkRetries = 0;
+    let mediaRecorder = null;
+    let mediaRecChunks = [];
+    let mediaRecActive = false;
+    let mediaRecCancel = false;
+    let preferServerSTT = false;
+    let serverSTTCheckPromise = null;
+    let serverSTTAvailable = null; // null = unknown, true/false = probed
     let mainMicBtn = null;
     let followupMicBtn = null;
     let topMiniBtn = null;
     let dockMiniBtn = null;
+
+    const MIC_SAVED_ID_KEY = "jmr_mic_device_id_v1";
+    const MIC_SAVED_LABEL_KEY = "jmr_mic_device_label_v1";
+
+    function loadSavedMicDevice() {
+      try {
+        return {
+          deviceId: String(localStorage.getItem(MIC_SAVED_ID_KEY) || ""),
+          label: String(localStorage.getItem(MIC_SAVED_LABEL_KEY) || "")
+        };
+      } catch (_) {
+        return { deviceId: "", label: "" };
+      }
+    }
+
+    function saveMicDevice(deviceId, label) {
+      const id = String(deviceId || "");
+      const lbl = String(label || "");
+      try {
+        if (id) {
+          localStorage.setItem(MIC_SAVED_ID_KEY, id);
+          localStorage.setItem(MIC_SAVED_LABEL_KEY, lbl);
+        } else {
+          localStorage.removeItem(MIC_SAVED_ID_KEY);
+          localStorage.removeItem(MIC_SAVED_LABEL_KEY);
+        }
+      } catch (_) {}
+      return { deviceId: id, label: lbl };
+    }
+
+    function resolveSavedDeviceId(devices, saved) {
+      const s = saved || loadSavedMicDevice();
+      const list = Array.isArray(devices) ? devices : [];
+      if (s.deviceId && list.some((d) => d && d.deviceId === s.deviceId)) {
+        return s.deviceId;
+      }
+      if (s.label) {
+        const byLbl = list.find((d) => d && d.label === s.label);
+        if (byLbl && byLbl.deviceId) return byLbl.deviceId;
+      }
+      return "";
+    }
+
+    function releaseMicCustomStream() {
+      if (micCustomStream && typeof micCustomStream.getTracks === "function") {
+        try {
+          micCustomStream.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} });
+        } catch (_) {}
+      }
+      micCustomStream = null;
+    }
+
+    async function acquireMicStream(forceOpen) {
+      const nav = global.navigator || {};
+      if (!nav.mediaDevices || typeof nav.mediaDevices.getUserMedia !== "function") return null;
+      const saved = loadSavedMicDevice();
+      if (!forceOpen && !saved.deviceId && !saved.label) return null;
+
+      // Reuse already-live stream if it matches
+      if (micCustomStream) {
+        const tr = micCustomStream.getAudioTracks && micCustomStream.getAudioTracks()[0];
+        if (tr && tr.readyState === "live") return micCustomStream;
+        releaseMicCustomStream();
+      }
+
+      let targetId = saved.deviceId || "";
+      if ((saved.deviceId || saved.label) && typeof nav.mediaDevices.enumerateDevices === "function") {
+        try {
+          const all = await nav.mediaDevices.enumerateDevices();
+          const inputs = (all || []).filter((d) => d && d.kind === "audioinput");
+          const matched = resolveSavedDeviceId(inputs, saved);
+          if (matched) targetId = matched;
+        } catch (_) {}
+      }
+
+      const baseConstraints = { echoCancellation: true, noiseSuppression: true };
+      if (targetId) {
+        try {
+          const st = await nav.mediaDevices.getUserMedia({
+            audio: Object.assign({ deviceId: { exact: targetId } }, baseConstraints)
+          });
+          micCustomStream = st;
+          return st;
+        } catch (_) {
+          // Selected device may have been unplugged; fall back cleanly to default
+        }
+      }
+      if (!forceOpen) return null;
+      try {
+        const st = await nav.mediaDevices.getUserMedia({ audio: baseConstraints });
+        micCustomStream = st;
+        return st;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function checkServerSTTAvailable() {
+      if (serverSTTAvailable !== null) return serverSTTAvailable;
+      if (!serverSTTCheckPromise) {
+        serverSTTCheckPromise = (async () => {
+          if (!global.location || !/^https?:/i.test(global.location.protocol || "")) {
+            serverSTTAvailable = false;
+            return false;
+          }
+          try {
+            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 3000) : null;
+            const r = await fetch("/api/stt?status=1", ctrl ? { signal: ctrl.signal } : undefined);
+            if (timer) clearTimeout(timer);
+            if (!r.ok) {
+              serverSTTAvailable = false;
+              return false;
+            }
+            const d = await r.json().catch(() => ({}));
+            serverSTTAvailable = Boolean(d && d.ok && d.configured);
+            return serverSTTAvailable;
+          } catch (_) {
+            serverSTTAvailable = false;
+            return false;
+          }
+        })();
+      }
+      return serverSTTCheckPromise;
+    }
 
     const MIC_DIAG_CSS = `
       .jmr-diag-overlay {
@@ -139,15 +273,40 @@
         margin-bottom: 8px;
         flex-wrap: wrap;
       }
+      .jmr-diag-select-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: 100%;
+        flex-wrap: wrap;
+      }
       .jmr-diag-select {
+        flex: 1 1 220px;
         max-width: 100%;
         background: #08131c;
         color: #e2e8f0;
         border: 1px solid rgba(46, 230, 214, 0.35);
         border-radius: 8px;
-        padding: 5px 8px;
+        padding: 6px 8px;
         font-family: inherit;
         font-size: 12px;
+      }
+      .jmr-diag-btn.save {
+        background: rgba(34, 197, 94, 0.16);
+        border-color: rgba(34, 197, 94, 0.55);
+        color: #bbf7d0;
+        padding: 6px 11px;
+        white-space: nowrap;
+      }
+      .jmr-diag-btn.save:hover {
+        background: rgba(34, 197, 94, 0.28);
+        border-color: #22c55e;
+        color: #ffffff;
+      }
+      .jmr-diag-saved-note {
+        font-size: 11.8px;
+        color: #86efac;
+        margin-bottom: 7px;
       }
       .jmr-diag-meter-wrap {
         height: 12px;
@@ -1048,8 +1207,10 @@
       const pick = (re) => { const m = ua.match(re); return (m && m[1]) || ""; };
       let name = "უცნობი";
       let version = "";
+      const isBrave = Boolean(nav.brave);
       if (/Edg\//.test(ua)) { name = "Microsoft Edge"; version = pick(/Edg\/([\d.]+)/); }
       else if (/OPR\//.test(ua)) { name = "Opera"; version = pick(/OPR\/([\d.]+)/); }
+      else if (isBrave) { name = "Brave"; version = pick(/Chrome\/([\d.]+)/); }
       else if (/SamsungBrowser\//.test(ua)) { name = "Samsung Internet"; version = pick(/SamsungBrowser\/([\d.]+)/); }
       else if (/YaBrowser\//.test(ua)) { name = "Yandex Browser"; version = pick(/YaBrowser\/([\d.]+)/); }
       else if (/FxiOS\//.test(ua)) { name = "Firefox (iOS)"; version = pick(/FxiOS\/([\d.]+)/); }
@@ -1173,7 +1334,13 @@
       } else if (data.permission === "unknown" && data.speechSupported) {
         steps.push("თუ ბრაუზერი ნებართვას არ ითხოვს — მისამართის ველში 🔒-ზე დააჭირე და Microphone → Allow მონიშნე.");
       }
-      if (reason === "network" || !data.onLine) steps.push("გამორთე VPN/Proxy ან შეცვალე ინტერნეტი — Chrome-ის ხმის ამოცნობა გარე სერვისს იყენებს.");
+      if (reason === "network" || !data.onLine) {
+        if (env.name === "Brave") {
+          steps.push("Brave ბრაუზერი შიდად ბლოკავს Google-ის ხმის ამოცნობის სერვისს (network შეცდომა). გახსენი საიტი Google Chrome-ში ან Microsoft Edge-ში.");
+        } else {
+          steps.push("გამორთე VPN/Proxy ან AdBlock — ბრაუზერის ხმის ამოცნობა გარე სერვისს იყენებს (ან სცადე სტანდარტული Chrome / Edge).");
+        }
+      }
       if (data.devices.length === 0) steps.push("მიკროფონი სისტემას ვერ ხედავს — შეაერთე ის ან შეამოწმე Sound settings → Input.");
       else steps.push("შეამოწმე მიკროფონი mute-ზე არ არის და სისტემაში სწორი მიკროფონია არჩეული (ზემოთ სიიდანაც შეგიძლია არჩევა).");
       if (env.os === "Windows") steps.push("Windows-ზე: Settings → Privacy & security → Microphone → ჩართე „Microphone access“ და ნება მიეცი ბრაუზერს.");
@@ -1287,7 +1454,7 @@
         if (micDiag.refs.meter) micDiag.refs.meter.style.width = pct + "%";
         if (pct >= 7) heard = true;
         if (heard) {
-          setDiagTestStatus(`✅ ხმა აღიქმება!${label ? " მიკროფონი: " + label + "." : ""} თუ საიტი მაინც ვერ იგებს, პრობლემა ხმის ამოცნობის სერვისშია — სცადე Chrome/Edge და გამორთე VPN.`, "ok");
+          setDiagTestStatus(`✅ ხმა აღიქმება!${label ? " მიკროფონი: " + label + "." : ""} დააჭირე „💾 შენახვა“ და შემდეგ „🔄 სცადე ისევ“ (თუ ისევ network შეცდომაა — ბრაუზერის ხმის სერვისია დაბლოკილი).`, "ok");
         } else if (Date.now() - startedAt > 3200 && Date.now() - lastWarnAt > 1500) {
           lastWarnAt = Date.now();
           const secs = Math.round((Date.now() - startedAt) / 1000);
@@ -1389,12 +1556,16 @@
       checks.push({ status: perm.status, label: "მიკროფონის ნებართვა", value: perm.value });
       let devStatus = "ok";
       let devText = "";
+      const savedMic = loadSavedMicDevice();
       if (!data.devices.length) {
         devStatus = "bad";
         devText = data.deviceError ? `ვერ მოიძებნა (${data.deviceError})` : "მიკროფონი არ ჩანს";
       } else {
         const labels = data.devices.map((dv) => dv.label).filter(Boolean);
         devText = `${data.devices.length} მიკროფონი` + (labels.length ? `: ${labels.slice(0, 2).join(", ")}${labels.length > 2 ? "…" : ""}` : " (სახელების სანახავად საჭიროა ნებართვა)");
+        if (savedMic.label || savedMic.deviceId) {
+          devText += ` · 💾 შენახული: ${savedMic.label || "არჩეული მიკროფონი"}`;
+        }
       }
       checks.push({ status: devStatus, label: "მიკროფონის მოწყობილობა", value: devText });
       checks.push({ status: data.onLine ? "ok" : "warn", label: "ინტერნეტი", value: data.onLine ? "ონლაინ" : "გამორთულია" });
@@ -1424,7 +1595,10 @@
 
       if (refs.deviceSelect) {
         const select = refs.deviceSelect;
-        const prev = micDiag.selectedDeviceId !== undefined ? micDiag.selectedDeviceId : (select.value || "");
+        const saved = loadSavedMicDevice();
+        const prev = micDiag.selectedDeviceId !== undefined && micDiag.selectedDeviceId !== ""
+          ? micDiag.selectedDeviceId
+          : (resolveSavedDeviceId(data.devices, saved) || select.value || "");
         select.innerHTML = "";
         const autoOpt = doc.createElement("option");
         autoOpt.value = "";
@@ -1438,8 +1612,19 @@
         });
         const hasPrev = prev && Array.from(select.options).some((o) => o.value === prev);
         select.value = hasPrev ? prev : "";
-        select.style.display = data.devices.length > 1 ? "" : "none";
+        const showPicker = data.devices.length > 0;
+        if (refs.selectRow) refs.selectRow.style.display = showPicker ? "flex" : "none";
+        select.style.display = showPicker ? "" : "none";
         micDiag.selectedDeviceId = select.value;
+        const chosenOpt = select.options[select.selectedIndex];
+        micDiag.selectedDeviceLabel = select.value && chosenOpt ? chosenOpt.textContent : "";
+        if (refs.savedMicNote) {
+          if (saved.deviceId || saved.label) {
+            refs.savedMicNote.textContent = `💾 შენახული მიკროფონი: ${saved.label || micDiag.selectedDeviceLabel || "არჩეული მიკროფონი"}`;
+          } else {
+            refs.savedMicNote.textContent = "🎤 ახლა არჩეულია ნაგულისხმევი მიკროფონი — აირჩიე სასურველი და დააჭირე „💾 შენახვა“.";
+          }
+        }
       }
 
       if (refs.help) {
@@ -1516,9 +1701,13 @@
           <div class="jmr-diag-checks" data-ref="checks"></div>
           <div class="jmr-diag-test">
             <div class="jmr-diag-test-head">
-              <span>🎤 მიკროფონის ტესტი — მოდის თუ არა ხმა?</span>
-              <select class="jmr-diag-select" data-ref="deviceSelect" style="display:none;" title="მიკროფონის არჩევა"></select>
+              <span>🎤 მიკროფონის არჩევა და ტესტი — მოდის თუ არა ხმა?</span>
+              <div class="jmr-diag-select-row" data-ref="selectRow" style="display:none;">
+                <select class="jmr-diag-select" data-ref="deviceSelect" title="მიკროფონის არჩევა"></select>
+                <button type="button" class="jmr-diag-btn save" data-ref="saveMicBtn">💾 შენახვა</button>
+              </div>
             </div>
+            <div class="jmr-diag-saved-note" data-ref="savedMicNote"></div>
             <div class="jmr-diag-meter-wrap"><div class="jmr-diag-meter" data-ref="meter"></div></div>
             <div class="jmr-diag-test-status" data-ref="testStatus" data-tone="info">დაჭირე „მიკროფონის ტესტს“ — ვნახავთ, მოდის თუ არა ხმა მიკროფონიდან.</div>
           </div>
@@ -1538,7 +1727,10 @@
         reason: q("reason"),
         close: q("close"),
         checks: q("checks"),
+        selectRow: q("selectRow"),
         deviceSelect: q("deviceSelect"),
+        saveMicBtn: q("saveMicBtn"),
+        savedMicNote: q("savedMicNote"),
         meter: q("meter"),
         testStatus: q("testStatus"),
         help: q("help"),
@@ -1555,6 +1747,7 @@
           closeMicDiagnostics();
         }
       };
+      const savedInit = loadSavedMicDevice();
       micDiag = {
         overlay,
         doc,
@@ -1567,8 +1760,40 @@
         analyser: null,
         testInterval: null,
         testRunning: false,
-        selectedDeviceId: "",
+        selectedDeviceId: savedInit.deviceId || "",
+        selectedDeviceLabel: savedInit.label || "",
         keyHandler,
+      };
+      const persistSelectedMic = (showFeedback) => {
+        if (!micDiag || !refs.deviceSelect) return;
+        const val = refs.deviceSelect.value || "";
+        const opt = refs.deviceSelect.options[refs.deviceSelect.selectedIndex];
+        const lbl = val && opt ? opt.textContent : "";
+        micDiag.selectedDeviceId = val;
+        micDiag.selectedDeviceLabel = lbl;
+        saveMicDevice(val, lbl);
+        releaseMicCustomStream();
+        if (refs.savedMicNote) {
+          refs.savedMicNote.textContent = val
+            ? `💾 შენახული მიკროფონი: ${lbl}`
+            : "🎤 შენახულია: ავტომატური (ნაგულისხმევი მიკროფონი)";
+        }
+        if (showFeedback) {
+          if (refs.saveMicBtn) {
+            refs.saveMicBtn.textContent = "✅ შეინახა!";
+            setTimeout(() => {
+              if (micDiag && micDiag.refs && micDiag.refs.saveMicBtn) {
+                micDiag.refs.saveMicBtn.textContent = "💾 შენახვა";
+              }
+            }, 1800);
+          }
+          setDiagTestStatus(
+            val
+              ? `✅ მიკროფონი შეინახა (${lbl})! ახლა დააჭირე „🔄 სცადე ისევ“.`
+              : "✅ არჩეულია ავტომატური (ნაგულისხმევი) მიკროფონი.",
+            "ok"
+          );
+        }
       };
       refs.close.addEventListener("click", () => closeMicDiagnostics());
       overlay.addEventListener("click", (e) => { if (e.target === overlay) closeMicDiagnostics(); });
@@ -1578,7 +1803,14 @@
         if (micDiag.testRunning) stopMicTest();
         else startMicTest();
       });
+      if (refs.saveMicBtn) {
+        refs.saveMicBtn.addEventListener("click", () => {
+          persistSelectedMic(true);
+          refreshMicDiagnostics();
+        });
+      }
       refs.retryBtn.addEventListener("click", () => {
+        persistSelectedMic(false);
         const t = (micDiag && micDiag.target) || micLastTarget || "main";
         closeMicDiagnostics();
         setTimeout(() => toggleMicrophone(t), 220);
@@ -1587,7 +1819,7 @@
       refs.refreshBtn.addEventListener("click", () => refreshMicDiagnostics());
       refs.deviceSelect.addEventListener("change", () => {
         if (!micDiag) return;
-        micDiag.selectedDeviceId = refs.deviceSelect.value || "";
+        persistSelectedMic(true);
         if (micDiag.testRunning) startMicTest();
       });
       (doc.body || doc.documentElement).appendChild(overlay);
@@ -1687,6 +1919,20 @@
       micSessionPieces = [];
     }
 
+    function stopMediaRecorderIfAny(abort) {
+      const mr = mediaRecorder;
+      mediaRecorder = null;
+      mediaRecActive = false;
+      if (abort) mediaRecCancel = true;
+      if (mr && mr.state && mr.state !== "inactive") {
+        try { mr.stop(); } catch (_) {}
+      }
+      if (abort) {
+        mediaRecChunks = [];
+        releaseMicCustomStream();
+      }
+    }
+
     function resetMicInternalState() {
       clearTimeout(micStopTimer);
       micStopTimer = null;
@@ -1701,6 +1947,9 @@
       micFinalText = "";
       micSessionPieces = [];
       micConsecutiveQuickEnds = 0;
+      micNetworkRetries = 0;
+      mediaRecActive = false;
+      releaseMicCustomStream();
       if (micTargetInput && micOrigPlaceholder) {
         micTargetInput.placeholder = micOrigPlaceholder;
       }
@@ -1726,6 +1975,7 @@
       const target = activeMicTarget || micLastTarget;
       const collected = currentMicText();
       detachRecognition(true);
+      stopMediaRecorderIfAny(true);
       micSessionWindow = [];
       resetMicInternalState();
       if (collected && target) {
@@ -1739,12 +1989,13 @@
     }
 
     function finishStop() {
-      const hadSession = manualMicActive || micStopping || !!recognition || activeMicTarget !== null || !!micRestartTimer || !!micStopTimer;
+      const hadSession = manualMicActive || micStopping || !!recognition || mediaRecActive || activeMicTarget !== null || !!micRestartTimer || !!micStopTimer;
       if (!hadSession) return;
       const target = activeMicTarget;
       const send = micStopSend;
       const fullText = currentMicText();
       detachRecognition(false);
+      stopMediaRecorderIfAny(true);
       resetMicInternalState();
       hideMicToast();
       if (send && fullText && target) {
@@ -1755,14 +2006,31 @@
     }
 
     function cancelMicrophone() {
-      if (!manualMicActive && !micStopping && !recognition && activeMicTarget === null) return;
+      if (!manualMicActive && !micStopping && !recognition && !mediaRecActive && activeMicTarget === null) return;
       micStopSend = false;
       detachRecognition(true);
+      stopMediaRecorderIfAny(true);
       resetMicInternalState();
       hideMicToast();
     }
 
     function stopMicrophone(sendCollected = true) {
+      if (mediaRecActive && mediaRecorder) {
+        micStopSend = !!sendCollected;
+        mediaRecCancel = !sendCollected;
+        manualMicActive = false;
+        micStopping = true;
+        clearTimeout(micSilenceTimer);
+        micSilenceTimer = null;
+        if (sendCollected) showMicToast("⏳ ვამუშავებ ხმას...", { sticky: true });
+        else hideMicToast();
+        try {
+          if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
+        } catch (_) {
+          finishStop();
+        }
+        return;
+      }
       if (micStopping) {
         micStopSend = !!sendCollected;
         return;
@@ -1799,10 +2067,122 @@
       }
     }
 
-    function startRecognitionSession(target) {
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        try {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("FileReader failed"));
+          reader.readAsDataURL(blob);
+        } catch (e) {
+          reject(e);
+        }
+      });
+    }
+
+    async function startServerSTTRecording(target) {
+      if (typeof global.MediaRecorder === "undefined") {
+        failMicrophone("unsupported");
+        return;
+      }
+      clearTimeout(micSilenceTimer);
+      micSilenceTimer = null;
+      const stream = await acquireMicStream(true);
+      if (!manualMicActive) {
+        releaseMicCustomStream();
+        return;
+      }
+      if (!stream) {
+        failMicrophone("audio-capture");
+        return;
+      }
+      let mime = "";
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+      if (typeof global.MediaRecorder.isTypeSupported === "function") {
+        for (const c of candidates) {
+          if (global.MediaRecorder.isTypeSupported(c)) { mime = c; break; }
+        }
+      }
+      let mr;
+      try {
+        mr = mime ? new global.MediaRecorder(stream, { mimeType: mime }) : new global.MediaRecorder(stream);
+      } catch (_) {
+        try { mr = new global.MediaRecorder(stream); } catch (e) {
+          failMicrophone("unsupported");
+          return;
+        }
+      }
+      mediaRecorder = mr;
+      mediaRecChunks = [];
+      mediaRecActive = true;
+      mediaRecCancel = false;
+      const saved = loadSavedMicDevice();
+      const micTag = saved.label ? ` (${saved.label.slice(0, 26)})` : "";
+      showMicToast(`🎙️ გისმენ${micTag}... დასრულებისას დააჭირე 🔴-ს ან Enter-ს`, { sticky: true });
+
+      mr.ondataavailable = (ev) => {
+        if (ev && ev.data && ev.data.size > 0) mediaRecChunks.push(ev.data);
+      };
+      mr.onerror = () => {
+        failMicrophone("audio-capture");
+      };
+      mr.onstop = async () => {
+        const shouldCancel = mediaRecCancel;
+        const chunks = mediaRecChunks.slice();
+        const usedMime = mr.mimeType || mime || "audio/webm";
+        mediaRecorder = null;
+        mediaRecActive = false;
+        mediaRecChunks = [];
+        const sendTarget = activeMicTarget || target;
+        resetMicInternalState();
+        if (shouldCancel) {
+          hideMicToast();
+          return;
+        }
+        const blob = new Blob(chunks, { type: usedMime });
+        if (!blob.size || blob.size < 400) {
+          hideMicToast();
+          openMicDiagnostics("no-speech", sendTarget);
+          return;
+        }
+        showMicToast("⏳ ვამუშავებ ქართულ ხმას...", { sticky: true });
+        try {
+          const b64 = await blobToBase64(blob);
+          const resp = await fetch("/api/stt", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ audioBase64: b64, mimeType: usedMime, lang: "ka" })
+          });
+          const data = await resp.json().catch(() => ({}));
+          hideMicToast();
+          if (resp.ok && data && data.ok && data.text) {
+            dispatchSpoken(sendTarget, data.text);
+          } else if (resp.ok && data && data.ok && !data.text) {
+            openMicDiagnostics("no-speech", sendTarget);
+          } else {
+            openMicDiagnostics("network", sendTarget);
+          }
+        } catch (_) {
+          hideMicToast();
+          openMicDiagnostics("network", sendTarget);
+        }
+      };
+
+      try {
+        mr.start(250);
+      } catch (_) {
+        failMicrophone("audio-capture");
+      }
+    }
+
+    async function startRecognitionSession(target) {
       if (!manualMicActive) return;
       const Ctor = getSpeechRecCtor();
       if (!Ctor) {
+        if (await checkServerSTTAvailable()) {
+          startServerSTTRecording(target);
+          return;
+        }
         failMicrophone("stalled");
         return;
       }
@@ -1812,6 +2192,22 @@
       if (micSessionWindow.length > 14) {
         failMicrophone("voice-loop");
         return;
+      }
+
+      // If the user explicitly saved a specific microphone, capture its live MediaStreamTrack
+      // and pass it to SpeechRecognition.start(track) (supported natively in Chrome/Edge 135+).
+      let customTrack = null;
+      const savedMic = loadSavedMicDevice();
+      if (savedMic.deviceId || savedMic.label) {
+        const st = await acquireMicStream(false);
+        if (!manualMicActive) {
+          releaseMicCustomStream();
+          return;
+        }
+        if (st && typeof st.getAudioTracks === "function") {
+          const tr = st.getAudioTracks()[0];
+          if (tr && tr.readyState === "live") customTrack = tr;
+        }
       }
 
       const rec = new Ctor();
@@ -1826,6 +2222,7 @@
 
       rec.onresult = (ev) => {
         if (recognition !== rec) return;
+        micNetworkRetries = 0;
         const results = (ev && ev.results) || [];
         // Keep results in their original index order and overwrite each slot, so
         // repeated/duplicate final events or out-of-order finalization never duplicate or scramble text.
@@ -1853,9 +2250,39 @@
         } else if (err === "audio-capture") {
           failMicrophone("audio-capture");
         } else if (err === "network") {
-          failMicrophone("network");
+          // 1) Try one quick retry in case of a transient socket blip.
+          if (micNetworkRetries < 1 && !micAnySpeech) {
+            micNetworkRetries++;
+            detachRecognition(true);
+            clearTimeout(micRestartTimer);
+            micRestartTimer = setTimeout(() => {
+              micRestartTimer = null;
+              if (manualMicActive) startRecognitionSession(target);
+            }, 320);
+            return;
+          }
+          // 2) If server STT (/api/stt) is configured, seamlessly switch to MediaRecorder + saved mic!
+          detachRecognition(true);
+          checkServerSTTAvailable().then((hasServerStt) => {
+            if (!manualMicActive) return;
+            if (hasServerStt) {
+              preferServerSTT = true;
+              startServerSTTRecording(target);
+            } else {
+              failMicrophone("network");
+            }
+          });
         } else if (err === "language-not-supported") {
-          failMicrophone("language");
+          detachRecognition(true);
+          checkServerSTTAvailable().then((hasServerStt) => {
+            if (!manualMicActive) return;
+            if (hasServerStt) {
+              preferServerSTT = true;
+              startServerSTTRecording(target);
+            } else {
+              failMicrophone("language");
+            }
+          });
         }
         // "no-speech" / "aborted" are transient while the user is still listening: onend restarts.
       };
@@ -1888,7 +2315,17 @@
       };
 
       try {
-        rec.start();
+        if (customTrack) {
+          try {
+            rec.start(customTrack);
+          } catch (trackErr) {
+            // Older browsers reject a MediaStreamTrack argument — fall back cleanly to default start()
+            if (trackErr && trackErr.name === "InvalidStateError") throw trackErr;
+            rec.start();
+          }
+        } else {
+          rec.start();
+        }
       } catch (_) {
         if (recognition === rec) recognition = null;
         if (micStopping) {
@@ -1908,14 +2345,14 @@
       }
     }
 
-    function toggleMicrophone(target = "main") {
+    async function toggleMicrophone(target = "main") {
       if (micStopping) {
         const samePending = activeMicTarget === target;
         micStopSend = !!samePending;
         finishStop();
         if (samePending) return;
       }
-      if (manualMicActive) {
+      if (manualMicActive || mediaRecActive) {
         if (activeMicTarget === target) {
           // Clicking the active red mic finishes gracefully and sends the spoken question.
           stopMicrophone(true);
@@ -1930,9 +2367,13 @@
         return;
       }
       const Ctor = getSpeechRecCtor();
-      if (!Ctor) {
-        openMicDiagnostics("unsupported", target);
-        return;
+      const useServerDirect = preferServerSTT || !Ctor;
+      if (useServerDirect) {
+        const hasServerStt = await checkServerSTTAvailable();
+        if (!hasServerStt && !Ctor) {
+          openMicDiagnostics("unsupported", target);
+          return;
+        }
       }
       // Pause bot audio before listening so mic never captures bot's own voice
       if (onStopAudio) {
@@ -1942,6 +2383,7 @@
       micFinalText = "";
       micSessionPieces = [];
       micConsecutiveQuickEnds = 0;
+      micNetworkRetries = 0;
       micSessionWindow = [];
       micAnySpeech = false;
       micStopping = false;
@@ -1960,12 +2402,18 @@
 
       manualMicActive = true;
       setMicButtonsState(target);
-      showMicToast("🎙️ გისმენ... ილაპარაკე, დასრულებისას დააჭირე 🔴-ს ან Enter-ს", { sticky: true });
+      if (preferServerSTT || (!Ctor && serverSTTAvailable)) {
+        startServerSTTRecording(target);
+        return;
+      }
+      const savedMic = loadSavedMicDevice();
+      const micTag = savedMic.label ? ` (${savedMic.label.slice(0, 26)})` : "";
+      showMicToast(`🎙️ გისმენ${micTag}... ილაპარაკე, დასრულებისას დააჭირე 🔴-ს ან Enter-ს`, { sticky: true });
       startRecognitionSession(target);
       clearTimeout(micSilenceTimer);
       micSilenceTimer = setTimeout(() => {
         micSilenceTimer = null;
-        if (!manualMicActive || micAnySpeech) return;
+        if (!manualMicActive || micAnySpeech || mediaRecActive) return;
         const t = activeMicTarget || target || micLastTarget;
         micStopSend = false;
         finishStop();

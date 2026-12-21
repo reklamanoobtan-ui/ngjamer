@@ -53,6 +53,9 @@
     "api/tts.js": {
       "maxDuration": 30
     },
+    "api/stt.js": {
+      "maxDuration": 25
+    },
     "api/track.js": {
       "maxDuration": 15
     },

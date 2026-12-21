@@ -4,6 +4,17 @@
 
 ---
 
+## [2026-12-22] მიკროფონის არჩევის შენახვა (`💾 შენახვა`), `SpeechRecognition.start(track)` და სერვერული STT fallback (`/api/stt`)
+- `mini_bot_widget.js`:
+  - **არჩეული მიკროფონის მუდმივი შენახვა (`localStorage`):** დიაგნოსტიკის ფანჯარაში დაემატა **`💾 შენახვა`** ღილაკი და შენახული მიკროფონის ინდიკატორი (`jmr_mic_device_id_v1` / `jmr_mic_device_label_v1`). ჩამოსაშლელი სიიდან არჩევაც ავტომატურად ინახავს და ახსოვს გვერდის განახლების შემდეგაც.
+  - **არჩეული მიკროფონის რეალური გამოყენება ხმის ამოცნობაში:** `startRecognitionSession` იღებს შენახული `deviceId`-ის ცოცხალ `MediaStreamTrack`-ს და გადასცემს `rec.start(audioTrack)`-ს (Chrome/Edge 135+ სტანდარტი, ძველ ბრაუზერებზე ავტომატური fallback-ით `rec.start()`-ზე).
+  - **Brave-ის ამოცნობა + `network` ავტო-გამეორება + სერვერული STT fallback:** 1-ჯერადი ჩუმი retry წამიერი `network` ხარვეზისას; ხოლო თუ ბრაუზერი (Brave/Opera/VPN/Firefox) ბლოკავს Google Web Speech-ს და სერვერზე `/api/stt` კონფიგურირებულია (`GROQ_API_KEY` ან `STT_API_KEY`), ავტომატურად ერთვება `MediaRecorder` → `/api/stt` ზუსტად შენახული მიკროფონით.
+- `api/stt.js`, `vercel.json`:
+  - დაემატა სერვერული ქართული STT ენდფოინთი (`GET /api/stt?status=1`, `POST /api/stt`) Groq Whisper (`whisper-large-v3-turbo`) / OpenAI Whisper მხარდაჭერით.
+- `index.html`, `shinauri.html`, `server.html`: განახლდა `mini_bot_widget.js?v=20261222b`.
+
+---
+
 ## [2026-12-22] სამუშაოების ავტომატური ხმოვანი გაიდი, 3-სიტყვიანი სინქრონული განათება და სქრინის Spotlight ანიმაცია
 - `speech_sync.js` (ახალი საერთო მოდული `window.JamerSpeechSync`):
   - **3-სიტყვიანი სინქრონული განათება (Karaoke-style glow):** ბოტის საუბრისას ეკრანზე გამოტანილ ტექსტში 3-3 სიტყვა თანმიმდევრულად ნათდება (`tts-wg-active`) პუნქტუაციაზე მორგებული წონებით — მუშაობს როგორც წინასწარ ჩაწერილ Cartesia MP3-ებზე, ისე დინამიურად დაგენერირებულ `/api/tts` პასუხებზე (0 დამატებითი API კრედიტი).
