@@ -63,6 +63,11 @@
     let preferServerSTT = false;
     let serverSTTCheckPromise = null;
     let serverSTTAvailable = null; // null = unknown, true/false = probed
+    let serverSTTProvider = "none";
+    let hybridRecorder = null;
+    let hybridChunks = [];
+    let hybridMime = "audio/webm";
+    let hybridStopResolver = null;
     let mainMicBtn = null;
     let followupMicBtn = null;
     let topMiniBtn = null;
@@ -183,14 +188,119 @@
             }
             const d = await r.json().catch(() => ({}));
             serverSTTAvailable = Boolean(d && d.ok && d.configured);
+            serverSTTProvider = (d && d.provider) || "none";
             return serverSTTAvailable;
           } catch (_) {
             serverSTTAvailable = false;
+            serverSTTProvider = "none";
             return false;
           }
         })();
       }
       return serverSTTCheckPromise;
+    }
+
+    function pickBestRecorderMime() {
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+      if (typeof global.MediaRecorder !== "undefined" && typeof global.MediaRecorder.isTypeSupported === "function") {
+        for (const c of candidates) {
+          if (global.MediaRecorder.isTypeSupported(c)) return c;
+        }
+      }
+      return "";
+    }
+
+    async function startHybridWhisperCapture() {
+      stopHybridWhisperDiscard();
+      if (typeof global.MediaRecorder === "undefined") return;
+      const hasStt = await checkServerSTTAvailable();
+      if (!hasStt || !manualMicActive) return;
+      const stream = await acquireMicStream(true);
+      if (!stream || !manualMicActive) return;
+      const mime = pickBestRecorderMime();
+      let mr;
+      try {
+        const opts = { audioBitsPerSecond: 24000 };
+        if (mime) opts.mimeType = mime;
+        mr = new global.MediaRecorder(stream, opts);
+      } catch (_) {
+        try { mr = new global.MediaRecorder(stream); } catch (e) { return; }
+      }
+      hybridRecorder = mr;
+      hybridChunks = [];
+      hybridMime = mr.mimeType || mime || "audio/webm";
+      hybridStopResolver = null;
+      mr.ondataavailable = (ev) => {
+        if (ev && ev.data && ev.data.size > 0) hybridChunks.push(ev.data);
+      };
+      mr.onstop = () => {
+        const chunks = hybridChunks.slice();
+        const usedMime = hybridMime;
+        const resolver = hybridStopResolver;
+        hybridRecorder = null;
+        hybridChunks = [];
+        hybridStopResolver = null;
+        if (resolver) {
+          resolver(chunks.length ? new Blob(chunks, { type: usedMime }) : null);
+        }
+      };
+      try { mr.start(250); } catch (_) { hybridRecorder = null; }
+    }
+
+    function stopHybridWhisperDiscard() {
+      const mr = hybridRecorder;
+      hybridRecorder = null;
+      hybridChunks = [];
+      const resolver = hybridStopResolver;
+      hybridStopResolver = null;
+      if (resolver) resolver(null);
+      if (mr && mr.state && mr.state !== "inactive") {
+        try { mr.onstop = null; mr.stop(); } catch (_) {}
+      }
+    }
+
+    function stopHybridWhisperAndGetBlob() {
+      const mr = hybridRecorder;
+      if (!mr) return Promise.resolve(null);
+      if (!mr.state || mr.state === "inactive") {
+        const chunks = hybridChunks.slice();
+        const usedMime = hybridMime;
+        hybridRecorder = null;
+        hybridChunks = [];
+        return Promise.resolve(chunks.length ? new Blob(chunks, { type: usedMime }) : null);
+      }
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = (blob) => {
+          if (settled) return;
+          settled = true;
+          resolve(blob);
+        };
+        hybridStopResolver = done;
+        try { mr.stop(); } catch (_) { done(null); }
+        setTimeout(() => done(null), 700);
+      });
+    }
+
+    async function transcribeBlobWithWhisper(blob) {
+      if (!blob || blob.size < 400) return "";
+      try {
+        const b64 = await blobToBase64(blob);
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 5500) : null;
+        const resp = await fetch("/api/stt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ audioBase64: b64, mimeType: blob.type || hybridMime || "audio/webm", lang: "ka" }),
+          ...(ctrl ? { signal: ctrl.signal } : {})
+        });
+        if (timer) clearTimeout(timer);
+        if (!resp.ok) return "";
+        const data = await resp.json().catch(() => ({}));
+        return (data && data.ok && data.text) ? String(data.text).trim() : "";
+      } catch (_) {
+        return "";
+      }
     }
 
     const MIC_DIAG_CSS = `
@@ -1569,6 +1679,13 @@
       }
       checks.push({ status: devStatus, label: "მიკროფონის მოწყობილობა", value: devText });
       checks.push({ status: data.onLine ? "ok" : "warn", label: "ინტერნეტი", value: data.onLine ? "ონლაინ" : "გამორთულია" });
+      checks.push({
+        status: serverSTTAvailable ? "ok" : "warn",
+        label: "Whisper სიზუსტე (სერვერული)",
+        value: serverSTTAvailable
+          ? `აქტიურია (${serverSTTProvider}) — 0 დატვირთვა შენს მოწყობილობაზე`
+          : "მზადაა კოდში — ჩასართავად დაამატე უფასო GROQ_API_KEY Vercel-ში"
+      });
 
       if (refs.checks) {
         refs.checks.innerHTML = "";
@@ -1915,7 +2032,11 @@
       s = s.replace(/(?:ჯამერ|რამერ|ღამერ)(?:ის|ების)?\s+ომ/gi, "ჰამერების ომ");
       s = s.replace(/(?:რამერებ|ღამერებ)/gi, "ჰამერებ");
       s = s.replace(/(?:გიარპ|ჯიარპ|გი\s*არ\s*პ|ჯი\s*არ\s*პ)[იაეოუ]*/gi, "GRP");
-      s = s.replace(/(?:non\s+არაფ[ია]\s*კოპ[ია]?|ნული\s+rp\s*copy|rp\s*copy|ნოლბეკოპ[ია]?|რინერბეკოპ[ია]?|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ[ია]?)/gi, "NonRP Cop");
+      s = s.replace(/(?:non\s+არაფ[ია]\s*კოპ[ია]?|ნონ\s*არაყ[ია]?\s*კოპ[ია]?|ნული\s+rp\s*copy|rp\s*copy|ნოლბეკოპ[ია]?|რინერბეკოპ[ია]?|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ[ია]?)/gi, "NonRP Cop");
+      s = s.replace(/(?:ნონ|non)[\s\-]*(?:არაყ[ია]?|არაფ[ია]?|ერპ[იაე]|არპ[ია])/gi, "NonRP");
+      s = s.replace(/ბედ[\s\-]*(?:არაყ[ია]?|არაფ[ია]?|ერპ[იაე])/gi, "Bad RP");
+      s = s.replace(/(?:არაყ[ია]?|არაფ[ია]?)\s*(?=ბიოგრაფ|წეს|სერვერ|სიტუაცი|თამაშ|ტერმინ|კოპ|რა\s+არის|რა\s+არი|რას\s+ნიშნ)/gi, "RP ");
+      s = s.replace(/(?:gta\s*5?|ჯეი\s*თი\s*ეი|თამაშში|ენჯი|ng)\s+(?:არაყ[ია]?|არაფ[ია]?)\b/gi, (m) => m.replace(/(?:არაყ[ია]?|არაფ[ია]?)$/i, "RP"));
       s = s.replace(/ბეთ\s+პერსონ/gi, "ბედ პერსონ");
       s = s.replace(/ენკი\s+პროექტ/gi, "NG პროექტ");
       s = s.replace(/ენჯი\s+პროექტ/gi, "NG პროექტ");
@@ -2017,6 +2138,7 @@
       const collected = currentMicText();
       detachRecognition(true);
       stopMediaRecorderIfAny(true);
+      stopHybridWhisperDiscard();
       micSessionWindow = [];
       resetMicInternalState();
       if (collected && target) {
@@ -2029,28 +2151,55 @@
       openMicDiagnostics(reason, target);
     }
 
-    function finishStop() {
-      const hadSession = manualMicActive || micStopping || !!recognition || mediaRecActive || activeMicTarget !== null || !!micRestartTimer || !!micStopTimer;
+    async function finishStop() {
+      const hadSession = manualMicActive || micStopping || !!recognition || mediaRecActive || !!hybridRecorder || activeMicTarget !== null || !!micRestartTimer || !!micStopTimer;
       if (!hadSession) return;
       const target = activeMicTarget;
       const send = micStopSend;
-      const fullText = currentMicText();
+      const webSpeechText = currentMicText();
+      const inputEl = micTargetInput;
       detachRecognition(false);
       stopMediaRecorderIfAny(true);
+      const hybridBlobPromise = send && hybridRecorder
+        ? stopHybridWhisperAndGetBlob()
+        : (stopHybridWhisperDiscard(), Promise.resolve(null));
+      // Keep micCustomStream alive until MediaRecorder finishes flushing its final chunk!
+      const savedStreamRef = micCustomStream;
+      micCustomStream = null;
       resetMicInternalState();
+
+      let finalText = webSpeechText;
+      if (send && serverSTTAvailable) {
+        const blob = await hybridBlobPromise;
+        if (savedStreamRef && typeof savedStreamRef.getTracks === "function") {
+          try { savedStreamRef.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} }); } catch (_) {}
+        }
+        if (blob && blob.size >= 400) {
+          showMicToast("✨ Whisper აზუსტებს ქართულ ტექსტს...", { sticky: true });
+          const whisperText = await transcribeBlobWithWhisper(blob);
+          if (whisperText) {
+            finalText = whisperText;
+            if (inputEl) inputEl.value = cleanGeorgianSTT(whisperText);
+          }
+        }
+      } else if (savedStreamRef && typeof savedStreamRef.getTracks === "function") {
+        try { savedStreamRef.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} }); } catch (_) {}
+      }
+
       hideMicToast();
-      if (send && fullText && target) {
-        dispatchSpoken(target, fullText);
-      } else if (send && !fullText && target) {
+      if (send && finalText && target) {
+        dispatchSpoken(target, finalText);
+      } else if (send && !finalText && target) {
         openMicDiagnostics("no-speech", target);
       }
     }
 
     function cancelMicrophone() {
-      if (!manualMicActive && !micStopping && !recognition && !mediaRecActive && activeMicTarget === null) return;
+      if (!manualMicActive && !micStopping && !recognition && !mediaRecActive && !hybridRecorder && activeMicTarget === null) return;
       micStopSend = false;
       detachRecognition(true);
       stopMediaRecorderIfAny(true);
+      stopHybridWhisperDiscard();
       resetMicInternalState();
       hideMicToast();
     }
@@ -2451,6 +2600,8 @@
       const micTag = savedMic.label ? ` (${savedMic.label.slice(0, 26)})` : "";
       showMicToast(`🎙️ გისმენ${micTag}... ილაპარაკე, დასრულებისას დააჭირე 🔴-ს ან Enter-ს`, { sticky: true });
       startRecognitionSession(target);
+      // Launch lightweight parallel Whisper audio capture when server /api/stt is configured (0 PC load!)
+      startHybridWhisperCapture();
       clearTimeout(micSilenceTimer);
       micSilenceTimer = setTimeout(() => {
         micSilenceTimer = null;

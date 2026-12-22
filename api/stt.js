@@ -98,16 +98,24 @@ export default async function handler(req, res) {
     form.append("language", lang);
     form.append(
       "prompt",
-      "NG Georgia RP, Jamer, პოლიცია, კრიმინალი, მუხლი, სსკ, მირანდა, ჰამერების ომი, მატარებელი, მანქანების გატაცება, Shinauri"
+      "NG Georgia, GTA 5 RP, RP, NonRP, NonRP Cop, NonRP Drive, Bad-Leader, Bad-Cop, GRP, IC, OOC, DM, VDM, PG, MG, RK, SK, TK, DB, NLR, FCK, Demorgan, Warn, GunBan, VehBan, AirDrop, Green Zone, Red Zone, 10-კოდები, ჰამერების ომი, მატარებელი, მანქანების გატაცება, პოლიცია, კრიმინალი, მუხლი, სსკ, ასკ, მირანდა, სუს, სსს, სპს, სსდ, შინაური"
     );
 
-    const upstream = await fetch(cfg.url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${cfg.apiKey}`
-      },
-      body: form
-    });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
+    let upstream;
+    try {
+      upstream = await fetch(cfg.url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cfg.apiKey}`
+        },
+        body: form,
+        signal: ctrl.signal
+      });
+    } finally {
+      clearTimeout(timer);
+    }
 
     if (!upstream.ok) {
       const errTxt = await upstream.text().catch(() => "");
