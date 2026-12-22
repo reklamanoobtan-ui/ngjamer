@@ -155,7 +155,9 @@ function normalizeQuestion(q) {
     .replace(/დავიძირე|დავიძი(?=\s|$)/g, "დავიჭირე")
     .replace(/გენისპექც/g, "გენინსპექც")
     .replace(/მინემალ|მიიმალ/g, "მინიმალ")
-    .replace(/გადაიკეტ/g, "გადაკეტ");
+    .replace(/გადაიკეტ/g, "გადაკეტ")
+    .replace(/(?:დემო\s*ორგან|დემო\s*რგან|დემოკან|დემორკან|დემორღან)([ა-ჰ]*)/g, "დემორგან$1")
+    .replace(/(?:non\s+არაფ[ია]\s*კოპ[ია]?|ნონ\s*არაყ[ია]?\s*კოპ[ია]?|ნული\s+rp\s*copy|rp\s*copy|ნოლბეკოპ[ია]?|რინერბეკოპ[ია]?|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ[ია]?)/gi, "nonrp cop");
   if (/(კრიმინალ|ქურდ|ტიპ|კაც|პოლიც|მანქან|გამტაც|მძარცვ|მუხლ|ჩავსვ|დავაკავ|რა ვქნ)/.test(s)) {
     s = s.replace(/დავიჯერე/g, "დავიჭირე");
   }
@@ -664,8 +666,17 @@ function findCrossDocConceptExcerpts(question, chatHistory = [], adviceContext =
 
   const scanConceptsOnText = (src) => {
     const before = out.length;
-    // 1) NonRP Cop / Non-RP Cop / უსაფუძვლო დაკავება / ხელბორკილის უმიზეზო დადება (highest specificity)
-    if (/(?:non\s*-?\s*rp\s*cop|non\s+არაფ[ია]\s*კოპ|ნონ\s*არაყ[ია]?\s*კოპ|rp\s*copy|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ|ნოლბეკოპ|რინერბეკოპ|ნონრპ\s*პოლიც|უსაფუძვლო\s+დაკავებ|უმიზეზო[დ]?\s+(?:დაკავ|ხელბორკილ|ძებნ))/i.test(src)) {
+    // 1) NonRP Cop / Non-RP Cop / State functionality abuse (doc 84 rule 1.39 + OOC docs 29/45/52)
+    if (/(?:non\s*-?\s*rp\s*cop|non\s+არაფ[ია]\s*კოპ|ნონ\s*არაყ[ია]?\s*კოპ|rp\s*copy|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ|ნოლბეკოპ|რინერბეკოპ|ნონრპ\s*პოლიც|უსაფუძვლო\s+დაკავებ|უმიზეზო[დ]?\s+(?:დაკავ|ხელბორკილ|ძებნ)|სისტემური\s+ფუნქციონალ|ნიღბის\s+ან\s+ჯავშანჟილეტ|ძებნის\s+5\s+ვარსკვლავ|სსდ-?ის\s+შენობის\s+შიგნით|\b1\.39\b)/i.test(src)) {
+      // Master state-organization rule 1.39 (Demorgan 60-240 წთ / Warn + 10 concrete examples)
+      const stateRule139 = index.find((c) => c.docId === 84 && /(?:^|\s)1\.39\./.test(c.headingLow));
+      if (stateRule139) pushChunk(stateRule139);
+      // Sanction-bearing OOC NonRP Cop rules first (doc 29 Police, doc 45 SSS, doc 52 SPS — Demorgan 60-180 წთ / Warn)
+      for (const ch of index) {
+        if (/non\s*-?\s*rp\s*cop/i.test(ch.headingLow + " " + ch.textLow) && /demorgan|სასჯელი/i.test(ch.textLow)) {
+          pushChunk(ch);
+        }
+      }
       for (const ch of index) {
         if (/non\s*-?\s*rp\s*cop/i.test(ch.headingLow + " " + ch.textLow)) {
           pushChunk(ch);
@@ -696,10 +707,11 @@ function findCrossDocConceptExcerpts(question, chatHistory = [], adviceContext =
   };
 
   // First check the user's current question cleanly (prevents old topic bleed).
-  // If it's a pronoun/sanction follow-up (e.g. "მაგის გამო რამდენი ხნით დემორგანში?"), fall back to recent history + context!
-  const directMatched = scanConceptsOnText(qRaw);
+  // If it's a pronoun/sanction follow-up (e.g. "მაგის გამო რამდენი ხანია დემორგანი?"), fall back to recent history + context!
+  const qNormForScan = normalizeQuestion(qRaw);
+  const directMatched = scanConceptsOnText(`${qRaw} ${qNormForScan}`);
   if (!directMatched && (recentHistText || ctxText)) {
-    const looksLikeFollowup = /(მაგის|მაგაზე|იმის|ამის|ამაზე|ეგ\s+არი|აი\s+ეგ|რამდენი\s+ხნით|რამდენ\s+წუთ|რა\s+სასჯელ|დემორგან|ჩამომითვალ|მაგალით|დარღვევ|ყველა\s+დოკუმენტ|სხვაგან|კიდე)/.test(qRaw);
+    const looksLikeFollowup = /(მაგის|მაგაზე|იმის|ამის|ამაზე|ეგ\s+არი|აი\s+ეგ|წინაზე|წინა\s+კითხვ|რამდენი\s*ხან|რამდენ\s+წუთ|რაოდენობ|რა\s+სასჯელ|სასჯელ|დემორგან|დემო\s*ორგან|დემოკან|დემორკან|ჩამომითვალ|მაგალით|მიზეზ|დარღვევ|ყველა\s+დოკუმენტ|სხვაგან|კიდე|გადახედ|ზუსტად\s*მითხარ|კონკრეტულ|ვად)/.test(`${qRaw} ${qNormForScan}`);
     if (looksLikeFollowup) {
       // Check immediately previous 2 turns first, then broader recent context
       const last2 = Array.isArray(chatHistory) ? chatHistory.slice(-2).map((m) => String(m && m.text || "")).join(" ") : "";
@@ -1050,7 +1062,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
     "მთავარი წესები:",
     "1) უპასუხე მხოლოდ ქართულად, თბილად, გასაგებად და ლოგიკურად. აკრძალულია ინგლისურად ფიქრის, reasoning-ის ან thinking-ის (thinking, Thinking Process, reasoning) გამოჩენა.",
     "2) კონკრეტული NG Georgia წესები, მუხლები, ვადები, სასჯელები და ლიმიტები დაეყრდენი მხოლოდ მოცემულ ოფიციალურ ამონარიდებს (და არსებულ კონტექსტს). არასოდეს გამოიგონო არარსებული მუხლი, წუთები, ჯარიმა ან სერვერის წესი. ამავე დროს, RP ტერმინები (IC = პერსონაჟის თამაშისშიდა მიზეზი, OOC = თამაშგარე/რეალური მიზეზი, NonRP Cop, DM, PG, MG, Bad-Leader, GRP...) ადამიანურად აუხსენი დამწყების ენაზე და დაუკავშირე ზუსტ ამონარიდებს!",
-    "3) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ ტექსტი შეიძლება ძლიერ იყოს დამახინჯებული (მაგ: 'non არაფი კოპი / rp copy / ნოლბეკოპი' = 'NonRP Cop', 'დავიჯერე' = 'დავიჭირე', 'ბუხრები' = 'მუხლები', 'გიარპი' = 'GRP', 'ბედი' = 'Bad-Leader / ცუდი პოლიციელი'). არასოდეს აყვე დამახინჯებულ სიტყვას (მაგ. copy → კოპირება) — ყოველთვის ამოიცანი მისი რეალური RP კითხვა და პირდაპირ მასზე უპასუხე!",
+    "3) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ ტექსტი შეიძლება ძლიერ იყოს დამახინჯებული (მაგ: 'non არაფი კოპი / rp copy / ნოლბეკოპი' = 'NonRP Cop', 'დემო ორგანი / დემოკანი / დემორკანი' = 'დემორგანი (Demorgan)', 'დავიჯერე' = 'დავიჭირე', 'ბუხრები' = 'მუხლები', 'გიარპი' = 'GRP', 'ბედი' = 'Bad-Leader / ცუდი პოლიციელი'). არასოდეს აყვე დამახინჯებულ სიტყვას (მაგ. copy → კოპირება) — ყოველთვის ამოიცანი მისი რეალური RP კითხვა და პირდაპირ მასზე უპასუხე!",
     "4) პასუხში არ დაწერო 'შემოწმებული ფაქტები:', 'დოკუმენტი:', 'წყარო:' ან მსგავსი მეტა-ლეიბლები. მომხმარებელს მიეცი მხოლოდ სუფთა, ცოცხალი პასუხი.",
     "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
     '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მარტივი, გასაგები მთავარი პასუხი 1-2 წინადადებით (დამწყებისთვისაც გასაგებად)","bullets":["პუნქტი 1","პუნქტი 2","💡 რჩევა თამაშში: ..."],"speech":"ბუნებრივი სასაუბრო ქართული ტექსტი ხმამაღლა წასაკითხად"}',
@@ -1241,7 +1253,7 @@ function stripUnrequestedSanctionFromSpoken(text) {
 
 function buildDirectSpeech(question, parsed, isListQuery) {
   const q = String(question || "");
-  const asksSanction = /(რამდენი\s+ხნით|რამდენ\s+წუთ|რა\s+სასჯელ|სასჯელი\s+რა|ჯარიმა|რამდენი\s+დღ|ვად[აი]|დემორგანში\s+რამდენ)/.test(q);
+  const asksSanction = /(რამდენი\s*ხან|რამდენ\s+წუთ|რა\s+სასჯელ|სასჯელ[ია]|ჯარიმ|რამდენი\s+დღ|ვად[აი]|დემორგან|დემო\s*ორგან|დემოკან|დემორკან|რაოდენობ)/i.test(q);
   let speech = String(parsed.speech || parsed.summary || "").trim();
   const bullets = Array.isArray(parsed.bullets) ? parsed.bullets : [];
 
@@ -1428,7 +1440,10 @@ function isGreetingMessage(raw) {
 
   const relatedTaught = findRelatedTaught(ctxId, question);
 
-  const cKey = `v7::${ctxId}::${normalizeQuestion(question)}`;
+  const histSig = hasHistory
+    ? normalizeQuestion(chatHistory.slice(-2).map((m) => String(m?.text || "")).join(" ")).slice(0, 120)
+    : "";
+  const cKey = `v8::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };

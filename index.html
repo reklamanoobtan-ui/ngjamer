@@ -3206,11 +3206,11 @@
   <script src="org_menus.js"></script>
   <script src="advice_data.js"></script>
   <script src="jobs_data.js?v=20261222b"></script>
-  <script src="search_engine.js?v=20261222c"></script>
+  <script src="search_engine.js?v=20261222d"></script>
   <script src="assets/overviews/manifest.js"></script>
   <script src="tts_cache.js"></script>
   <script src="speech_sync.js?v=20261222"></script>
-  <script src="mini_bot_widget.js?v=20261222e"></script>
+  <script src="mini_bot_widget.js?v=20261222f"></script>
   <script>
     (function () {
       "use strict";
@@ -5114,7 +5114,7 @@
       }
 
       // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
-      const AI_CACHE_KEY = "ng_ai_qa_cache_v11";
+      const AI_CACHE_KEY = "ng_ai_qa_cache_v12";
       const AI_CACHE_LIMIT = 200;
 
       // Cross-event relationship graph (verified against laws_data.js) so the web bot knows which NG events are similar
@@ -5447,7 +5447,7 @@
             }
             const cleanBullets = (data.bullets || []).map(sanitizeAnswerDisplay).filter((b) => b && !looksLikeAiReasoning(b));
             const cleanSpeech = sanitizeAnswerDisplay(data.speech) || cleanSummary;
-            if (!data.taught) {
+            if (!data.taught && !hasChatHistory) {
               const cache = loadAiCache();
               cache[`${ctxId}::${normalizeAiQuestion(question)}`] = {
                 summary: cleanSummary,
@@ -5556,8 +5556,9 @@
           }
         }
 
+        const assistantHistSnippet = [replySummary, ...replyBullets.slice(0, 4)].filter(Boolean).join(" | ").slice(0, 480);
         pb.chatHistory.push({ role: "user", text: q });
-        pb.chatHistory.push({ role: "assistant", text: replySummary });
+        pb.chatHistory.push({ role: "assistant", text: assistantHistSnippet });
         if (pb.chatHistory.length > 12) pb.chatHistory = pb.chatHistory.slice(-12);
 
         lastSpokenText = replySpeech;
