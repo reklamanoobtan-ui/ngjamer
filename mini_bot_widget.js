@@ -1864,10 +1864,46 @@
       }
     }
 
+    // Collapse immediate 1..4-word voice STT echo repeats (e.g. "არის კიდე არის კიდე" -> "არის კიდე")
+    function dedupeAdjacentRepeats(str) {
+      const words = String(str || "").trim().split(/\s+/).filter(Boolean);
+      if (words.length < 2) return words.join(" ");
+      let out = words.slice();
+      for (let pass = 0; pass < 2; pass++) {
+        const next = [];
+        let i = 0;
+        while (i < out.length) {
+          let skipped = false;
+          for (let span = Math.min(4, Math.floor((out.length - i) / 2)); span >= 1; span--) {
+            let match = true;
+            for (let k = 0; k < span; k++) {
+              if (out[i + k].toLowerCase() !== out[i + span + k].toLowerCase()) {
+                match = false;
+                break;
+              }
+            }
+            if (match) {
+              for (let k = 0; k < span; k++) next.push(out[i + k]);
+              i += span * 2;
+              skipped = true;
+              break;
+            }
+          }
+          if (!skipped) {
+            next.push(out[i]);
+            i++;
+          }
+        }
+        out = next;
+      }
+      return out.join(" ");
+    }
+
     // Fix frequent Georgian Web Speech (Google STT) mishearings in RP voice queries
     function cleanGeorgianSTT(raw) {
       let s = String(raw || "").replace(/\s+/g, " ").trim();
       if (!s) return "";
+      s = dedupeAdjacentRepeats(s);
       s = s.replace(/₾/g, "ლ");
       s = s.replace(/სისიხლ/gi, "სისხლ");
       s = s.replace(/ბუხრებ/gi, "მუხლებ");
@@ -1878,6 +1914,10 @@
       s = s.replace(/დავიძირე|დავიძი\b/gi, "დავიჭირე");
       s = s.replace(/(?:ჯამერ|რამერ|ღამერ)(?:ის|ების)?\s+ომ/gi, "ჰამერების ომ");
       s = s.replace(/(?:რამერებ|ღამერებ)/gi, "ჰამერებ");
+      s = s.replace(/(?:გიარპ|ჯიარპ|გი\s*არ\s*პ|ჯი\s*არ\s*პ)[იაეოუ]*/gi, "GRP");
+      s = s.replace(/ბეთ\s+პერსონ/gi, "ბედ პერსონ");
+      s = s.replace(/ენკი\s+პროექტ/gi, "NG პროექტ");
+      s = s.replace(/ენჯი\s+პროექტ/gi, "NG პროექტ");
       if (/(კრიმინალ|ქურდ|ტიპ|კაც|პოლიც|მანქან|გამტაც|მძარცვ|მუხლ|ჩავსვ|დავაკავ|რა ვქნ)/i.test(s)) {
         s = s.replace(/დავიჯერე/gi, "დავიჭირე");
       }
@@ -1885,7 +1925,7 @@
       const beforeFillers = s;
       s = s.replace(/^(?:(?:კაროჩე|მოკლედ|ანუ|მეთქი|მოუსმინე|გისმენ|ბოტ|ბოტო)[\s,.:;\-]+)+/gi, "");
       if (!s) s = beforeFillers;
-      return s.replace(/\s+/g, " ").trim();
+      return dedupeAdjacentRepeats(s.replace(/\s+/g, " ").trim());
     }
 
     function dispatchSpoken(target, text) {

@@ -400,6 +400,12 @@ const SERVER_TOKEN_EXPANSIONS = [
   [/^(ციხ)/, ["თავისუფლების", "აღკვეთა", "პატიმრობა", "სპს"]],
   [/^(ქურთ|ქურდ)/, ["ქურდობა", "ძარცვა", "მოპარვა"]],
   [/^(დაუმორჩილ|დავემორჩილ|ემორჩილ|დამორჩილ)/, ["დაუმორჩილებლობა", "მორჩილება", "შეურაცხყოფა"]],
+  [/^(ბედ|ბად|bad)/i, ["bad-leader", "ცუდი", "პოლიციელის", "ქრთამის", "ბიოგრაფიის", "5.8", "3.11", "1.10", "1.20.1"]],
+  [/^(გიარპ|ჯიარპ|grp)/i, ["grp", "გლობალური", "ღონისძიების", "3.3", "6.3", "1.44"]],
+  [/^(ფცკ|ეფსიკეი|fck)/i, ["fck", "პერსონაჟის", "სიკვდილი"]],
+  [/^(ვეჰბან|ვიბან|vehban)/i, ["vehban", "ტრანსპორტის"]],
+  [/^(განბან|გუნბან|gunban)/i, ["gunban", "იარაღის"]],
+  [/^(ქრთამ|კორუფცი)/, ["ქრთამის", "1.20.1", "5.8", "bad-leader", "ცუდი"]],
 ];
 
 const SERVER_ACRONYM_DOCS = { "სსკ": 2, "ssk": 2, "ასკ": 3, "ask": 3 };
@@ -621,6 +627,114 @@ function findServerExcerpts(question) {
   return picked;
 }
 
+// Cross-document concept & exact clause-number scanner across ALL 3,621 indexed chunks.
+// Guarantees that broad questions ("სად არის ნახსენები ბედი?", "GRP რა არის?", "5.8 პუნქტი")
+// NEVER miss rules written in English (Bad-Leader, GRP) or Georgian ("ცუდი პოლიციელი").
+function findCrossDocConceptExcerpts(question, chatHistory = []) {
+  const index = loadSearchIndex();
+  const docs = loadManifestDocs();
+  if (!index.length || !docs.length) return [];
+  const docById = new Map(docs.map((d) => [d.id, d]));
+
+  const qRaw = String(question || "");
+  const histTail = Array.isArray(chatHistory)
+    ? chatHistory.slice(-4).map((m) => String(m && m.text || "")).join(" ")
+    : "";
+  const qAndRecent = `${qRaw} ${/(ყველა დოკუმენტ|ყველაფერს გადახედ|სხვაგან|სადმე|კიდე|რეები არის|ჩამომითვალ)/.test(qRaw) ? histTail : ""}`;
+
+  const out = [];
+  const seen = new Set();
+  const pushChunk = (ch) => {
+    if (!ch || seen.has(ch.id)) return;
+    const doc = docById.get(ch.docId);
+    if (!doc) return;
+    seen.add(ch.id);
+    out.push({
+      docId: doc.id,
+      chunkId: ch.id,
+      docTitle: doc.title,
+      docUrl: doc.url,
+      heading: ch.heading,
+      text: ch.text,
+    });
+  };
+
+  // 1) Bad-Cop / Bad-Leader / "ცუდი პოლიციელი" / Bad-Biography / Bad-Persona / "ბედი" / "ბედები"
+  const asksBad = /(?:^|[\s„"'(])(?:ბედ(?:კოპ|ლიდერ|ბიო|პერსონ|რა|ებ|ი|ის)?|ბად(?:კოპ|ლიდერ)|ბეთ\s+პერსონ|bad(?:[-\s]?(?:cop|leader|bio|biography|persona|rp))?|ცუდ[ია]\s+პოლიც)/i.test(qAndRecent);
+  if (asksBad) {
+    for (const ch of index) {
+      if (
+        /bad-?leader|bad-?cop|ცუდი პოლიციელ|1\.20\.1\.\s*აკრძალულია ქრთამის აღება/.test(ch.headingLow + " " + ch.textLow)
+      ) {
+        pushChunk(ch);
+      }
+    }
+    // Also include 1 overview chunk of RP-biography rules (doc 73) so AI can explain how approved biographies work
+    const bioRule = index.find((c) => c.docId === 73 && /1\.1\./.test(c.headingLow));
+    if (bioRule) pushChunk(bioRule);
+  }
+
+  // 2) GRP / გიარპი / ჯიარპი / გლობალური ღონისძიება
+  const asksGrp = /(?:^|[\s„"'(])(?:grp|გიარპ|ჯიარპ|გი\s+არ\s+პ|ჯი\s+არ\s+პ|გლობალურ[ია]?\s+ღონისძიებ)/i.test(qAndRecent);
+  if (asksGrp) {
+    for (const ch of index) {
+      if (/\bgrp\b/.test(ch.headingLow + " " + ch.textLow)) {
+        pushChunk(ch);
+      }
+    }
+  }
+
+  // 3) Spoken or typed exact clause numbers (e.g. "5.8", "3.11", "1.20.1", or voice STT "3 5 8-ში" -> 5.8 / 3.5.8)
+  const clauseNums = new Set();
+  for (const m of qRaw.matchAll(/\b(\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\b/g)) {
+    clauseNums.add(m[1]);
+  }
+  for (const m of qRaw.matchAll(/\b(\d)\s+(\d{1,2})(?:-?ში|\b)/g)) {
+    clauseNums.add(`${m[1]}.${m[2]}`);
+  }
+  if (clauseNums.size) {
+    const matchedDocs = matchManifestDocs(qRaw, 3);
+    const matchedDocIds = new Set(matchedDocs.map((d) => d.id));
+    if (/ლიდერ/.test(qRaw)) matchedDocIds.add(72);
+    if (/დაკითხვ/.test(qRaw)) matchedDocIds.add(71);
+    if (/სახელმწიფო ორგანიზაცი/.test(qRaw)) matchedDocIds.add(84);
+    if (/ბიოგრაფ/.test(qRaw)) matchedDocIds.add(73);
+    for (const num of clauseNums) {
+      const esc = num.replace(/\./g, "\\.");
+      const headRe = new RegExp(`(?:^|\\s|—\\s*)${esc}\\.(?:\\s|$)`);
+      // Prefer chunks inside explicitly mentioned doc(s)
+      for (const ch of index) {
+        if (matchedDocIds.size && !matchedDocIds.has(ch.docId)) continue;
+        if (headRe.test(ch.headingLow)) pushChunk(ch);
+      }
+    }
+  }
+
+  // 4) Direct English RP acronym / term scan across all 96 docs when user asks about a Latin term (e.g. FCK, VehBan, Freeshot, Swap, NLR)
+  const latinTerms = Array.from(
+    new Set(
+      (qRaw.match(/\b[A-Za-z][A-Za-z0-9\-]{2,18}\b/g) || [])
+        .map((w) => w.toLowerCase())
+        .filter((w) => !["the", "and", "for", "gta", "ng", "rp", "link", "url", "bad", "grp", "bot", "jamer"].includes(w))
+    )
+  );
+  if (latinTerms.length && out.length < 6) {
+    for (const term of latinTerms.slice(0, 2)) {
+      const termRe = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+      let addedForTerm = 0;
+      for (const ch of index) {
+        if (addedForTerm >= 4) break;
+        if (termRe.test(ch.headingLow + " " + ch.textLow)) {
+          pushChunk(ch);
+          addedForTerm++;
+        }
+      }
+    }
+  }
+
+  return out.slice(0, 8);
+}
+
 function cacheGet(key) {
   if (!answerCache.has(key)) return null;
   const val = answerCache.get(key);
@@ -671,6 +785,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
     "9) პასუხის სიგრძე მოარგე მომხმარებლის თხოვნას: თუ ითხოვს 'მარტო მუხლები', 'მოკლედ' ან 'მხოლოდ მუხლი და ვადა', მიეცი მხოლოდ ზუსტი მუხლის ნომრები და წუთები/ჯარიმა ზედმეტი ახსნის გარეშე; თუ ითხოვს 'მეტი განმარტება', 'დეტალურად' ან 'რატომ', მაშინ ჩაუღრმავდი დეტალურ ნაბიჯ-ნაბიჯ ახსნას; სხვა შემთხვევაში თავიდანვე დაასახელე ზუსტი მუხლი/ვადა და მოკლედ აუხსენი.",
     "10) თუ მომხმარებელი ითხოვს ლინკს/ბმულს კანონზე ან წესზე, უპასუხე მოკლედ და უთხარი, რომ პასუხს ქვემოთ ახლავს პირდაპირი ბმული შესაბამის დოკუმენტზე. არასოდეს გამოიგონო URL ან დომენი და არ ჩაწერო ბმული ტექსტში — მას სისტემა ავტომატურად დაამატებს.",
     "11) მომხმარებლის კითხვა ხშირად იმპროვიზირებულია: სასაუბრო სიტყვები, ტიპოები, სინონიმები ან გრძელი აღწერა (მაგ: „მანქანა“ = ავტომობილი, „გადაჭედვა/გადაკეტვა/ჩაკეტვა“ = გზის გადაკეტვა, „კაცი/ბიჭები“ = პირი/მონაწილე/თანამშრომელი, „მოკვლა“ = მკვლელობა). ნუ უპასუხებ „არ წერია“ მხოლოდ იმიტომ, რომ კითხვაში სიტყვა ზუსტად ასე არ წერია — იპოვე არსებითად შესაბამისი წესი ამონარიდებში და დაეყრდენი მას. თუ რიცხვს ან ვადას გამოკითხავს, დაიწყე ზუსტი რიცხვით/ვადით და მიუთითე პუნქტი ან მუხლი (მაგ: „4 (წესი 3.3.1)“).",
+    "12) ინგლისური/ჟარგონული RP ცნებების ახსნა და ჩამოთვლა: როცა მომხმარებელი გეკითხება ტერმინზე ან სად არის ნახსენები (მაგ: „ბედკოპი / ბედ ლიდერი / ბედი / ბედები სად წერია“, „GRP / გიარპი რა არის“, „FCK რა არის“): ა) ჯერ მოკლედ და გასაგებად აუხსენი რას ნიშნავს ეს ცნება NG Georgia-ს წესებში; ბ) აუცილებლად ჩამოუთვალე ყველა დოკუმენტი და პუნქტი მოწოდებული ამონარიდებიდან, სადაც ეს ცნება ან მისი ქართული ეკვივალენტი ჩანს (მაგ: Bad-Leader = ლიდერების წესები 5.8; Bad-Cop / „ცუდი პოლიციელი“ = დაკითხვის წესები 1.10 და სახელმწიფო ორგანიზაციების ზოგადი წესები 3.11; ქრთამის ლიმიტები = 1.20.1; GRP = გლობალური ღონისძიება 3.3 / 6.3 / 1.44); გ) თუ რომელიმე კონკრეტული ვარიანტი (მაგ. ცალკე „Bad-Persona“) წესებში ცალკე ტერმინად არ წერია, მაინც სრულად ჩამოუთვალე ყველა არსებული მსგავსი „Bad / ცუდი პოლიციელი“ პუნქტი და უთხარი, რომ ბაზაში ზუსტად ესენია.",
   ].join("\n");
 
   const parts = [];
@@ -683,7 +798,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
   }
   if (Array.isArray(excerpts) && excerpts.length) {
     const exText = excerpts
-      .slice(0, 8)
+      .slice(0, 10)
       .map((e, i) => `[${i + 1}] ${e.docTitle || ""}${e.heading ? " — " + e.heading : ""}\n${String(e.text || "").slice(0, 1600)}`)
       .join("\n\n");
     parts.push("NG Georgia-ის ოფიციალური ამონარიდები:\n" + exText);
@@ -980,7 +1095,7 @@ function isGreetingMessage(raw) {
 
   const relatedTaught = findRelatedTaught(ctxId, question);
 
-  const cKey = `v3::${ctxId}::${normalizeQuestion(question)}`;
+  const cKey = `v4::${ctxId}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -989,13 +1104,30 @@ function isGreetingMessage(raw) {
     return res.status(200).json(out);
   }
 
-  // If the client sent no excerpts (e.g. Discord bot), find relevant articles server-side.
-  let effectiveExcerpts = excerpts;
-  if (!Array.isArray(effectiveExcerpts) || !effectiveExcerpts.length) {
-    const serverExcerpts = findServerExcerpts(question);
-    if (serverExcerpts.length) effectiveExcerpts = serverExcerpts;
+  // Always augment with server-side cross-document concept/clause hits + full-index search,
+  // so noisy client excerpts (or follow-up topic shifts) can NEVER blind the AI!
+  const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory);
+  const serverExcerpts = findServerExcerpts(question);
+  const mergedExcerpts = [];
+  const seenEx = new Set();
+  const pushMerged = (e) => {
+    if (!e || mergedExcerpts.length >= 10) return;
+    const key = `${e.docId || e.docTitle || ""}::${e.chunkId || e.heading || ""}`;
+    if (seenEx.has(key)) return;
+    seenEx.add(key);
+    mergedExcerpts.push(e);
+  };
+  for (const e of conceptExcerpts) pushMerged(e);
+  if (conceptExcerpts.length) {
+    // When exact cross-doc concept/clause matches were found, prioritize them + server hits before client noise
+    for (const e of serverExcerpts) pushMerged(e);
+    for (const e of (Array.isArray(excerpts) ? excerpts : [])) pushMerged(e);
+  } else {
+    for (const e of (Array.isArray(excerpts) ? excerpts : [])) pushMerged(e);
+    for (const e of serverExcerpts) pushMerged(e);
   }
-  const docLinks = buildDocLinks(question, effectiveExcerpts, "");
+  const effectiveExcerpts = mergedExcerpts;
+  const docLinks = buildDocLinks(question, effectiveExcerpts, "", conceptExcerpts.length >= 3 ? 3 : 2);
 
   // No grounded NG source at all (no excerpts, no conversation context): never let the model invent a rule.
   if (!effectiveExcerpts.length && !adviceContext && !relatedTaught.length && !chatHistory.length) {
