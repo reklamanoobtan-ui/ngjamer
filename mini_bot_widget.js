@@ -49,9 +49,18 @@
     let micOrigPlaceholder = "";
     let micTargetInput = null;
     let micToastEl = null;
+    let micToastMsgEl = null;
+    let micToastBarTrack = null;
+    let micToastBarFill = null;
     let micToastTimer = null;
     let micSilenceTimer = null;
+    let micAutoSendInterval = null;
+    let micAutoSendDeadline = 0;
+    let micLastSpeechSnapshot = "";
+    let micVadCtx = null;
+    let micVadTimer = null;
     let micAnySpeech = false;
+    const MIC_AUTO_SEND_SILENCE_MS = 5000;
     let micLastTarget = "main";
     let micDiag = null;
     let micCustomStream = null;
@@ -552,6 +561,28 @@
       .jmr-mic-toast.sticky {
         border-color: rgba(239,68,68,0.8);
       }
+      .jmr-mic-cd-track {
+        display: none;
+        width: 100%;
+        height: 5px;
+        margin-top: 8px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.12);
+        overflow: hidden;
+      }
+      .jmr-mic-toast.has-countdown .jmr-mic-cd-track {
+        display: block;
+      }
+      .jmr-mic-cd-fill {
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #2ee6d6, #f59e0b);
+        transition: width 0.1s linear, background 0.2s ease;
+      }
+      .jmr-mic-cd-fill.urgent {
+        background: linear-gradient(90deg, #f59e0b, #ef4444);
+      }
       .jmr-pip-top-btn {
         display: inline-flex;
         align-items: center;
@@ -762,6 +793,23 @@
           font-weight: 700;
         }
         .mb-mode-bar.active { display: flex; }
+        .mb-cd-track {
+          display: none;
+          width: 100%;
+          height: 4px;
+          background: rgba(255,255,255,0.1);
+          overflow: hidden;
+        }
+        .mb-cd-track.active { display: block; }
+        .mb-cd-fill {
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(90deg, ${accent}, #f59e0b);
+          transition: width 0.1s linear, background 0.2s ease;
+        }
+        .mb-cd-fill.urgent {
+          background: linear-gradient(90deg, #f59e0b, #ef4444);
+        }
         .mb-new-btn {
           padding: 3px 8px;
           border-radius: 6px;
@@ -904,6 +952,7 @@
           <button type="button" class="mb-btn" data-ref="mic" title="კითხვა მიკროფონით (ქართული)">🎙️</button>
           <button type="submit" class="mb-btn primary" title="გაგზავნა">➤</button>
         </form>
+        <div class="mb-cd-track" data-ref="cdTrack"><div class="mb-cd-fill" data-ref="cdFill"></div></div>
         <div class="mb-controls">
           <button type="button" class="mb-ctrl" data-ref="newChat" title="ახალი საუბრის დაწყება (კონტექსტის გასუფთავება)">🆕 ახალი საუბარი</button>
           <button type="button" class="mb-ctrl" data-ref="playPause" title="დაკვრა / პაუზა">▶ / ⏸</button>
@@ -941,6 +990,8 @@
         form: q("form"),
         input: q("input"),
         micBtn: q("mic"),
+        cdTrack: q("cdTrack"),
+        cdFill: q("cdFill"),
         newChatBtn: q("newChat"),
         playPauseBtn: q("playPause"),
         stopBtn: q("stop"),
@@ -1270,8 +1321,20 @@
       el.className = "jmr-mic-toast";
       el.setAttribute("role", "status");
       el.setAttribute("aria-live", "polite");
+      const msg = document.createElement("div");
+      msg.className = "jmr-mic-toast-msg";
+      const track = document.createElement("div");
+      track.className = "jmr-mic-cd-track";
+      const fill = document.createElement("div");
+      fill.className = "jmr-mic-cd-fill";
+      track.appendChild(fill);
+      el.appendChild(msg);
+      el.appendChild(track);
       (document.body || document.documentElement).appendChild(el);
       micToastEl = el;
+      micToastMsgEl = msg;
+      micToastBarTrack = track;
+      micToastBarFill = fill;
       return el;
     }
 
@@ -1283,9 +1346,13 @@
       const el = ensureMicToast();
       clearTimeout(micToastTimer);
       micToastTimer = null;
-      el.textContent = text;
+      if (micToastMsgEl) micToastMsgEl.textContent = text;
+      else el.textContent = text;
       el.dataset.tone = opts.tone || "info";
       el.classList.toggle("sticky", Boolean(opts.sticky));
+      if (!opts.keepCountdown) {
+        el.classList.remove("has-countdown");
+      }
       el.classList.add("visible");
       if (!opts.sticky) {
         micToastTimer = setTimeout(() => hideMicToast(), opts.duration || 6000);
@@ -1298,7 +1365,121 @@
       if (micToastEl) {
         micToastEl.classList.remove("visible");
         micToastEl.classList.remove("sticky");
+        micToastEl.classList.remove("has-countdown");
       }
+    }
+
+    function stopAutoSendCountdown() {
+      clearInterval(micAutoSendInterval);
+      micAutoSendInterval = null;
+      micAutoSendDeadline = 0;
+      if (micToastEl) micToastEl.classList.remove("has-countdown");
+      if (micToastBarFill) {
+        micToastBarFill.style.width = "100%";
+        micToastBarFill.classList.remove("urgent");
+      }
+      if (miniRefs && miniRefs.cdTrack) miniRefs.cdTrack.classList.remove("active");
+      if (miniRefs && miniRefs.cdFill) {
+        miniRefs.cdFill.style.width = "100%";
+        miniRefs.cdFill.classList.remove("urgent");
+      }
+    }
+
+    function stopMicVad() {
+      clearInterval(micVadTimer);
+      micVadTimer = null;
+      const ctx = micVadCtx;
+      micVadCtx = null;
+      if (ctx) {
+        try { ctx.close(); } catch (_) {}
+      }
+    }
+
+    function updateAutoSendCountdownUI() {
+      if (!manualMicActive && !mediaRecActive) {
+        stopAutoSendCountdown();
+        return;
+      }
+      if (!micAutoSendDeadline) return;
+      const remMs = Math.max(0, micAutoSendDeadline - Date.now());
+      const pct = Math.max(0, Math.min(100, (remMs / MIC_AUTO_SEND_SILENCE_MS) * 100));
+      const remSecText = (remMs / 1000).toFixed(1);
+      const el = ensureMicToast();
+      el.classList.add("sticky", "visible", "has-countdown");
+      el.dataset.tone = "info";
+      if (micToastMsgEl) {
+        micToastMsgEl.textContent = remMs <= 0
+          ? "⏳ 5 წამი სიჩუმე — იგზავნება ბოტთან..."
+          : `🎙️ გისმენ... თუ აღარ ლაპარაკობ, გაიგზავნება ${remSecText} წმ-ში (ან დააჭირე 🔴 / Enter)`;
+      }
+      if (micToastBarFill) {
+        micToastBarFill.style.width = `${pct.toFixed(1)}%`;
+        micToastBarFill.classList.toggle("urgent", remMs <= 2000);
+      }
+      if (miniRefs && activeMicTarget) {
+        setMiniStatus("listening", remMs <= 0
+          ? "⏳ იგზავნება ბოტთან..."
+          : `🔴 გისმენ · ⏱️ ${remSecText} წმ`);
+        if (miniRefs.cdTrack) miniRefs.cdTrack.classList.add("active");
+        if (miniRefs.cdFill) {
+          miniRefs.cdFill.style.width = `${pct.toFixed(1)}%`;
+          miniRefs.cdFill.classList.toggle("urgent", remMs <= 2000);
+        }
+      }
+      if (remMs <= 0) {
+        stopAutoSendCountdown();
+        stopMicrophone(true);
+      }
+    }
+
+    function resetAutoSendCountdown() {
+      if (!manualMicActive && !mediaRecActive) return;
+      micAutoSendDeadline = Date.now() + MIC_AUTO_SEND_SILENCE_MS;
+      if (!micAutoSendInterval) {
+        micAutoSendInterval = setInterval(updateAutoSendCountdownUI, 100);
+      }
+      updateAutoSendCountdownUI();
+    }
+
+    function startMicVadOnStream(stream) {
+      stopMicVad();
+      if (!stream) return;
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return;
+      try {
+        const ctx = new AudioCtx();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+        micVadCtx = ctx;
+        const buf = new Uint8Array(analyser.fftSize);
+        let speechStreak = 0;
+        micVadTimer = setInterval(() => {
+          if (!mediaRecActive || !manualMicActive) {
+            stopMicVad();
+            return;
+          }
+          try {
+            analyser.getByteTimeDomainData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i++) {
+              const v = (buf[i] - 128) / 128;
+              sum += v * v;
+            }
+            const rms = Math.sqrt(sum / buf.length);
+            if (rms > 0.02) {
+              speechStreak++;
+              if (speechStreak >= 2) {
+                micAnySpeech = true;
+                resetAutoSendCountdown();
+              }
+            } else {
+              speechStreak = 0;
+            }
+          } catch (_) {}
+        }, 120);
+      } catch (_) {}
     }
 
     function micNotice(text, opts = {}) {
@@ -2103,6 +2284,9 @@
       micRestartTimer = null;
       clearTimeout(micSilenceTimer);
       micSilenceTimer = null;
+      stopAutoSendCountdown();
+      stopMicVad();
+      micLastSpeechSnapshot = "";
       micAnySpeech = false;
       micStopping = false;
       manualMicActive = false;
@@ -2128,6 +2312,7 @@
       oldRec.onend = null;
       oldRec.onerror = null;
       oldRec.onresult = null;
+      oldRec.onspeechstart = null;
       try {
         if (abort && typeof oldRec.abort === "function") oldRec.abort();
         else oldRec.stop();
@@ -2213,6 +2398,8 @@
         micStopping = true;
         clearTimeout(micSilenceTimer);
         micSilenceTimer = null;
+        stopAutoSendCountdown();
+        stopMicVad();
         if (sendCollected) showMicToast("⏳ ვამუშავებ ხმას...", { sticky: true });
         else hideMicToast();
         try {
@@ -2238,6 +2425,8 @@
       micRestartTimer = null;
       clearTimeout(micSilenceTimer);
       micSilenceTimer = null;
+      stopAutoSendCountdown();
+      stopMicVad();
       const rec = recognition;
       if (rec) {
         if (sendCollected) showMicToast("⏳ ვამუშავებ...", { sticky: true });
@@ -2309,7 +2498,8 @@
       mediaRecCancel = false;
       const saved = loadSavedMicDevice();
       const micTag = saved.label ? ` (${saved.label.slice(0, 26)})` : "";
-      showMicToast(`🎙️ გისმენ${micTag}... დასრულებისას დააჭირე 🔴-ს ან Enter-ს`, { sticky: true });
+      showMicToast(`🎙️ გისმენ${micTag}... ილაპარაკე (5 წმ სიჩუმეზე თავისით გაიგზავნება)`, { sticky: true });
+      startMicVadOnStream(stream);
 
       mr.ondataavailable = (ev) => {
         if (ev && ev.data && ev.data.size > 0) mediaRecChunks.push(ev.data);
@@ -2411,6 +2601,11 @@
       let sessionHadSpeech = false;
       let sessionEnded = false;
 
+      rec.onspeechstart = () => {
+        if (recognition !== rec || !manualMicActive) return;
+        if (micAnySpeech) resetAutoSendCountdown();
+      };
+
       rec.onresult = (ev) => {
         if (recognition !== rec) return;
         micNetworkRetries = 0;
@@ -2428,8 +2623,12 @@
           micSilenceTimer = null;
         }
         const preview = currentMicText();
-        if (preview && micTargetInput) {
-          micTargetInput.value = preview;
+        if (preview) {
+          if (micTargetInput) micTargetInput.value = preview;
+          if (preview !== micLastSpeechSnapshot) {
+            micLastSpeechSnapshot = preview;
+            resetAutoSendCountdown();
+          }
         }
       };
 
@@ -2588,7 +2787,7 @@
       micOrigPlaceholder = micTargetInput ? micTargetInput.placeholder : "";
       if (micTargetInput) {
         micTargetInput.value = "";
-        micTargetInput.placeholder = "🔴 ისაუბრე... დასრულებისას დააჭირე 🔴-ს ან Enter-ს";
+        micTargetInput.placeholder = "🔴 ისაუბრე... 5 წმ სიჩუმეზე თავისით გაიგზავნება (ან 🔴 / Enter)";
       }
 
       manualMicActive = true;
@@ -2599,7 +2798,7 @@
       }
       const savedMic = loadSavedMicDevice();
       const micTag = savedMic.label ? ` (${savedMic.label.slice(0, 26)})` : "";
-      showMicToast(`🎙️ გისმენ${micTag}... ილაპარაკე, დასრულებისას დააჭირე 🔴-ს ან Enter-ს`, { sticky: true });
+      showMicToast(`🎙️ გისმენ${micTag}... ილაპარაკე (5 წმ სიჩუმეზე თავისით გაიგზავნება)`, { sticky: true });
       startRecognitionSession(target);
       // Launch lightweight parallel Whisper audio capture when server /api/stt is configured (0 PC load!)
       startHybridWhisperCapture();
