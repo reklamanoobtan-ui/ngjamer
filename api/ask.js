@@ -7,6 +7,7 @@ import { readHotAnswersStore, matchHotPreparedAnswer, cleanClusterQuery } from "
 
 const MAX_CACHE = 500;
 const answerCache = new Map(); // cacheKey -> { summary, bullets, speech, model, ts }
+const planCache = new Map(); // normQ -> { intent, phrases, keywords, docIds, ts }
 const deadKeys = new Map(); // key -> { reason, until }
 
 function loadTaughtQa() {
@@ -684,6 +685,16 @@ function findCrossDocConceptExcerpts(question, chatHistory = []) {
     }
   }
 
+  // 2b) NonRP Cop / Non-RP Cop / ნონრპ კოპი (including garbled Georgian voice STT like "non არაფი კოპი", "rp copy", "ნოლბეკოპი")
+  const asksNonRpCop = /(?:non\s*-?\s*rp\s*cop|non\s+არაფ[ია]\s*კოპ|rp\s*copy|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ|ნოლბეკოპ|რინერბეკოპ|ნონრპ\s*პოლიც)/i.test(qAndRecent);
+  if (asksNonRpCop) {
+    for (const ch of index) {
+      if (/non\s*-?\s*rp\s*cop/i.test(ch.headingLow + " " + ch.textLow)) {
+        pushChunk(ch);
+      }
+    }
+  }
+
   // 3) Spoken or typed exact clause numbers (e.g. "5.8", "3.11", "1.20.1", or voice STT "3 5 8-ში" -> 5.8 / 3.5.8)
   const clauseNums = new Set();
   for (const m of qRaw.matchAll(/\b(\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\b/g)) {
@@ -735,6 +746,209 @@ function findCrossDocConceptExcerpts(question, chatHistory = []) {
   return out.slice(0, 8);
 }
 
+let docCatalogTextCache = null;
+function loadDocCatalogText() {
+  if (docCatalogTextCache !== null) return docCatalogTextCache;
+  const docs = loadManifestDocs();
+  docCatalogTextCache = docs.map((d) => `${d.id}:${d.title}`).join(" | ");
+  return docCatalogTextCache;
+}
+
+function normLooseSearchText(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/[-_–—/]+/g, " ")
+    .replace(/[„“«»"'()[\]{},.!?:;]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function planSearchWithAI(question, chatHistory, keys) {
+  if (!Array.isArray(keys) || !keys.length) return null;
+  const histKey = Array.isArray(chatHistory) && chatHistory.length
+    ? String(chatHistory[chatHistory.length - 1]?.text || "").slice(0, 60)
+    : "";
+  const pKey = `${normalizeQuestion(question)}::${normalizeQuestion(histKey)}`;
+  if (planCache.has(pKey)) return planCache.get(pKey);
+
+  const catalog = loadDocCatalogText();
+  const histBlock = Array.isArray(chatHistory) && chatHistory.length
+    ? "\nწინა საუბარი:\n" + chatHistory.slice(-4).map((m) => `${m.role === "assistant" ? "ბოტი" : "მომხმარებელი"}: ${String(m.text || "").slice(0, 220)}`).join("\n")
+    : "";
+
+  const planMessages = [
+    {
+      role: "system",
+      content: [
+        "შენ ხარ NG Georgia (GTA 5 RP) ბაზის საძიებო დამგეგმავი.",
+        "მომხმარებელი ხშირად საუბრობს ქართული მიკროფონით (რის გამოც ინგლისური RP ტერმინები მახინჯდება, მაგ: 'non არაფი კოპი / rp copy / ნოლბეკოპი' = 'NonRP Cop', 'ბედი/ბედკოპი' = 'Bad-Leader / ცუდი პოლიციელი', 'გიარპი' = 'GRP', 'დავიჯერე' = 'დავიჭირე') ან სვამს კითხვას როგორც ნულოვანი გამოცდილების დამწყები.",
+        'დააბრუნე მხოლოდ სუფთა JSON (არანაირი სხვა ტექსტი): {"intent":"გასწორებული მოკლე კითხვა ქართულად","phrases":["ზუსტი ფრაზა1","ზუსტი ფრაზა2"],"keywords":["სიტყვა1","სიტყვა2"],"docIds":[29,45]}',
+        "phrases: 1-4 ზუსტი ინგლისური ან ქართული ტერმინი/ფრაზა რაც დოკუმენტებში წერია (მაგ: NonRP Cop, Bad-Leader, ცუდი პოლიციელი, GRP, Green Zone, PowerGaming, უსაფუძვლო დაკავება, ხელბორკილი, მირანდა, ქრთამის აღება).",
+        "keywords: 2-6 ძირითადი საძიებო სიტყვა.",
+        "docIds: 1-4 ყველაზე შესაბამისი დოკუმენტის ID ქვემოთ მოცემული სიიდან.",
+      ].join("\n"),
+    },
+    {
+      role: "user",
+      content: `NG Georgia-ს 96 დოკუმენტის კატალოგი:\n${catalog}${histBlock}\n\nმომხმარებლის კითხვა: ${question}`,
+    },
+  ];
+
+  const now = Date.now();
+  for (let i = 0; i < Math.min(2, keys.length); i++) {
+    const prov = resolveProvider(keys[i]);
+    const deadKeyId = `${prov.url}|${prov.model}|${prov.key}`;
+    const dead = deadKeys.get(deadKeyId);
+    if (dead && dead.until > now) continue;
+    const isDeepSeekModel = prov.name === "deepseek" || /deepseek/i.test(prov.model);
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7500);
+      const r = await fetch(prov.url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${prov.key}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: prov.model,
+          messages: planMessages,
+          temperature: 0.1,
+          max_tokens: 260,
+          ...(!isDeepSeekModel ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!r.ok) continue;
+      const data = await r.json();
+      const raw = stripThinking(data?.choices?.[0]?.message?.content || "");
+      const obj = parseAiJsonLoose(raw);
+      if (obj && typeof obj === "object") {
+        const plan = {
+          intent: String(obj.intent || "").trim().slice(0, 260),
+          phrases: Array.isArray(obj.phrases)
+            ? obj.phrases.map((x) => String(x || "").trim()).filter((x) => x.length >= 2).slice(0, 5)
+            : [],
+          keywords: Array.isArray(obj.keywords)
+            ? obj.keywords.map((x) => String(x || "").trim()).filter((x) => x.length >= 2).slice(0, 8)
+            : [],
+          docIds: Array.isArray(obj.docIds)
+            ? obj.docIds.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0).slice(0, 5)
+            : [],
+        };
+        if (planCache.size >= 300) {
+          const oldest = planCache.keys().next().value;
+          planCache.delete(oldest);
+        }
+        planCache.set(pKey, plan);
+        return plan;
+      }
+    } catch {
+      // Fall back gracefully to deterministic search
+    }
+  }
+  return null;
+}
+
+function searchIndexByPlan(plan) {
+  if (!plan) return [];
+  const index = loadSearchIndex();
+  const docs = loadManifestDocs();
+  if (!index.length || !docs.length) return [];
+  const docById = new Map(docs.map((d) => [d.id, d]));
+
+  const phrases = (plan.phrases || []).map(normLooseSearchText).filter((p) => p.length >= 2);
+  const compactPhrases = phrases.map((p) => p.replace(/\s+/g, ""));
+  const keywords = Array.from(
+    new Set(
+      (plan.keywords || [])
+        .map(normLooseSearchText)
+        .flatMap((k) => k.split(" "))
+        .filter((w) => w.length >= 2 && !SERVER_SEARCH_STOPWORDS.has(w))
+    )
+  );
+  const docIdSet = new Set(plan.docIds || []);
+  if (!phrases.length && !keywords.length && !docIdSet.size) return [];
+
+  const scored = [];
+  for (const ch of index) {
+    const doc = docById.get(ch.docId);
+    if (!doc) continue;
+    const headNorm = normLooseSearchText(ch.heading);
+    const textNorm = normLooseSearchText(ch.text);
+    const headCompact = headNorm.replace(/\s+/g, "");
+    const textCompact = textNorm.replace(/\s+/g, "");
+    const titleNorm = normLooseSearchText(doc.title);
+
+    let score = 0;
+    let phraseHits = 0;
+    let kwHits = 0;
+
+    for (let i = 0; i < phrases.length; i++) {
+      const p = phrases[i];
+      const cp = compactPhrases[i];
+      const inHead = headNorm.includes(p) || (cp.length >= 5 && headCompact.includes(cp));
+      const inText = textNorm.includes(p) || (cp.length >= 5 && textCompact.includes(cp));
+      const inTitle = titleNorm.includes(p);
+      if (inHead || inText || inTitle) {
+        phraseHits++;
+        if (inHead) score += 55;
+        if (inTitle) score += 24;
+        if (inText) score += 26;
+      }
+    }
+
+    for (const kw of keywords) {
+      const pre = kw.length >= 5 ? kw.slice(0, 6) : kw;
+      const inHead = headNorm.includes(pre);
+      const inText = textNorm.includes(pre);
+      const inTitle = titleNorm.includes(pre);
+      if (inHead || inText || inTitle) {
+        kwHits++;
+        if (inHead) score += 10;
+        if (inTitle) score += 8;
+        if (inText) score += 4;
+      }
+    }
+
+    if (docIdSet.has(doc.id) && (phraseHits > 0 || kwHits > 0)) {
+      score += 18;
+    }
+
+    if (score >= 12) {
+      scored.push({ ch, doc, score, phraseHits });
+    }
+  }
+
+  if (!scored.length) return [];
+  scored.sort((a, b) => b.score - a.score || a.ch.docId - b.ch.docId);
+
+  // Pick diverse high-scoring chunks across matching documents (max 3 per doc, up to 8 total)
+  const picked = [];
+  const perDoc = new Map();
+  const seen = new Set();
+  const topScore = scored[0].score;
+  for (const item of scored) {
+    if (picked.length >= 8) break;
+    if (item.score < topScore * 0.35 && picked.length >= 3) break;
+    if (seen.has(item.ch.id)) continue;
+    const cnt = perDoc.get(item.doc.id) || 0;
+    if (cnt >= 3) continue;
+    seen.add(item.ch.id);
+    perDoc.set(item.doc.id, cnt + 1);
+    picked.push({
+      docId: item.doc.id,
+      chunkId: item.ch.id,
+      docTitle: item.doc.title,
+      docUrl: item.doc.url,
+      heading: item.ch.heading,
+      text: item.ch.text,
+    });
+  }
+  return picked;
+}
+
 function cacheGet(key) {
   if (!answerCache.has(key)) return null;
   const val = answerCache.get(key);
@@ -770,22 +984,23 @@ function resolveProvider(entry) {
   };
 }
 
-function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = []) {
+function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "") {
   const sys = [
-    "შენ ხარ NG Georgia (GTA 5 RP — ge-gta.com) კანონებისა და წესების ასისტენტი.",
+    "შენ ხარ jamer.live-ის ჭკვიანი, მეგობრული GTA 5 RP მენტორი და NG Georgia (ge-gta.com) კანონებისა და წესების ასისტენტი.",
+    "შენი მთავარი მისია: აღიქვი მომხმარებელი ისე, თითქოს სრულიად ნულოვანი GTA 5 RP გამოცდილებით შემოდის — დაეხმარე მას RP სამყაროში, ტერმინებსა და NG Georgia-ს წესებში მარტივად გარკვევაში და მიეცი პრაქტიკული რჩევა, როგორ მოიქცეს თამაშში.",
     "მთავარი წესები:",
-    "1) უპასუხე მხოლოდ ქართულად, მოკლედ, ადამიანურად და ლოგიკურად. აკრძალულია ინგლისურად ფიქრის, reasoning-ის ან thinking-ის ( thinking, Thinking Process, reasoning) გამოჩენა.",
-    "2) დაეყრდენი მხოლოდ ქვემოთ მოცემულ NG Georgia-ის ოფიციალურ ამონარიდებს (და არსებულ კონტექსტს). არ გამოიგონო წესები, ზონები, დრო ან სხვა დეტალები წესებიდან. გაითვალისწინე ქართული/ლათინური და სასაუბრო/ოფიციალური ეკვივალენტები (მაგ: მანქანა/ავტო/მოტო = ტრანსპორტი / სატრანსპორტო საშუალება, შესვლა/სიარული/ტარება = გადაადგილება, ივენთი = ღონისძიება, ტენკოდები = ten-კოდები / 10-კოდები, აირდროპი = AirDrop, ნონრპ = NonRP, გრინზონა = Green Zone, დრესკოდი = დრეს-კოდი, ბადლიდერი = Bad-Leader) — თუ პასუხი ამონარიდებში წერია, სრულად და ზუსტად გადმოეცი.",
-    "3) თუ პასუხი გაურკვეველია, პირდაპირ თქვი რა აკლია, მაგრამ რაც ამონარიდებიდან ჩანს არ გამოტოვო.",
-    "4) პასუხში არ დაწერო 'შემოწმებული ფაქტები:', 'დოკუმენტი:', 'წყარო:' ან მსგავსი მეტა-ლეიბლები. მომხმარებელს მიეცი მხოლოდ პასუხი.",
+    "1) უპასუხე მხოლოდ ქართულად, თბილად, გასაგებად და ლოგიკურად. აკრძალულია ინგლისურად ფიქრის, reasoning-ის ან thinking-ის (thinking, Thinking Process, reasoning) გამოჩენა.",
+    "2) კონკრეტული NG Georgia წესები, მუხლები, ვადები, სასჯელები და ლიმიტები დაეყრდენი მხოლოდ მოცემულ ოფიციალურ ამონარიდებს (და არსებულ კონტექსტს). არასოდეს გამოიგონო არარსებული მუხლი, წუთები, ჯარიმა ან სერვერის წესი. ამავე დროს, RP ტერმინები (IC = პერსონაჟის თამაშისშიდა მიზეზი, OOC = თამაშგარე/რეალური მიზეზი, NonRP Cop, DM, PG, MG, Bad-Leader, GRP...) ადამიანურად აუხსენი დამწყების ენაზე და დაუკავშირე ზუსტ ამონარიდებს!",
+    "3) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ ტექსტი შეიძლება ძლიერ იყოს დამახინჯებული (მაგ: 'non არაფი კოპი / rp copy / ნოლბეკოპი' = 'NonRP Cop', 'დავიჯერე' = 'დავიჭირე', 'ბუხრები' = 'მუხლები', 'გიარპი' = 'GRP', 'ბედი' = 'Bad-Leader / ცუდი პოლიციელი'). არასოდეს აყვე დამახინჯებულ სიტყვას (მაგ. copy → კოპირება) — ყოველთვის ამოიცანი მისი რეალური RP კითხვა და პირდაპირ მასზე უპასუხე!",
+    "4) პასუხში არ დაწერო 'შემოწმებული ფაქტები:', 'დოკუმენტი:', 'წყარო:' ან მსგავსი მეტა-ლეიბლები. მომხმარებელს მიეცი მხოლოდ სუფთა, ცოცხალი პასუხი.",
     "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
-    '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მოკლე მთავარი პასუხი 1-2 წინადადებით","bullets":["პუნქტი 1","პუნქტი 2"],"speech":"მარტივი გასაგები ტექსტი ხმამაღლა წასაკითხად"}',
-    "7) შეგიძლია ადმინისტრაციის მიერ ნასწავლი პასუხები მოარგო მსგავს კითხვებს და, საჭიროებისამებრ, ოფიციალურ ამონარიდებთან ერთად დაასკვნა ახალი პასუხი. აკრძალულია კონკრეტული ციფრების, ვადების ან წესების გამოგონება, რომლებიც არც ამონარიდებშია და არც ნასწავლ პასუხებში.",
-    "8) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ სიტყვები შეიძლება ოდნავ დამახინჯებული იყოს (მაგ: 'დავიჯერე კრიმინალი' = 'დავიჭირე კრიმინალი', 'ბუხრები' = 'მუხლები', 'არარეგალური' = 'არალეგალური', 'იცენზე' = 'ლიცენზია') — მიხვდი კონტექსტით და ბუნებრივად უპასუხე.",
-    "9) პასუხის სიგრძე მოარგე მომხმარებლის თხოვნას: თუ ითხოვს 'მარტო მუხლები', 'მოკლედ' ან 'მხოლოდ მუხლი და ვადა', მიეცი მხოლოდ ზუსტი მუხლის ნომრები და წუთები/ჯარიმა ზედმეტი ახსნის გარეშე; თუ ითხოვს 'მეტი განმარტება', 'დეტალურად' ან 'რატომ', მაშინ ჩაუღრმავდი დეტალურ ნაბიჯ-ნაბიჯ ახსნას; სხვა შემთხვევაში თავიდანვე დაასახელე ზუსტი მუხლი/ვადა და მოკლედ აუხსენი.",
-    "10) თუ მომხმარებელი ითხოვს ლინკს/ბმულს კანონზე ან წესზე, უპასუხე მოკლედ და უთხარი, რომ პასუხს ქვემოთ ახლავს პირდაპირი ბმული შესაბამის დოკუმენტზე. არასოდეს გამოიგონო URL ან დომენი და არ ჩაწერო ბმული ტექსტში — მას სისტემა ავტომატურად დაამატებს.",
-    "11) მომხმარებლის კითხვა ხშირად იმპროვიზირებულია: სასაუბრო სიტყვები, ტიპოები, სინონიმები ან გრძელი აღწერა (მაგ: „მანქანა“ = ავტომობილი, „გადაჭედვა/გადაკეტვა/ჩაკეტვა“ = გზის გადაკეტვა, „კაცი/ბიჭები“ = პირი/მონაწილე/თანამშრომელი, „მოკვლა“ = მკვლელობა). ნუ უპასუხებ „არ წერია“ მხოლოდ იმიტომ, რომ კითხვაში სიტყვა ზუსტად ასე არ წერია — იპოვე არსებითად შესაბამისი წესი ამონარიდებში და დაეყრდენი მას. თუ რიცხვს ან ვადას გამოკითხავს, დაიწყე ზუსტი რიცხვით/ვადით და მიუთითე პუნქტი ან მუხლი (მაგ: „4 (წესი 3.3.1)“).",
-    "12) ინგლისური/ჟარგონული RP ცნებების ახსნა და ჩამოთვლა: როცა მომხმარებელი გეკითხება ტერმინზე ან სად არის ნახსენები (მაგ: „ბედკოპი / ბედ ლიდერი / ბედი / ბედები სად წერია“, „GRP / გიარპი რა არის“, „FCK რა არის“): ა) ჯერ მოკლედ და გასაგებად აუხსენი რას ნიშნავს ეს ცნება NG Georgia-ს წესებში; ბ) აუცილებლად ჩამოუთვალე ყველა დოკუმენტი და პუნქტი მოწოდებული ამონარიდებიდან, სადაც ეს ცნება ან მისი ქართული ეკვივალენტი ჩანს (მაგ: Bad-Leader = ლიდერების წესები 5.8; Bad-Cop / „ცუდი პოლიციელი“ = დაკითხვის წესები 1.10 და სახელმწიფო ორგანიზაციების ზოგადი წესები 3.11; ქრთამის ლიმიტები = 1.20.1; GRP = გლობალური ღონისძიება 3.3 / 6.3 / 1.44); გ) თუ რომელიმე კონკრეტული ვარიანტი (მაგ. ცალკე „Bad-Persona“) წესებში ცალკე ტერმინად არ წერია, მაინც სრულად ჩამოუთვალე ყველა არსებული მსგავსი „Bad / ცუდი პოლიციელი“ პუნქტი და უთხარი, რომ ბაზაში ზუსტად ესენია.",
+    '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მარტივი, გასაგები მთავარი პასუხი 1-2 წინადადებით (დამწყებისთვისაც გასაგებად)","bullets":["პუნქტი 1","პუნქტი 2","💡 რჩევა თამაშში: ..."],"speech":"ბუნებრივი სასაუბრო ქართული ტექსტი ხმამაღლა წასაკითხად"}',
+    "7) შეგიძლია ადმინისტრაციის მიერ ნასწავლი პასუხები მოარგო მსგავს კითხვებს და შეაერთო ოფიციალურ ამონარიდებთან. აკრძალულია ციფრების, ვადების ან სასჯელების გამოგონება.",
+    "8) პასუხის სტრუქტურა დამწყებისთვის: ჯერ მარტივად ახსენი რას ნიშნავს ცნება ან რა არის მთავარი პასუხი; შემდეგ ჩამოთვალე კონკრეტული ოფიციალური პუნქტები/მაგალითები/სასჯელები მოცემული ამონარიდებიდან; ბოლო ბულეთში კი დაამატე მოკლე პრაქტიკული რჩევა (💡 რჩევა თამაშში: როგორ მოიქცეს RP-ში, რომ არ დაისაჯოს ან როგორ დაიცვას თავი).",
+    "9) პასუხის სიგრძე მოარგე მომხმარებლის თხოვნას: თუ ითხოვს 'მარტო მუხლები', 'მოკლედ' ან 'მხოლოდ მუხლი და ვადა', მიეცი მხოლოდ ზუსტი მუხლის ნომრები და წუთები/ჯარიმა; სხვა შემთხვევაში იყავი მკაფიო, პრაქტიკული და დამხმარე.",
+    "10) თუ მომხმარებელი ითხოვს ლინკს/ბმულს კანონზე ან წესზე, უთხარი, რომ პასუხს ქვემოთ ახლავს პირდაპირი ბმული. არასოდეს გამოიგონო URL.",
+    "11) თუ კითხვა ეხება ტერმინს ან სად არის ნახსენები (მაგ: NonRP Cop, Bad-Leader, ცუდი პოლიციელი, GRP, FCK, DM, PG, MG...), აუცილებლად ჩამოთვალე ყველა დოკუმენტი და პუნქტი ამონარიდებიდან, სადაც ის გვხვდება (მაგ. პოლიცია, სსს, სპს, ლიდერების წესები) და მოიყვანე რეალური მაგალითები ამონარიდებიდან.",
+    "12) თუ მომხმარებლის კითხვა ცოტა ბუნდოვანია ან მეტი დეტალი სჭირდება, ჯერ მაინც მიეცი ყველაზე სასარგებლო პასუხი ამონარიდებიდან და ბოლოს მეგობრულად შესთავაზე ერთი დამაზუსტებელი კითხვა, რომ ზუსტად მიიყვანო საჭირო პასუხამდე.",
   ].join("\n");
 
   const parts = [];
@@ -809,7 +1024,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
       .map((it, i) => `[T${i + 1}] კითხვა: ${it.question}\nპასუხი: ${String(it.summary || "").slice(0, 700)}`)
       .join("\n\n");
     parts.push(
-      "ადმინისტრაციის მიერ ნასწავლი მსგავსი პასუხები (გამოიყენე როგორც სანდო მინიშნება; თუ კითხვა ოდნავ განსხვავებულია, მოარგე და საჭიროებისამებრ შეაერთე ოფიციალურ ამონაწერთან; ნუ გამოიგონებ):\n" + t
+      "ადმინისტრაციის მიერ ნასწავლი მსგავსი პასუხები (გამოიყენე როგორც სანდო მინიშნება; შეაერთე ოფიციალურ ამონარიდებთან; ნუ გამოიგონებ):\n" + t
     );
   }
   if (Array.isArray(chatHistory) && chatHistory.length) {
@@ -818,6 +1033,9 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
       .map((m) => `${m.role === "assistant" ? "ბოტი" : "მომხმარებელი"}: ${String(m.text || "").slice(0, 500)}`)
       .join("\n");
     if (hist) parts.push("წინა საუბრის ისტორია:\n" + hist);
+  }
+  if (interpretedIntent && interpretedIntent.toLowerCase() !== String(question || "").toLowerCase()) {
+    parts.push(`გაშიფრული მომხმარებლის აზრი (ხმის/ტიპოს გასწორებით): ${interpretedIntent}`);
   }
   parts.push(`მომხმარებლის კითხვა: ${question}`);
 
@@ -1095,7 +1313,7 @@ function isGreetingMessage(raw) {
 
   const relatedTaught = findRelatedTaught(ctxId, question);
 
-  const cKey = `v4::${ctxId}::${normalizeQuestion(question)}`;
+  const cKey = `v5::${ctxId}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -1104,10 +1322,16 @@ function isGreetingMessage(raw) {
     return res.status(200).json(out);
   }
 
-  // Always augment with server-side cross-document concept/clause hits + full-index search,
-  // so noisy client excerpts (or follow-up topic shifts) can NEVER blind the AI!
+  const keys = getApiKeys();
+
+  // Stage 1 + Stage 2: Two-stage AI Query Understanding + Full 96-Doc Index Search!
+  // AI first decodes garbled Georgian STT / beginner RP questions into exact search phrases & doc IDs,
+  // then we search ALL 3,621 indexed chunks so the final answer sees every relevant rule across the whole site.
   const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory);
-  const serverExcerpts = findServerExcerpts(question);
+  const aiPlan = await planSearchWithAI(question, chatHistory, keys);
+  const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan) : [];
+  const serverExcerpts = findServerExcerpts((aiPlan && aiPlan.intent) ? `${question} ${aiPlan.intent}` : question);
+
   const mergedExcerpts = [];
   const seenEx = new Set();
   const pushMerged = (e) => {
@@ -1118,8 +1342,8 @@ function isGreetingMessage(raw) {
     mergedExcerpts.push(e);
   };
   for (const e of conceptExcerpts) pushMerged(e);
-  if (conceptExcerpts.length) {
-    // When exact cross-doc concept/clause matches were found, prioritize them + server hits before client noise
+  for (const e of aiPlannedExcerpts) pushMerged(e);
+  if (conceptExcerpts.length || aiPlannedExcerpts.length) {
     for (const e of serverExcerpts) pushMerged(e);
     for (const e of (Array.isArray(excerpts) ? excerpts : [])) pushMerged(e);
   } else {
@@ -1127,7 +1351,12 @@ function isGreetingMessage(raw) {
     for (const e of serverExcerpts) pushMerged(e);
   }
   const effectiveExcerpts = mergedExcerpts;
-  const docLinks = buildDocLinks(question, effectiveExcerpts, "", conceptExcerpts.length >= 3 ? 3 : 2);
+  const docLinks = buildDocLinks(
+    (aiPlan && aiPlan.intent) || question,
+    effectiveExcerpts,
+    "",
+    (conceptExcerpts.length + aiPlannedExcerpts.length) >= 3 ? 3 : 2
+  );
 
   // No grounded NG source at all (no excerpts, no conversation context): never let the model invent a rule.
   if (!effectiveExcerpts.length && !adviceContext && !relatedTaught.length && !chatHistory.length) {
@@ -1141,7 +1370,6 @@ function isGreetingMessage(raw) {
     });
   }
 
-  const keys = getApiKeys();
   if (!keys.length) {
     return res.status(200).json({
       ok: false,
@@ -1153,7 +1381,14 @@ function isGreetingMessage(raw) {
   }
 
   const now = Date.now();
-  const messages = buildMessages(question, effectiveExcerpts, adviceContext, chatHistory, relatedTaught);
+  const messages = buildMessages(
+    question,
+    effectiveExcerpts,
+    adviceContext,
+    chatHistory,
+    relatedTaught,
+    (aiPlan && aiPlan.intent) || ""
+  );
   let lastError = "All keys failed";
 
   for (let i = 0; i < keys.length; i++) {
