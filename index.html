@@ -549,6 +549,33 @@
       color: #aaf7ef;
       font-size: 12px;
     }
+    @keyframes thinkingRedPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); border-color: rgba(239, 68, 68, 0.85); }
+      50% { box-shadow: 0 0 18px 2px rgba(239, 68, 68, 0.35); border-color: #ff4d4f; }
+    }
+    .intent-badge.thinking-red,
+    .thinking-red-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 11px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1.5px solid rgba(239, 68, 68, 0.85);
+      color: #ff6b6b;
+      font-size: 13.8px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      animation: thinkingRedPulse 1.3s ease-in-out infinite;
+    }
+    .thinking-red-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+      flex-shrink: 0;
+    }
 
     .speak-badge {
       font-size: 12px;
@@ -3550,6 +3577,43 @@
       let jobTourSessionId = 0;
       let jobTourActive = false;
       let lastSpeakTargets = null;
+      let thinkingAudioEl = null;
+      let thinkingCueTimer = null;
+
+      function stopThinkingCue() {
+        if (thinkingCueTimer) {
+          clearTimeout(thinkingCueTimer);
+          thinkingCueTimer = null;
+        }
+        if (thinkingAudioEl) {
+          try {
+            thinkingAudioEl.pause();
+            thinkingAudioEl.currentTime = 0;
+          } catch (_) {}
+        }
+      }
+
+      function scheduleThinkingCue(delayMs = 450) {
+        stopThinkingCue();
+        if (!autoSpeak || isMuted || getEffectiveVolume() <= 0.01) return;
+        thinkingCueTimer = setTimeout(() => {
+          thinkingCueTimer = null;
+          if (!autoSpeak || isMuted || getEffectiveVolume() <= 0.01) return;
+          if (activeAudio && !activeAudio.paused) return;
+          try {
+            if (!thinkingAudioEl) {
+              thinkingAudioEl = new Audio("assets/bot_thinking.mp3?v=el1");
+              thinkingAudioEl.preload = "auto";
+            }
+            thinkingAudioEl.volume = getEffectiveVolume();
+            thinkingAudioEl.playbackRate = currentSpeed;
+            thinkingAudioEl.currentTime = 0;
+            thinkingAudioEl.play().catch(() => {});
+          } catch (_) {}
+        }, delayMs);
+      }
+
+      const THINKING_RED_HTML = '<span class="thinking-red-banner"><span class="thinking-red-dot"></span>ბოტი ახლა ფიქრობს, გთხოვთ დამელოდოთ...</span>';
 
       function resolveDefaultSpeakTargets() {
         if (answerPanel && answerPanel.classList.contains("visible")) {
@@ -3564,6 +3628,7 @@
       }
 
       function stopSpeaking() {
+        stopThinkingCue();
         jobTourSessionId++;
         jobTourActive = false;
         speechSessionId++;
@@ -4856,14 +4921,18 @@
           try { stopSpeaking(); } catch (_) {}
           showAnswer({
             title: `კითხვა: „${q}“`,
-            intentLabel: "⏳ AI ეძებს NG ბაზაში...",
-            summary: "⏳ ვეძებ პასუხს NG Georgia-ს 96 დოკუმენტში...",
+            intentLabel: "",
+            summary: "",
             bullets: [],
             speech: "",
             matches: [],
             tokens: []
           });
+          if (intentBadgeWrap) intentBadgeWrap.innerHTML = THINKING_RED_HTML;
+          if (answerSimpleSummary) answerSimpleSummary.innerHTML = THINKING_RED_HTML;
+          scheduleThinkingCue(450);
           const aiHit = await askGroundedAI(q, [], null, false);
+          stopThinkingCue();
           if (seq !== activeSearchSeq) return;
           if (aiHit && aiHit.ok && aiHit.summary) {
             const badgeTag = aiHit.taught
@@ -4924,8 +4993,9 @@
         // (cached in localStorage + server so repeat/similar questions spend 0 credits).
         if (!res.advicePlaybook && res.results.length) {
           if (intentBadgeWrap) {
-            intentBadgeWrap.innerHTML = `<div class="intent-badge">⏳ AI ამოწმებს NG ბაზაში...</div>`;
+            intentBadgeWrap.innerHTML = THINKING_RED_HTML;
           }
+          scheduleThinkingCue(600);
           const matchedCtx = res.matchedDoc ? {
             id: `doc_${res.matchedDoc.id}`,
             title: res.matchedDoc.title,
@@ -4935,6 +5005,7 @@
           const relMain = buildRelatedEventsBundle(q, res.matchedDoc ? res.matchedDoc.id : (res.results[0] && res.results[0].docId), res.results);
           const aiInputExcerpts = [...relMain.excerpts, ...(res.results || [])].slice(0, 8);
           askGroundedAI(q, aiInputExcerpts, matchedCtx).then((ai) => {
+            stopThinkingCue();
             if (seq !== activeSearchSeq) return;
             const aiLooksFalseRefusal =
               ai && ai.ok && !ai.taught && (res.matchedDoc || (res.intents && res.intents.length)) &&
@@ -5043,7 +5114,7 @@
       }
 
       // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
-      const AI_CACHE_KEY = "ng_ai_qa_cache_v10";
+      const AI_CACHE_KEY = "ng_ai_qa_cache_v11";
       const AI_CACHE_LIMIT = 200;
 
       // Cross-event relationship graph (verified against laws_data.js) so the web bot knows which NG events are similar
@@ -5417,9 +5488,11 @@
 
         const turn = document.createElement("div");
         turn.className = "followup-turn";
-        turn.innerHTML = `<div class="followup-q">❓ ${escapeHtml(q)}</div><div class="followup-a">⏳ ვფიქრობ...</div>`;
+        turn.innerHTML = `<div class="followup-q">❓ ${escapeHtml(q)}</div><div class="followup-a">${THINKING_RED_HTML}</div>`;
         followupThread.appendChild(turn);
         turn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        stopSpeaking();
+        scheduleThinkingCue(450);
 
         const historyText = pb.chatHistory.slice(-6).map((m) => `${m.role === "user" ? "მომხმარებელი" : "ბოტი"}: ${m.text}`).join("\n");
         const pbForAi = {
@@ -5452,6 +5525,7 @@
         }
 
         const ai = await askGroundedAI(q, combinedExcerpts.slice(0, 10), pbForAi, false, pb.chatHistory.slice(-8));
+        stopThinkingCue();
         const aiLinks = (ai && Array.isArray(ai.links) && ai.links.length) ? ai.links : [];
         const replyLinks = aiLinks.length
           ? buildAnswerLinks([], [...relatedBundle.links, ...aiLinks])

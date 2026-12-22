@@ -631,18 +631,19 @@ function findServerExcerpts(question) {
 // Cross-document concept & exact clause-number scanner across ALL 3,621 indexed chunks.
 // Guarantees that broad questions ("სად არის ნახსენები ბედი?", "GRP რა არის?", "5.8 პუნქტი")
 // NEVER miss rules written in English (Bad-Leader, GRP) or Georgian ("ცუდი პოლიციელი").
-function findCrossDocConceptExcerpts(question, chatHistory = []) {
+function findCrossDocConceptExcerpts(question, chatHistory = [], adviceContext = null) {
   const index = loadSearchIndex();
   const docs = loadManifestDocs();
   if (!index.length || !docs.length) return [];
   const docById = new Map(docs.map((d) => [d.id, d]));
 
   const qRaw = String(question || "");
-  const histTail = Array.isArray(chatHistory)
-    ? chatHistory.slice(-2).map((m) => String(m && m.text || "")).join(" ")
+  const recentHistText = Array.isArray(chatHistory)
+    ? chatHistory.slice(-4).map((m) => String(m && m.text || "")).join(" ")
     : "";
-  const isFollowupReference = /(ყველა დოკუმენტ|ყველაფერს გადახედ|სხვაგან|სადმე|კიდე|რეები არის|ჩამომითვალ|მაგალით|დარღვევ|რომელი შეიძლებ|მაგაზე|ამის გამო|ამაზე)/.test(qRaw);
-  const qAndRecent = isFollowupReference ? `${qRaw} ${histTail}` : qRaw;
+  const ctxText = adviceContext
+    ? `${adviceContext.title || ""} ${adviceContext.summary || ""}`
+    : "";
 
   const out = [];
   const seen = new Set();
@@ -661,37 +662,49 @@ function findCrossDocConceptExcerpts(question, chatHistory = []) {
     });
   };
 
-  // 1) Bad-Cop / Bad-Leader / "ცუდი პოლიციელი" / Bad-Biography / Bad-Persona / "ბედი" / "ბედები"
-  const asksBad = /(?:^|[\s„"'(])(?:ბედ(?:კოპ|ლიდერ|ბიო|პერსონ|რა|ებ|ი|ის)?|ბად(?:კოპ|ლიდერ)|ბეთ\s+პერსონ|bad(?:[-\s]?(?:cop|leader|bio|biography|persona|rp))?|ცუდ[ია]\s+პოლიც)/i.test(qAndRecent);
-  if (asksBad) {
-    for (const ch of index) {
-      if (
-        /bad-?leader|bad-?cop|ცუდი პოლიციელ|1\.20\.1\.\s*აკრძალულია ქრთამის აღება/.test(ch.headingLow + " " + ch.textLow)
-      ) {
-        pushChunk(ch);
+  const scanConceptsOnText = (src) => {
+    const before = out.length;
+    // 1) NonRP Cop / Non-RP Cop / უსაფუძვლო დაკავება / ხელბორკილის უმიზეზო დადება (highest specificity)
+    if (/(?:non\s*-?\s*rp\s*cop|non\s+არაფ[ია]\s*კოპ|ნონ\s*არაყ[ია]?\s*კოპ|rp\s*copy|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ|ნოლბეკოპ|რინერბეკოპ|ნონრპ\s*პოლიც|უსაფუძვლო\s+დაკავებ|უმიზეზო[დ]?\s+(?:დაკავ|ხელბორკილ|ძებნ))/i.test(src)) {
+      for (const ch of index) {
+        if (/non\s*-?\s*rp\s*cop/i.test(ch.headingLow + " " + ch.textLow)) {
+          pushChunk(ch);
+        }
       }
     }
-    // Also include 1 overview chunk of RP-biography rules (doc 73) so AI can explain how approved biographies work
-    const bioRule = index.find((c) => c.docId === 73 && /1\.1\./.test(c.headingLow));
-    if (bioRule) pushChunk(bioRule);
-  }
 
-  // 2) GRP / გიარპი / ჯიარპი / გლობალური ღონისძიება
-  const asksGrp = /(?:^|[\s„"'(])(?:grp|გიარპ|ჯიარპ|გი\s+არ\s+პ|ჯი\s+არ\s+პ|გლობალურ[ია]?\s+ღონისძიებ)/i.test(qAndRecent);
-  if (asksGrp) {
-    for (const ch of index) {
-      if (/\bgrp\b/.test(ch.headingLow + " " + ch.textLow)) {
-        pushChunk(ch);
+    // 2) Bad-Cop / Bad-Leader / "ცუდი პოლიციელი" / Bad-Biography / Bad-Persona / "ბედი" / "ბედები"
+    if (/(?:^|[\s„"'(])(?:ბედ(?:კოპ|ლიდერ|ბიო|პერსონ|რა|ებ|ი|ის)?|ბად(?:კოპ|ლიდერ)|ბეთ\s+პერსონ|bad(?:[-\s]?(?:cop|leader|bio|biography|persona|rp))?|ცუდ[ია]\s+პოლიც)/i.test(src)) {
+      for (const ch of index) {
+        if (/bad-?leader|bad-?cop|ცუდი პოლიციელ|1\.20\.1\.\s*აკრძალულია ქრთამის აღება/.test(ch.headingLow + " " + ch.textLow)) {
+          pushChunk(ch);
+        }
+      }
+      const bioRule = index.find((c) => c.docId === 73 && /1\.1\./.test(c.headingLow));
+      if (bioRule) pushChunk(bioRule);
+    }
+
+    // 3) GRP / გიარპი / ჯიარპი / გლობალური ღონისძიება
+    if (/(?:^|[\s„"'(])(?:grp|გიარპ|ჯიარპ|გი\s+არ\s+პ|ჯი\s+არ\s+პ|გლობალურ[ია]?\s+ღონისძიებ)/i.test(src)) {
+      for (const ch of index) {
+        if (/\bgrp\b/.test(ch.headingLow + " " + ch.textLow)) {
+          pushChunk(ch);
+        }
       }
     }
-  }
+    return out.length > before;
+  };
 
-  // 2b) NonRP Cop / Non-RP Cop / ნონრპ კოპი (including garbled Georgian voice STT like "non არაფი კოპი", "rp copy", "ნოლბეკოპი")
-  const asksNonRpCop = /(?:non\s*-?\s*rp\s*cop|non\s+არაფ[ია]\s*კოპ|rp\s*copy|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ|ნოლბეკოპ|რინერბეკოპ|ნონრპ\s*პოლიც)/i.test(qAndRecent);
-  if (asksNonRpCop) {
-    for (const ch of index) {
-      if (/non\s*-?\s*rp\s*cop/i.test(ch.headingLow + " " + ch.textLow)) {
-        pushChunk(ch);
+  // First check the user's current question cleanly (prevents old topic bleed).
+  // If it's a pronoun/sanction follow-up (e.g. "მაგის გამო რამდენი ხნით დემორგანში?"), fall back to recent history + context!
+  const directMatched = scanConceptsOnText(qRaw);
+  if (!directMatched && (recentHistText || ctxText)) {
+    const looksLikeFollowup = /(მაგის|მაგაზე|იმის|ამის|ამაზე|ეგ\s+არი|აი\s+ეგ|რამდენი\s+ხნით|რამდენ\s+წუთ|რა\s+სასჯელ|დემორგან|ჩამომითვალ|მაგალით|დარღვევ|ყველა\s+დოკუმენტ|სხვაგან|კიდე)/.test(qRaw);
+    if (looksLikeFollowup) {
+      // Check immediately previous 2 turns first, then broader recent context
+      const last2 = Array.isArray(chatHistory) ? chatHistory.slice(-2).map((m) => String(m && m.text || "")).join(" ") : "";
+      if (!scanConceptsOnText(last2)) {
+        scanConceptsOnText(`${recentHistText} ${ctxText}`);
       }
     }
   }
@@ -745,6 +758,51 @@ function findCrossDocConceptExcerpts(question, chatHistory = []) {
   }
 
   return out.slice(0, 8);
+}
+
+// Automatically pull cross-referenced sanction/parent chunks from the same document!
+// Example: doc 45 clause 1 ("უსაფუძვლო დაკავება") points to "NonRP COP-ად (მე-2 პუნქტი)" which holds "Demorgan 60-180 წთ".
+function expandCrossReferencedSanctions(excerpts) {
+  if (!Array.isArray(excerpts) || !excerpts.length) return [];
+  const index = loadSearchIndex();
+  const docs = loadManifestDocs();
+  if (!index.length || !docs.length) return [];
+  const docById = new Map(docs.map((d) => [d.id, d]));
+
+  const existingIds = new Set(excerpts.map((e) => e && e.chunkId).filter(Boolean));
+  const extras = [];
+  const addChunk = (ch) => {
+    if (!ch || existingIds.has(ch.id) || extras.length >= 4) return;
+    const doc = docById.get(ch.docId);
+    if (!doc) return;
+    existingIds.add(ch.id);
+    extras.push({
+      docId: doc.id,
+      chunkId: ch.id,
+      docTitle: doc.title,
+      docUrl: doc.url,
+      heading: ch.heading,
+      text: ch.text,
+    });
+  };
+
+  for (const e of excerpts.slice(0, 6)) {
+    if (!e || !e.docId) continue;
+    const body = `${e.heading || ""} ${e.text || ""}`;
+    // Cross-reference to NonRP Cop / clause 2 inside OOC faction rules
+    if (/non\s*-?\s*rp\s*cop|მე-2 პუნქტ|1-2 პუნქტ/i.test(body) && !/სასჯელი\s*:|demorgan\s*\d/i.test(body)) {
+      const parent = index.find((c) => c.docId === e.docId && /non\s*-?\s*rp\s*cop/i.test(c.headingLow) && /demorgan|სასჯელი/i.test(c.textLow));
+      if (parent) addChunk(parent);
+    }
+    // Cross-reference to explicit numeric clause (e.g. "1.20 პუნქტით", "4.2 პუნქტით")
+    for (const m of body.matchAll(/\b(\d{1,2}\.\d{1,2})\s+პუნქტ/g)) {
+      const refEsc = m[1].replace(/\./g, "\\.");
+      const refRe = new RegExp(`(?:^|\\s|—\\s*)${refEsc}(?:\\.\\d+)?\\.(?:\\s|$)`);
+      const sameDocHit = index.find((c) => c.docId === e.docId && refRe.test(c.headingLow));
+      if (sameDocHit) addChunk(sameDocHit);
+    }
+  }
+  return extras;
 }
 
 let docCatalogTextCache = null;
@@ -1370,7 +1428,7 @@ function isGreetingMessage(raw) {
 
   const relatedTaught = findRelatedTaught(ctxId, question);
 
-  const cKey = `v6::${ctxId}::${normalizeQuestion(question)}`;
+  const cKey = `v7::${ctxId}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -1383,7 +1441,7 @@ function isGreetingMessage(raw) {
 
   // Stage 1 + Stage 2: Two-stage AI Query Understanding + Full 96-Doc Index Search!
   // Skip Stage-1 planner latency when deterministic concept scanner already matched >=2 exact rules.
-  const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory);
+  const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory, adviceContext);
   const aiPlan = conceptExcerpts.length >= 2 ? null : await planSearchWithAI(question, chatHistory, keys);
   const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan) : [];
   const serverExcerpts = findServerExcerpts((aiPlan && aiPlan.intent) ? `${question} ${aiPlan.intent}` : question);
@@ -1406,6 +1464,7 @@ function isGreetingMessage(raw) {
     for (const e of (Array.isArray(excerpts) ? excerpts : [])) pushMerged(e);
     for (const e of serverExcerpts) pushMerged(e);
   }
+  for (const e of expandCrossReferencedSanctions(mergedExcerpts)) pushMerged(e);
   const effectiveExcerpts = mergedExcerpts;
   const docLinks = buildDocLinks(
     (aiPlan && aiPlan.intent) || question,

@@ -1013,7 +1013,7 @@
       if (!q) return;
       const mainInput = document.getElementById("askInput");
       if (mainInput) mainInput.value = q;
-      setMiniStatus("speaking", "⏳ ეძებს...");
+      setMiniStatus("listening", "🔴 ბოტი ახლა ფიქრობს, გთხოვთ დამელოდოთ...");
       if (onSubmitQuery) {
         onSubmitQuery(q);
       } else {
@@ -1026,7 +1026,7 @@
       const q = String(text || "").trim();
       if (!q) return;
       if (onFollowupQuery && canFollowup()) {
-        setMiniStatus("speaking", "⏳ ფიქრობს ჩაკითხვაზე...");
+        setMiniStatus("listening", "🔴 ბოტი ახლა ფიქრობს, გთხოვთ დამელოდოთ...");
         onFollowupQuery(q);
       } else {
         submitMainQuery(q);
