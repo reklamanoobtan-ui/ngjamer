@@ -637,6 +637,97 @@
       font-size: 12px;
     }
 
+    /* Sleek Hybrid Related Category Cards Strip inside Answer Panel */
+    .answer-rel-tiles {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(11, 22, 30, 0.92), rgba(7, 15, 21, 0.96));
+      border: 1px solid rgba(46, 230, 214, 0.24);
+    }
+    .answer-rel-tiles:empty { display: none; }
+    .answer-rel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 9px;
+      letter-spacing: 0.01em;
+    }
+    .answer-rel-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .answer-rel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 9px;
+    }
+    .answer-rel-card {
+      text-align: left;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(13, 25, 34, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-left: 3px solid var(--rel-accent, var(--accent));
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .answer-rel-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--rel-accent, var(--accent));
+      background: rgba(18, 35, 47, 0.96);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 18px var(--rel-bg, rgba(46, 230, 214, 0.18));
+    }
+    .answer-rel-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--rel-bg, rgba(46, 230, 214, 0.14));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+    .answer-rel-body { min-width: 0; flex: 1; }
+    .answer-rel-title {
+      font-size: 13.2px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.22;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .answer-rel-desc {
+      font-size: 11.4px;
+      color: var(--muted);
+      line-height: 1.3;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .answer-rel-arrow {
+      color: var(--rel-accent, var(--accent));
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+      transition: transform 0.14s ease;
+    }
+    .answer-rel-card:hover .answer-rel-arrow { transform: translateX(3px); }
+
     /* Follow-up ("ჩაკითხვა") Box inside "რა ვქნა?" Answers */
     .advice-followup-box {
       display: none;
@@ -2943,6 +3034,8 @@
         <div class="answer-direct-links" id="answerDirectLinks"></div>
       </div>
 
+      <div class="answer-rel-tiles" id="answerRelatedTiles" aria-label="შესაბამისი განყოფილებები"></div>
+
       <div class="advice-followup-box" id="adviceFollowupBox">
         <div class="followup-label">💬 გააგრძელე ჩათი / დაუსვი დამატებითი კითხვა</div>
         <div class="followup-thread" id="followupThread"></div>
@@ -3780,6 +3873,7 @@
       const matchList = document.getElementById("matchList");
       const openTopDocSimpleBtn = document.getElementById("openTopDocSimpleBtn");
       const answerDirectLinksEl = document.getElementById("answerDirectLinks");
+      const answerRelatedTilesEl = document.getElementById("answerRelatedTiles");
 
       // Direct document links: https://www.jamer.live/#ng/doc/<docId>[/<chunkId>]
       function siteDocHash(docId, chunkId = null) {
@@ -4062,7 +4156,321 @@
         });
       }
 
-      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question, links, skipHistory }) {
+      // =========================================================
+      // 2b. Hybrid Related Category Cards (Instant Goal Guides + Contextual Nav)
+      // =========================================================
+      const NG_QUICK_CARD_CATALOG = {
+        job_car_theft: {
+          icon: "🚗",
+          title: "მანქანების გატაცება (გაიდი)",
+          desc: "~$2,000 · 7-ნაბიჯიანი ხმოვანი სქრინ-გაიდი",
+          accent: "#f59e0b",
+          accentBg: "rgba(245, 158, 11, 0.16)",
+          action: { kind: "job", jobId: "car_theft", subId: "jobs_crime" }
+        },
+        jobs_crime: {
+          icon: "🏴",
+          title: "კრიმინალური სამუშაოები",
+          desc: "მაყურებლის 7 საქმე ბანდის ბაზაზე",
+          accent: "#f87171",
+          accentBg: "rgba(248, 113, 113, 0.15)",
+          action: { kind: "section", sectionId: "jobs_group", subId: "jobs_crime" }
+        },
+        jobs_legal: {
+          icon: "🛠️",
+          title: "ლეგალური სამუშაოები",
+          desc: "შტატის ოფიციალური და ლეგალური საქმეები",
+          accent: "#34d399",
+          accentBg: "rgba(52, 211, 153, 0.14)",
+          action: { kind: "section", sectionId: "jobs_group", subId: "jobs_legal" }
+        },
+        jobs_group: {
+          icon: "💼",
+          title: "სამუშაოები & ფულის შოვნა",
+          desc: "კრიმინალური და ლეგალური სამუშაოების გაიდები",
+          accent: "#f59e0b",
+          accentBg: "rgba(245, 158, 11, 0.15)",
+          action: { kind: "section", sectionId: "jobs_group", subId: null }
+        },
+        events_group: {
+          icon: "🎯",
+          title: "ღონისძიებები & ივენთები",
+          desc: "ჰამერები, მატარებელი, AirDrop და ომები",
+          accent: "#fb923c",
+          accentBg: "rgba(251, 146, 60, 0.15)",
+          action: { kind: "section", sectionId: "events_group", subId: null }
+        },
+        events_functional: {
+          icon: "⚡",
+          title: "ფუნქციონალური ღონისძიებები",
+          desc: "ჰამერების ომი, მატარებელი, AirDrop, კაიო",
+          accent: "#fb923c",
+          accentBg: "rgba(251, 146, 60, 0.15)",
+          action: { kind: "section", sectionId: "events_group", subId: "events_functional" }
+        },
+        events_crime: {
+          icon: "🏴",
+          title: "კრიმინალური ღონისძიებები",
+          desc: "ბანდების, ბაიკერებისა და ოჯახების ივენთები",
+          accent: "#f87171",
+          accentBg: "rgba(248, 113, 113, 0.15)",
+          action: { kind: "section", sectionId: "events_group", subId: "events_crime" }
+        },
+        events_gov: {
+          icon: "🛡️",
+          title: "ძალოვნების ღონისძიებები",
+          desc: "მომარაგება, FZ თავდასხმა, სპეცოპერაციები",
+          accent: "#38bdf8",
+          accentBg: "rgba(56, 189, 248, 0.15)",
+          action: { kind: "section", sectionId: "events_group", subId: "events_gov" }
+        },
+        forces_group: {
+          icon: "🚔",
+          title: "ძალოვანი სტრუქტურები",
+          desc: "პოლიცია, სუს, სსს, ეროვნული გვარდია, სპს",
+          accent: "#38bdf8",
+          accentBg: "rgba(56, 189, 248, 0.15)",
+          action: { kind: "section", sectionId: "forces_group", subId: null }
+        },
+        advice_forces: {
+          icon: "🧭",
+          title: "რა ვქნა? — ძალოვნები",
+          desc: "დაკავება, სსკ მუხლები, მირანდა, პატრული",
+          accent: "#2ee6d6",
+          accentBg: "rgba(46, 230, 214, 0.14)",
+          action: { kind: "section", sectionId: "advice", subId: "forces" }
+        },
+        crime_group: {
+          icon: "🏴",
+          title: "კრიმინალური სტრუქტურები",
+          desc: "ბანდები, ბაიკერები, გეტო, ძარცვა, ოჯახები",
+          accent: "#f87171",
+          accentBg: "rgba(248, 113, 113, 0.15)",
+          action: { kind: "section", sectionId: "crime_group", subId: null }
+        },
+        advice_crime: {
+          icon: "🧭",
+          title: "რა ვქნა? — კრაიმი",
+          desc: "ძარცვის, გატაცების და გეტოს პრაქტიკული რჩევები",
+          accent: "#f87171",
+          accentBg: "rgba(248, 113, 113, 0.15)",
+          action: { kind: "section", sectionId: "advice", subId: "crime" }
+        },
+        advice_citizen: {
+          icon: "🧭",
+          title: "რა ვქნა? — მოქალაქე",
+          desc: "უფლებები, გაჩერება, დაკავება, პირველი ნაბიჯები",
+          accent: "#34d399",
+          accentBg: "rgba(52, 211, 153, 0.14)",
+          action: { kind: "section", sectionId: "advice", subId: "citizen" }
+        },
+        civil_group: {
+          icon: "🏛️",
+          title: "სამოქალაქო ორგანიზაციები",
+          desc: "მთავრობა, სასამართლო, სსდ სასწრაფო, NG News",
+          accent: "#fbbf24",
+          accentBg: "rgba(251, 191, 36, 0.15)",
+          action: { kind: "section", sectionId: "civil_group", subId: null }
+        },
+        laws_group: {
+          icon: "⚖️",
+          title: "კანონმდებლობა & კოდექსები",
+          desc: "კონსტიტუცია, სსკ, ასკ, საპროცესო და კანონები",
+          accent: "#60a5fa",
+          accentBg: "rgba(96, 165, 250, 0.15)",
+          action: { kind: "section", sectionId: "laws_group", subId: null }
+        },
+        rules_group: {
+          icon: "📜",
+          title: "პროექტის RP წესები",
+          desc: "DM, PG, MG, ზონები, ბიოგრაფია და სანქციები",
+          accent: "#c084fc",
+          accentBg: "rgba(192, 132, 252, 0.14)",
+          action: { kind: "section", sectionId: "rules_group", subId: null }
+        }
+      };
+
+      const NG_HYBRID_GOALS = [
+        {
+          id: "money_jobs",
+          re: /(?:როგორ\s+ვიშოვო\s+ფულ|ფულის\s+შოვნ|ფული\s+(?:როგორ|სად)\s+ვიშოვ|ფული\s+მინდა|სად\s+ვიმუშაო|რა\s+სამუშაოებ|სამუშაო\s+მინდა|ფარმ[ია]?\s+როგორ|მანქანის\s+გატაცებ.*როგორ|გატაცება\s+როგორ\s+გავაკეთო)/i,
+          title: "💼 ფულის შოვნა და სამუშაოები NG Georgia-ზე",
+          intentLabel: "🧭 გზამკვლევი · ფულის შოვნა & სამუშაოები",
+          summary: "NG Georgia-ზე ფულის შოვნა შეგიძლია კრიმინალური სამუშაოებით (მაგ. მანქანების გატაცება ~$2,000), ლეგალური სამუშაოებით და სერვერის ღონისძიებებით. ქვემოთ ზუსტად ის განყოფილებები გიპოვე, საიდანაც 1 კლიკით შეგიძლია დაიწყო!",
+          bullets: [
+            "🚗 თუ ბანდაში ხარ — უკვე მზადაა „მანქანების გატაცების“ 7-ნაბიჯიანი ხმოვანი სქრინ-გაიდი (~$2,000, ქულდაუნი 15 წთ).",
+            "🛠️ თუ ლეგალურად გინდა თამაში — გახსენი „ლეგალური სამუშაოები“ ან სცადე სახელმწიფო სტრუქტურები.",
+            "🎯 დამატებითი შემოსავალი და მასალები მოდის სერვერის ფუნქციონალური ღონისძიებებიდან (ჰამერები, AirDrop, მატარებელი)."
+          ],
+          speech: "NG Georgia-ზე ფულის შოვნა შეგიძლია კრიმინალური სამუშაოებით, ლეგალური სამუშაოებით და სერვერის ღონისძიებებით. ქვემოთ სპეციალურად შენთვის გამოვყავი მანქანების გატაცების სრული ხმოვანი გაიდი, კრიმინალური და ლეგალური სამუშაოები და ღონისძიებები — დააჭირე რომელიც გაინტერესებს ან აქვე ჩამეკითხე.",
+          cards: ["job_car_theft", "jobs_crime", "jobs_legal", "events_group"]
+        },
+        {
+          id: "rp_beginner",
+          re: /(?:დამწყები\s+ვარ|პირველად\s+ვთამაშობ|ახალი\s+(?:ვარ|მოთამაშე)|საიდან\s+დავიწყო|როგორ\s+ვითამაშო\s+(?:rp|ერპე|სერვერ)|ნულოვანი\s+ცოდნ)/i,
+          title: "🌟 დამწყების გზამკვლევი NG Georgia RP-ზე",
+          intentLabel: "🧭 დამწყები RP მოთამაშის მარშრუტი",
+          summary: "კეთილი იყოს შენი მობრძანება NG Georgia-ზე! ნულიდან დასაწყებად ქვემოთ ზუსტად ის 4 მთავარი განყოფილება დაგილაგე, რაც პირველ დღეებში ყველაზე მეტად დაგეხმარება.",
+          bullets: [
+            "📜 ჯერ გადახედე პროექტის მთავარ RP წესებს (DM, PG, MG, მწვანე ზონა), რომ შემთხვევით სასჯელი არ მიიღო.",
+            "💼 ფულის საშოვნელად ნახე „სამუშაოები & ფულის შოვნა“ — ნაბიჯ-ნაბიჯ ხმოვანი სქრინ-გაიდებით.",
+            "🧭 თუ კონკრეტულ სიტუაციაში ჩავარდი (მაგ. პოლიციამ გაგაჩერა), გახსენი „რა ვქნა? — მოქალაქე“ ან უბრალოდ აქვე მკითხე."
+          ],
+          speech: "კეთილი იყოს შენი მობრძანება NG Georgia-ზე! დასაწყისისთვის ქვემოთ ოთხი მთავარი განყოფილება დაგილაგე: მოქალაქის პრაქტიკული რჩევები, სამუშაოები და ფულის შოვნა, პროექტის მთავარი წესები და სერვერის ღონისძიებები. დააჭირე ნებისმიერს ან აქვე მკითხე რაც გაინტერესებს.",
+          cards: ["advice_citizen", "jobs_group", "rules_group", "events_group"]
+        },
+        {
+          id: "events_discover",
+          re: /(?:^|\s)(?:რა\s+(?:ღონისძიებები|ივენთები)(?:ა|\s+არის)|(?:ღონისძიებების|ივენთების)\s+(?:სია|ჩამონათვალი|კატეგორი)|ყველა\s+(?:ღონისძიებ|ივენთ))/i,
+          title: "🎯 სერვერის ღონისძიებები და ივენთები",
+          intentLabel: "🧭 გზამკვლევი · ღონისძიებები",
+          summary: "NG Georgia-ს ყველა ოფიციალური ღონისძიება სამ მიმართულებად არის დაყოფილი — აირჩიე შენი როლის შესაბამისი კატეგორია ქვემოთ.",
+          bullets: [
+            "⚡ ფუნქციონალური ივენთები: ჰამერების ომი, მატარებელი, AirDrop, კაიო-პერიკო.",
+            "🏴 კრიმინალური ღონისძიებები: ბანდების, ბაიკერებისა და ოჯახების ომები და ძარცვები.",
+            "🛡️ ძალოვნების ღონისძიებები: მომარაგება, FZ თავდასხმის მოგერიება და სახელმწიფო ოპერაციები."
+          ],
+          speech: "სერვერის ყველა ღონისძიება სამ კატეგორიად არის დალაგებული: ფუნქციონალური ივენთები, კრიმინალური ღონისძიებები და ძალოვნების ოპერაციები. აირჩიე ქვემოთ სასურველი განყოფილება.",
+          cards: ["events_functional", "events_crime", "events_gov"]
+        },
+        {
+          id: "forces_start",
+          re: /(?:პოლიციაში\s+(?:მინდა|შესვლა|დაწყება)|როგორ\s+გავხდე\s+პოლიციელ|ძალოვნებში\s+(?:მინდა|შესვლა))/i,
+          title: "🚔 ძალოვანი სტრუქტურების გზამკვლევი",
+          intentLabel: "🧭 გზამკვლევი · პოლიცია & ძალოვნები",
+          summary: "ძალოვან სტრუქტურებში (პოლიცია, სუს, სსს, გვარდია, სპს) მუშაობისთვის ქვემოთ მოგამზადე ყველა საჭირო განყოფილება: უწყების წესები, დაკავების პრაქტიკული რჩევები და კოდექსები.",
+          bullets: [
+            "🚔 გახსენი „ძალოვანი სტრუქტურები“ შენი კონკრეტული უწყების წესდებისა და OOC წესების სანახავად.",
+            "🧭 „რა ვქნა? — ძალოვნები“-ში იპოვი დაკავების, მირანდას, სსკ მუხლების და პატრულის მზა რჩევებს.",
+            "⚖️ სისხლის სამართლისა და ადმინისტრაციული კოდექსები პირდაპირ „კანონმდებლობა“-შია."
+          ],
+          speech: "ძალოვან სტრუქტურებში სამუშაოდ ქვემოთ ოთხი მთავარი განყოფილება გიპოვე: ძალოვნების წესდებები, პრაქტიკული რჩევები დაკავებაზე, კოდექსები და ძალოვნების ღონისძიებები. აირჩიე ქვემოთ ან აქვე მკითხე კონკრეტული სიტუაცია.",
+          cards: ["forces_group", "advice_forces", "laws_group", "events_gov"]
+        },
+        {
+          id: "crime_start",
+          re: /(?:ბანდაში\s+(?:მინდა|შესვლა)|კრიმინალში\s+(?:მინდა|შესვლა)|კრიმინალური\s+(?:რა\s+გვაქვს|მიმართულებ))/i,
+          title: "🏴 კრიმინალური სტრუქტურების გზამკვლევი",
+          intentLabel: "🧭 გზამკვლევი · კრიმინალი",
+          summary: "კრიმინალურ სტრუქტურებში (ბანდები, ბაიკერები, ოჯახები) სათამაშოდ ქვემოთ შერჩეულია სამუშაოები, ღონისძიებები, წესები და პრაქტიკული რჩევები.",
+          bullets: [
+            "🚗 ფულის საშოვნელად ნახე „კრიმინალური სამუშაოები“ (მათ შორის მანქანების გატაცების ხმოვანი სქრინ-გაიდი).",
+            "🏴 „კრიმინალური სტრუქტურები“-შია გეტოს, ძარცვის, გატაცების და დრეს-კოდის წესები."
+          ],
+          speech: "კრიმინალური მიმართულებისთვის ქვემოთ გიპოვე ბანდების და ბაიკერების წესები, კრიმინალური სამუშაოები, პრაქტიკული რჩევები და კრიმინალური ღონისძიებები. აირჩიე რომელიც გაინტერესებს.",
+          cards: ["crime_group", "jobs_crime", "advice_crime", "events_crime"]
+        }
+      ];
+
+      function matchHybridGoal(q) {
+        const clean = String(q || "").trim();
+        if (!clean || clean.length > 130) return null;
+        for (const g of NG_HYBRID_GOALS) {
+          if (g.re.test(clean)) return g;
+        }
+        return null;
+      }
+
+      function inferRelatedTileIds(question, matches, extraIds) {
+        const ids = [];
+        const add = (id) => {
+          if (id && NG_QUICK_CARD_CATALOG[id] && !ids.includes(id) && ids.length < 4) ids.push(id);
+        };
+        if (Array.isArray(extraIds)) {
+          for (const id of extraIds) add(id);
+        }
+        const q = String(question || "").toLowerCase();
+        if (/(მანქან.*გატაც|გატაც.*მანქან|ecu|მაყურებელ|ფულის შოვნ|სამუშაო)/.test(q)) {
+          add("job_car_theft");
+          add("jobs_crime");
+        }
+        if (/(ჰამერ|მატარებ|airdrop|აირდროპ|ეირდროპ|კაიო|ივენთ|ღონისძიებ|grp|გიარპ|ჯიარპ)/.test(q)) {
+          add("events_functional");
+          add("events_group");
+        }
+        if (/(nonrp\s*cop|ნონრპ\s*კოპ|პოლიც|სუს|სსს|სპს|გვარდი|დაკავ|ხელბორკილ|მირანდ|ქრთამ|ბედკოპ|ცუდი პოლიც)/.test(q)) {
+          add("forces_group");
+          add("advice_forces");
+        }
+        if (/(ბანდ|გეტო|კრაიმ|კრიმინალ|ძარცვ|ბაიკერ|მძევ)/.test(q)) {
+          add("crime_group");
+          add("advice_crime");
+        }
+        if (/(სსკ|ასკ|კოდექს|კონსტიტუცი|სასამართლო|მუხლ)/.test(q)) {
+          add("laws_group");
+        }
+        if (/(ბიოგრაფ|bad-?leader|ბედ\s*ლიდერ|dm|pg|mg|rk|sk|nlr|nrd|ზონ|წესებ)/.test(q)) {
+          add("rules_group");
+        }
+        if (/(სსდ|მედიკ|სასწრაფ|მთავრობ|ნიუს|ადვოკატ)/.test(q)) {
+          add("civil_group");
+        }
+        return ids.slice(0, 3);
+      }
+
+      function navigateFromQuickCard(card) {
+        if (!card || !card.action) return;
+        const act = card.action;
+        if (act.kind === "job") {
+          const jobsData = window.NG_JOBS_DATA;
+          const job = jobsData && Array.isArray(jobsData.jobs)
+            ? jobsData.jobs.find((j) => j.id === act.jobId)
+            : null;
+          const cat = jobsData && Array.isArray(jobsData.categories)
+            ? jobsData.categories.find((c) => c.id === act.subId)
+            : null;
+          closeAnswerPanel(true);
+          if (job && typeof ngOpenSection === "function" && typeof renderJobTourView === "function") {
+            ngOpenSection("jobs_group", true, act.subId || "jobs_crime", false);
+            const subObj = cat ? { ...cat, jobs: jobsData.jobs.filter((j) => j.categoryId === cat.id) } : null;
+            renderJobTourView(job, subObj);
+            return;
+          }
+        }
+        if (act.kind === "section" && typeof ngOpenSection === "function") {
+          closeAnswerPanel(false);
+          ngOpenSection(act.sectionId, true, act.subId || null, true);
+        }
+      }
+
+      function renderAnswerRelatedTiles(tileIds, headingLabel) {
+        if (!answerRelatedTilesEl) return;
+        const valid = (Array.isArray(tileIds) ? tileIds : [])
+          .map((id) => NG_QUICK_CARD_CATALOG[id])
+          .filter(Boolean)
+          .slice(0, 4);
+        if (!valid.length) {
+          answerRelatedTilesEl.innerHTML = "";
+          return;
+        }
+        answerRelatedTilesEl.innerHTML = `
+          <div class="answer-rel-head">
+            <span>🧭 ${escapeHtml(headingLabel || "შესაბამისი განყოფილებები")}</span>
+            <span class="answer-rel-sub">1 კლიკით გახსნა · ან ქვემოთ ჩამეკითხე</span>
+          </div>
+          <div class="answer-rel-grid"></div>
+        `;
+        const grid = answerRelatedTilesEl.querySelector(".answer-rel-grid");
+        for (const card of valid) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "answer-rel-card";
+          btn.style.setProperty("--rel-accent", card.accent);
+          btn.style.setProperty("--rel-bg", card.accentBg);
+          btn.innerHTML = `
+            <span class="answer-rel-icon">${card.icon}</span>
+            <span class="answer-rel-body">
+              <div class="answer-rel-title">${escapeHtml(card.title)}</div>
+              <div class="answer-rel-desc">${escapeHtml(card.desc)}</div>
+            </span>
+            <span class="answer-rel-arrow">→</span>
+          `;
+          btn.addEventListener("click", () => navigateFromQuickCard(card));
+          grid.appendChild(btn);
+        }
+      }
+
+      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question, links, skipHistory, relatedTiles, relatedTilesLabel }) {
         answerPanel.classList.add("visible");
         answerTitle.textContent = title;
         intentBadgeWrap.innerHTML = intentLabel
@@ -4080,6 +4488,10 @@
         }
         answerSimpleBullets.style.display = cleanBullets.length ? "grid" : "none";
         renderAnswerLinks(answerDirectLinksEl, buildAnswerLinks(matches || [], links || []));
+        const relIds = Array.isArray(relatedTiles)
+          ? relatedTiles
+          : inferRelatedTileIds(question || lastUserQuestion || title || "", matches || [], []);
+        renderAnswerRelatedTiles(relIds, relatedTilesLabel || "შესაბამისი განყოფილებები");
 
         const seedQuestion = String(question || lastUserQuestion || "").trim();
         activeAdviceContext = advicePlaybook ? { ...advicePlaybook, chatHistory: [] } : {
@@ -4402,6 +4814,25 @@
 
         document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
         const org = getActiveOrg();
+        // Hybrid Goal-Category Router: broad discovery questions ("როგორ ვიშოვო ფული", "დამწყები ვარ"...)
+        // immediately show a concise spoken guide + sleek clickable category tiles + live follow-up chat!
+        const hybridGoal = matchHybridGoal(q);
+        if (hybridGoal) {
+          showAnswer({
+            title: hybridGoal.title,
+            intentLabel: hybridGoal.intentLabel,
+            summary: hybridGoal.summary,
+            bullets: hybridGoal.bullets,
+            speech: hybridGoal.speech,
+            matches: [],
+            tokens: [],
+            question: q,
+            relatedTiles: hybridGoal.cards,
+            relatedTilesLabel: "შენს კითხვაზე შერჩეული განყოფილებები"
+          });
+          return;
+        }
+
         const opts = {};
         if (searchScope === "org" && org.id !== "all") {
           opts.allowedDocTitles = getOrgAllowedDocTitles(org);
@@ -4448,7 +4879,8 @@
               speech: aiHit.speech || aiHit.summary,
               matches: [],
               tokens: [],
-              links: aiHit.links || []
+              links: aiHit.links || [],
+              relatedTiles: inferRelatedTileIds(q, [], aiHit.recommendedTiles || [])
             });
             return;
           }
@@ -4526,6 +4958,10 @@
             renderAnswerLinks(
               answerDirectLinksEl,
               (ai.links && ai.links.length) ? buildAnswerLinks([], ai.links) : buildAnswerLinks(res.results, [])
+            );
+            renderAnswerRelatedTiles(
+              inferRelatedTileIds(q, res.results, ai.recommendedTiles || []),
+              "შესაბამისი განყოფილებები"
             );
             if (activeAdviceContext) {
               activeAdviceContext.summary = ai.summary;

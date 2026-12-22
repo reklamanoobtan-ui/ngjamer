@@ -803,7 +803,7 @@ async function planSearchWithAI(question, chatHistory, keys) {
     const isDeepSeekModel = prov.name === "deepseek" || /deepseek/i.test(prov.model);
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7500);
+      const timer = setTimeout(() => controller.abort(), 5500);
       const r = await fetch(prov.url, {
         method: "POST",
         headers: {
@@ -1325,10 +1325,9 @@ function isGreetingMessage(raw) {
   const keys = getApiKeys();
 
   // Stage 1 + Stage 2: Two-stage AI Query Understanding + Full 96-Doc Index Search!
-  // AI first decodes garbled Georgian STT / beginner RP questions into exact search phrases & doc IDs,
-  // then we search ALL 3,621 indexed chunks so the final answer sees every relevant rule across the whole site.
+  // Skip Stage-1 planner latency when deterministic concept scanner already matched >=2 exact rules.
   const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory);
-  const aiPlan = await planSearchWithAI(question, chatHistory, keys);
+  const aiPlan = conceptExcerpts.length >= 2 ? null : await planSearchWithAI(question, chatHistory, keys);
   const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan) : [];
   const serverExcerpts = findServerExcerpts((aiPlan && aiPlan.intent) ? `${question} ${aiPlan.intent}` : question);
 
@@ -1445,6 +1444,17 @@ function isGreetingMessage(raw) {
       }
       const baseSummary = String(parsed.summary || "").trim();
       const baseSpeech = String(parsed.speech || baseSummary).trim();
+      const recommendedTiles = [];
+      const pushTile = (id) => { if (id && !recommendedTiles.includes(id) && recommendedTiles.length < 3) recommendedTiles.push(id); };
+      for (const e of effectiveExcerpts.slice(0, 6)) {
+        const dt = String(e.docTitle || "").toLowerCase();
+        if (/პოლიც|სუს|სსს|სპს|გვარდი|დაკავ|დაკითხვ/.test(dt)) pushTile("forces_group");
+        else if (/კრიმინალ|ბანდ|ბაიკერ|ძარცვ|გეტო|ოჯახ/.test(dt)) pushTile("crime_group");
+        else if (/ომი|ჰამერ|მატარებ|airdrop|კაიო|ღონისძიებ/.test(dt)) pushTile("events_group");
+        else if (/კოდექს|კონსტიტუცი|კანონი/.test(dt)) pushTile("laws_group");
+        else if (/პროექტის|ზონ|ბიოგრაფ|ლიდერ/.test(dt)) pushTile("rules_group");
+        else if (/სსდ|მთავრობ|სასამართლო|news/.test(dt)) pushTile("civil_group");
+      }
       const result = {
         ...parsed,
         summary: baseSummary ? `${baseSummary}\n\n${ANALYSIS_NOTE}` : baseSummary,
@@ -1457,6 +1467,7 @@ function isGreetingMessage(raw) {
         taughtRefs: relatedTaught.length,
         note: ANALYSIS_NOTE,
         links: docLinks,
+        recommendedTiles,
         linkRequested,
       };
       cacheSet(cKey, result);
