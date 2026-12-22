@@ -639,9 +639,10 @@ function findCrossDocConceptExcerpts(question, chatHistory = []) {
 
   const qRaw = String(question || "");
   const histTail = Array.isArray(chatHistory)
-    ? chatHistory.slice(-4).map((m) => String(m && m.text || "")).join(" ")
+    ? chatHistory.slice(-2).map((m) => String(m && m.text || "")).join(" ")
     : "";
-  const qAndRecent = `${qRaw} ${/(ყველა დოკუმენტ|ყველაფერს გადახედ|სხვაგან|სადმე|კიდე|რეები არის|ჩამომითვალ)/.test(qRaw) ? histTail : ""}`;
+  const isFollowupReference = /(ყველა დოკუმენტ|ყველაფერს გადახედ|სხვაგან|სადმე|კიდე|რეები არის|ჩამომითვალ|მაგალით|დარღვევ|რომელი შეიძლებ|მაგაზე|ამის გამო|ამაზე)/.test(qRaw);
+  const qAndRecent = isFollowupReference ? `${qRaw} ${histTail}` : qRaw;
 
   const out = [];
   const seen = new Set();
@@ -1001,6 +1002,8 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
     "10) თუ მომხმარებელი ითხოვს ლინკს/ბმულს კანონზე ან წესზე, უთხარი, რომ პასუხს ქვემოთ ახლავს პირდაპირი ბმული. არასოდეს გამოიგონო URL.",
     "11) თუ კითხვა ეხება ტერმინს ან სად არის ნახსენები (მაგ: NonRP Cop, Bad-Leader, ცუდი პოლიციელი, GRP, FCK, DM, PG, MG...), აუცილებლად ჩამოთვალე ყველა დოკუმენტი და პუნქტი ამონარიდებიდან, სადაც ის გვხვდება (მაგ. პოლიცია, სსს, სპს, ლიდერების წესები) და მოიყვანე რეალური მაგალითები ამონარიდებიდან.",
     "12) თუ მომხმარებლის კითხვა ცოტა ბუნდოვანია ან მეტი დეტალი სჭირდება, ჯერ მაინც მიეცი ყველაზე სასარგებლო პასუხი ამონარიდებიდან და ბოლოს მეგობრულად შესთავაზე ერთი დამაზუსტებელი კითხვა, რომ ზუსტად მიიყვანო საჭირო პასუხამდე.",
+    "13) აკრძალულია ზედმეტი შესავალი და მეტა-ფრაზები (‘მე გადავხედე დოკუმენტებს’, ‘ოფიციალური ამონარიდებიდან ვნახე’, ‘ქვემოთ 10-ზე მეტი მაგალითია’, ‘შევამოწმე წესები’). არასოდეს ილაპარაკო იმაზე თუ რას გადახედე — პირდაპირ, მოკლედ და კონკრეტულად უპასუხე დასმულ კითხვას!",
+    "14) ჩამოთვლა და ხმოვანი პასუხი (`speech`): როცა მომხმარებელი გთხოვს მაგალითების, მიზეზების ან დარღვევების ჩამოთვლას (მაგ: ‘ჩამომითვალე 10 დარღვევა / მაგალითი’) და არ უკითხავს სასჯელის ვადაზე (დემორგანის წუთები / ვარნი / ჯარიმა): ა) `bullets`-ში ჩამოთვალე სუფთა მაგალითები (ზუსტად იმდენი რამდენიც გთხოვა, მაგ. 10-მდე თუ მოიძებნება ამონარიდებში), ყოველ პუნქტში ‘Demorgan 60-180 წთ’-ის გამეორების გარეშე; ბ) `speech`-ში აუცილებლად ხმამაღლა ჩამოთვალე თვითონ ეს მაგალითები (‘პირველი — ..., მეორე — ..., მესამე — ...’) — არასოდეს თქვა მარტო ‘ქვემოთ ჩამოთვლილია’ და არ წაიკითხო დემორგანის წუთები ან სასჯელის ვადები თუ მომხმარებელმა არ გკითხა! სასჯელის ვადა/წუთები საუბარში მხოლოდ მაშინ თქვი, როცა თვითონ იკითხავს (‘რამდენი ხნით’, ‘რა სასჯელია’, ‘რამდენი ჯარიმაა’).",
   ].join("\n");
 
   const parts = [];
@@ -1100,7 +1103,7 @@ function parseAiJsonLoose(raw) {
   return null;
 }
 
-function extractAiFields(text) {
+function extractAiFields(text, maxBullets = 6) {
   const src = String(text || "");
   if (!src.includes('"summary"')) return null;
   const unesc = (v) => String(v)
@@ -1117,13 +1120,13 @@ function extractAiFields(text) {
   const speech = grab("speech");
   const bulletsBlock = src.match(/"bullets"\s*:\s*\[([\s\S]*?)(?:\]|$)/);
   const bullets = bulletsBlock
-    ? Array.from(bulletsBlock[1].matchAll(/"((?:[^"\\]|\\.)*)(?:"|$)/g)).map((m) => clean(m[1])).filter(Boolean).slice(0, 5)
+    ? Array.from(bulletsBlock[1].matchAll(/"((?:[^"\\]|\\.)*)(?:"|$)/g)).map((m) => clean(m[1])).filter(Boolean).slice(0, maxBullets)
     : [];
   if (!summary && !bullets.length) return null;
   return { summary: summary || bullets[0], bullets, speech: speech || summary || bullets[0] };
 }
 
-function parseAiReply(rawText) {
+function parseAiReply(rawText, maxBullets = 6) {
   const withoutThink = stripThinking(rawText);
   const cleaned = withoutThink.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
 
@@ -1134,7 +1137,7 @@ function parseAiReply(rawText) {
       return {
         summary,
         bullets: Array.isArray(obj.bullets)
-          ? obj.bullets.map((b) => stripThinking(String(b))).filter((b) => b && !looksLikeEnglishReasoning(b)).slice(0, 5)
+          ? obj.bullets.map((b) => stripThinking(String(b))).filter((b) => b && !looksLikeEnglishReasoning(b)).slice(0, maxBullets)
           : [],
         speech: stripThinking(obj.speech) || summary,
       };
@@ -1143,7 +1146,7 @@ function parseAiReply(rawText) {
   }
 
   // Truncated or slightly broken JSON: pull fields out manually so raw JSON never reaches the user.
-  const fields = extractAiFields(cleaned);
+  const fields = extractAiFields(cleaned, maxBullets);
   if (fields && fields.summary && !looksLikeEnglishReasoning(fields.summary)) {
     return {
       summary: fields.summary,
@@ -1158,9 +1161,63 @@ function parseAiReply(rawText) {
   const lines = cleaned.split(/\n+/).map((l) => l.trim()).filter(Boolean);
   return {
     summary: lines[0] || cleaned,
-    bullets: lines.slice(1, 5),
+    bullets: lines.slice(1, maxBullets + 1),
     speech: lines.join(" "),
   };
+}
+
+const GE_ORDINALS = [
+  "პირველი", "მეორე", "მესამე", "მეოთხე", "მეხუთე",
+  "მეექვსე", "მეშვიდე", "მერვე", "მეცხრე", "მეათე",
+  "მეთერთმეტე", "მეთორმეტე"
+];
+
+function stripUnrequestedSanctionFromSpoken(text) {
+  return String(text || "")
+    .replace(/\s*[;—–\-]?\s*სასჯელი\s*:[^.;!\n]*/gi, "")
+    .replace(/\s*[;—–\-]?\s*(?:demorgan|დემორგან|warn|ვარნ|gunban|ბან|ban)\s*\d*[^.;!\n]*/gi, "")
+    .replace(/\s*[;—–\-]?\s*სისტემატურ[^.;!\n]*/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function buildDirectSpeech(question, parsed, isListQuery) {
+  const q = String(question || "");
+  const asksSanction = /(რამდენი\s+ხნით|რამდენ\s+წუთ|რა\s+სასჯელ|სასჯელი\s+რა|ჯარიმა|რამდენი\s+დღ|ვად[აი]|დემორგანში\s+რამდენ)/.test(q);
+  let speech = String(parsed.speech || parsed.summary || "").trim();
+  const bullets = Array.isArray(parsed.bullets) ? parsed.bullets : [];
+
+  // Strip robotic meta-filler ("ქვემოთ ოფიციალური ამონარიდებიდან...", "გადავხედე დოკუმენტებს...")
+  speech = speech
+    .replace(/ქვემოთ\s+ოფიციალური\s+ამონარიდებიდან[^.!?]*[.!?]?/gi, "")
+    .replace(/(?:მე\s+)?გადავხედე\s+(?:ოფიციალურ\s+)?(?:დოკუმენტებ|ამონარიდებ)[^.!?]*[.!?]?/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // If user explicitly asked to list examples/violations, ensure speech ACTUALLY reads the list aloud!
+  if (isListQuery && bullets.length >= 2) {
+    const bulletsTotalLen = bullets.reduce((acc, b) => acc + b.length, 0);
+    const speechSkipsList = speech.length < Math.min(260, bulletsTotalLen * 0.45) || /ქვემოთ|ჩამოთვლილია/.test(speech);
+    if (speechSkipsList) {
+      const spokenItems = bullets.slice(0, 10).map((b, i) => {
+        let item = String(b || "")
+          .replace(/^[\d.)•\-–—\s]+/, "")
+          .replace(/^💡\s*რჩევა[^:]*:\s*/i, "რჩევა: ")
+          .trim();
+        if (!asksSanction) item = stripUnrequestedSanctionFromSpoken(item);
+        const ord = GE_ORDINALS[i] || `${i + 1}`;
+        return `${ord} — ${item}`;
+      }).filter(Boolean);
+      if (spokenItems.length) {
+        return `აი მთავარი მაგალითები: ${spokenItems.join(". ")}.`;
+      }
+    }
+  }
+
+  if (!asksSanction && isListQuery) {
+    speech = stripUnrequestedSanctionFromSpoken(speech);
+  }
+  return speech || parsed.summary;
 }
 
 export default async function handler(req, res) {
@@ -1313,7 +1370,7 @@ function isGreetingMessage(raw) {
 
   const relatedTaught = findRelatedTaught(ctxId, question);
 
-  const cKey = `v5::${ctxId}::${normalizeQuestion(question)}`;
+  const cKey = `v6::${ctxId}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -1437,13 +1494,14 @@ function isGreetingMessage(raw) {
         continue;
       }
 
-      const parsed = parseAiReply(rawContent);
+      const isListQuery = /(ჩამომითვალ|მაგალით|მიზეზ|დარღვევ|სია|რეები\s+არის|რა\s+ტიპის|\b(?:6|7|8|9|10|12|15)\b)/i.test(question);
+      const parsed = parseAiReply(rawContent, isListQuery ? 12 : 6);
       if (!parsed || !parsed.summary) {
         lastError = `Key #${i + 1} rejected non-Georgian/reasoning reply`;
         continue;
       }
       const baseSummary = String(parsed.summary || "").trim();
-      const baseSpeech = String(parsed.speech || baseSummary).trim();
+      const baseSpeech = buildDirectSpeech(question, parsed, isListQuery);
       const recommendedTiles = [];
       const pushTile = (id) => { if (id && !recommendedTiles.includes(id) && recommendedTiles.length < 3) recommendedTiles.push(id); };
       for (const e of effectiveExcerpts.slice(0, 6)) {
