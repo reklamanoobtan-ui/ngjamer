@@ -3,6 +3,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { readHotAnswersStore, matchHotPreparedAnswer, cleanClusterQuery } from "./_analytics.js";
 
 const MAX_CACHE = 500;
@@ -772,6 +773,139 @@ function findCrossDocConceptExcerpts(question, chatHistory = [], adviceContext =
   return out.slice(0, 8);
 }
 
+let jobsDataCache = null;
+
+function loadJobsData() {
+  if (jobsDataCache !== null) return jobsDataCache;
+  const candidates = [
+    new URL("../jobs_data.js", import.meta.url),
+    path.join(process.cwd(), "jobs_data.js"),
+  ];
+  for (const p of candidates) {
+    try {
+      const code = fs.readFileSync(p, "utf8");
+      const sandbox = { window: {} };
+      vm.runInNewContext(code, sandbox, { timeout: 250 });
+      if (sandbox.window && sandbox.window.NG_JOBS_DATA && Array.isArray(sandbox.window.NG_JOBS_DATA.jobs)) {
+        jobsDataCache = sandbox.window.NG_JOBS_DATA;
+        return jobsDataCache;
+      }
+    } catch { /* try next path */ }
+  }
+  jobsDataCache = { categories: [], jobs: [] };
+  return jobsDataCache;
+}
+
+function findJobExcerpts(question) {
+  const q = String(question || "").toLowerCase();
+  const wantsJobs = /(სამუშაო|საქმე|ფული|შემოსავალ|ხელფას|იშოვებ|ქულდაუნ|მაყურებელ|კრიმინალებშ|ლეგალურ|გატაცების\s*სამუშაო|მანქანის\s*(?:გატაცებ|გადაცემ)|სახლების\s*ძარცვ|მწვანე\s*ნარევ|კამერებ|ღამის\s*პეპლ|ecu|დაზგ)/i.test(q);
+  if (!wantsJobs) return [];
+  const data = loadJobsData();
+  const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
+  if (!jobs.length) return [];
+
+  const qNorm = normalizeQuestion(q);
+  const scored = [];
+  for (const job of jobs) {
+    const titleNorm = normalizeQuestion(job.title || "");
+    const titleToks = titleNorm.split(" ").filter((t) => t.length >= 3);
+    let score = 0;
+    for (const t of titleToks) {
+      if (qNorm.includes(t.slice(0, Math.min(6, t.length)))) score += 10;
+    }
+    if (job.id === "car_theft" && /მანქან|გატაცებ|გადაცემ|ecu|დაზგ/.test(qNorm)) score += 12;
+    if (job.id === "house_robbery" && /სახლ.*ძარცვ|ძარცვ.*სახლ/.test(qNorm)) score += 12;
+    if (/ყველა\s*სამუშაო|სამუშაოები|კრიმინალური\s*სამუშაო/.test(qNorm)) score += 4;
+    if (score > 0 || (job.ready && /სამუშაო|ფული|შემოსავალ|იშოვებ/.test(qNorm))) {
+      scored.push({ job, score: score + (job.ready ? 3 : 0) });
+    }
+  }
+  if (!scored.length) return [];
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 4).map(({ job }) => {
+    const stepNotes = Array.isArray(job.steps)
+      ? job.steps.map((st) => `${st.title}: ${(st.bullets || []).join(" ")}`).join("\n")
+      : "";
+    const craft = Array.isArray(job.craftTable)
+      ? "დაზგის მასალები: " + job.craftTable.map((c) => `${c.name} (${c.cost})`).join(", ")
+      : "";
+    const text = [
+      `სამუშაო: ${job.title} (${job.tag || ""})`,
+      `საშუალო ანაზღაურება/შემოსავალი: ${job.payout || "ბაზაში არ არის მითითებული"}`,
+      job.cooldown ? `ქულდაუნი: ${job.cooldown}` : "",
+      job.team ? `გუნდი: ${job.team}` : "",
+      job.summary ? `აღწერა: ${job.summary}` : "",
+      craft,
+      stepNotes.slice(0, 900),
+    ].filter(Boolean).join("\n");
+    return {
+      docId: null,
+      chunkId: `job_${job.id}`,
+      docTitle: `NG სამუშაოები — ${job.title}`,
+      docUrl: `${SITE_BASE_URL}/#ng/jobs_group/${job.categoryId || "jobs_crime"}`,
+      heading: job.title,
+      text,
+    };
+  });
+}
+
+function isStrictFormatRequest(question) {
+  const s = String(question || "").toLowerCase();
+  return /(ტირე|ტირეთ|ტირებით|ტირით|თირე|დაუსვ[აი]?.*ტირ|მიუწერ|მიაწერ|გვერდით\s*(?:მიუწერ|დაუწერ)|ზედმეტი\s*(?:საუბრ|ტექსტ|შესავ|სიტყვ).*გარეშე|საუბრის\s*გარეშე|შესავლის\s*გარეშე|პირდაპირ\s*(?:დამიწერ|ჩამომიწერ|მომწერ)|ფორმატ(?:ით|ში)|სქემატურად|ცხრილ(?:ად|ში)|სიად\s*(?:დამიწერ|ჩამომიწერ)|მარტო\s*მუხლ|მხოლოდ\s*მუხლ|ჩამომიწერ(?:ე|ო)\s+.*(?:მუხლ|წუთ|ჯარიმ|ფულ|შემოსავ|ვადა|სასჯელ)|დამიწერ(?:ე|ო)\s+.*(?:ტირე|საშუალოდ\s*რა\s*ფულ|რა\s*ფული\s*იშოვებ|—|-))/i.test(s);
+}
+
+function findMultiItemExcerpts(question, isStrict) {
+  const index = loadSearchIndex();
+  const docs = loadManifestDocs();
+  if (!index.length || !docs.length) return [];
+  const docById = new Map(docs.map((d) => [d.id, d]));
+  const out = [];
+  const seen = new Set();
+  const push = (e) => {
+    if (!e || out.length >= 10) return;
+    const k = `${e.docId || ""}::${e.chunkId || ""}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(e);
+  };
+  const pushChunkById = (cid) => {
+    const ch = index.find((c) => c.id === cid);
+    if (!ch) return;
+    const doc = docById.get(ch.docId);
+    if (!doc) return;
+    push({
+      docId: doc.id,
+      chunkId: ch.id,
+      docTitle: doc.title,
+      docUrl: doc.url,
+      heading: ch.heading,
+      text: ch.text,
+    });
+  };
+
+  // Whenever prison minutes / articles are requested in formatted lists, include SSK OOC time conversion (1 წელი = 5 წუთი, max 30/45 წთ)
+  const qLow = String(question || "").toLowerCase();
+  if (/(მუხლ|წუთ|პატიმრ|ციხ|სსკ|ვადა|სასჯელ|დაუმორჩილ|იარაღ|გატაცებ)/.test(qLow)) {
+    pushChunkById("2_2");
+    if (/(მანქან.*(?:გატაც|გადაცემ)|ავტომობილ.*გატაც)/.test(qLow)) pushChunkById("2_56");
+    if (/(დაუმორჩილ|დავუმორჩილ|ბრძანებ.*შეუსრულ)/.test(qLow)) pushChunkById("3_22");
+    if (/(არალეგალურ.*იარაღ|არარეგალურ.*იარაღ|უკანონო.*იარაღ|იარაღის\s*ტარებ)/.test(qLow)) pushChunkById("2_59");
+  }
+
+  // Split comma / clause-separated multi-item prompts so EVERY listed topic gets searched individually
+  const rawParts = String(question || "")
+    .split(/[,;\n]+|\s+(?:კიდევ|ასევე|და\s+ასევე)\s+/i)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 6);
+  if (isStrict || rawParts.length >= 2) {
+    for (const part of rawParts.slice(0, 6)) {
+      const hits = findServerExcerpts(part);
+      for (const h of hits.slice(0, 2)) push(h);
+    }
+  }
+  return out;
+}
+
 // Automatically pull cross-referenced sanction/parent chunks from the same document!
 // Example: doc 45 clause 1 ("უსაფუძვლო დაკავება") points to "NonRP COP-ად (მე-2 პუნქტი)" which holds "Demorgan 60-180 წთ".
 function expandCrossReferencedSanctions(excerpts) {
@@ -834,12 +968,12 @@ function normLooseSearchText(s) {
     .trim();
 }
 
-async function planSearchWithAI(question, chatHistory, keys) {
+async function planSearchWithAI(question, chatHistory, keys, isStrict = false) {
   if (!Array.isArray(keys) || !keys.length) return null;
   const histKey = Array.isArray(chatHistory) && chatHistory.length
     ? String(chatHistory[chatHistory.length - 1]?.text || "").slice(0, 60)
     : "";
-  const pKey = `${normalizeQuestion(question)}::${normalizeQuestion(histKey)}`;
+  const pKey = `${isStrict ? "s1" : "s0"}::${normalizeQuestion(question)}::${normalizeQuestion(histKey)}`;
   if (planCache.has(pKey)) return planCache.get(pKey);
 
   const catalog = loadDocCatalogText();
@@ -852,11 +986,11 @@ async function planSearchWithAI(question, chatHistory, keys) {
       role: "system",
       content: [
         "შენ ხარ NG Georgia (GTA 5 RP) ბაზის საძიებო დამგეგმავი.",
-        "მომხმარებელი ხშირად საუბრობს ქართული მიკროფონით (რის გამოც ინგლისური RP ტერმინები მახინჯდება, მაგ: 'non არაფი კოპი / rp copy / ნოლბეკოპი' = 'NonRP Cop', 'ბედი/ბედკოპი' = 'Bad-Leader / ცუდი პოლიციელი', 'გიარპი' = 'GRP', 'დავიჯერე' = 'დავიჭირე') ან სვამს კითხვას როგორც ნულოვანი გამოცდილების დამწყები.",
-        'დააბრუნე მხოლოდ სუფთა JSON (არანაირი სხვა ტექსტი): {"intent":"გასწორებული მოკლე კითხვა ქართულად","phrases":["ზუსტი ფრაზა1","ზუსტი ფრაზა2"],"keywords":["სიტყვა1","სიტყვა2"],"docIds":[29,45]}',
-        "phrases: 1-4 ზუსტი ინგლისური ან ქართული ტერმინი/ფრაზა რაც დოკუმენტებში წერია (მაგ: NonRP Cop, Bad-Leader, ცუდი პოლიციელი, GRP, Green Zone, PowerGaming, უსაფუძვლო დაკავება, ხელბორკილი, მირანდა, ქრთამის აღება).",
-        "keywords: 2-6 ძირითადი საძიებო სიტყვა.",
-        "docIds: 1-4 ყველაზე შესაბამისი დოკუმენტის ID ქვემოთ მოცემული სიიდან.",
+        "მომხმარებელი ხშირად საუბრობს ქართული მიკროფონით (რის გამოც ინგლისური RP ტერმინები მახინჯდება, მაგ: 'non არაფი კოპი / rp copy / ნოლბეკოპი' = 'NonRP Cop', 'ბედი/ბედკოპი' = 'Bad-Leader / ცუდი პოლიციელი', 'გიარპი' = 'GRP', 'დავიჯერე' = 'დავიჭირე', 'მანქანის გადაცემა' = 'მანქანის გატაცება', 'არარეგალური' = 'არალეგალური') ან ჩამოთვლის რამდენიმე სხვადასხვა მუხლს/სამუშაოს/თემას ერთად.",
+        'დააბრუნე მხოლოდ სუფთა JSON (არანაირი სხვა ტექსტი): {"intent":"გასწორებული მოკლე კითხვა ქართულად","phrases":["ზუსტი ფრაზა1","ზუსტი ფრაზა2"],"keywords":["სიტყვა1","სიტყვა2"],"docIds":[2,3]}',
+        "phrases: 1-8 ზუსტი ინგლისური ან ქართული ტერმინი/ფრაზა რაც დოკუმენტებში წერია — თუ მომხმარებელი 2+ სხვადასხვა მუხლს/დანაშაულს/თემას ასახელებს, ჩასვი ცალკე ფრაზა თითოეულისთვის (მაგ: ავტომობილის გატაცება, ბოროტი დაუმორჩილებლობა, არალეგალური ცეცხლსასროლი იარაღი, NonRP Cop, Bad-Leader, Green Zone, PowerGaming).",
+        "keywords: 2-10 ძირითადი საძიებო სიტყვა.",
+        "docIds: 1-6 ყველაზე შესაბამისი დოკუმენტის ID ქვემოთ მოცემული სიიდან.",
       ].join("\n"),
     },
     {
@@ -885,7 +1019,7 @@ async function planSearchWithAI(question, chatHistory, keys) {
           model: prov.model,
           messages: planMessages,
           temperature: 0.1,
-          max_tokens: 260,
+          max_tokens: isStrict ? 360 : 260,
           ...(!isDeepSeekModel ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         }),
         signal: controller.signal,
@@ -899,13 +1033,13 @@ async function planSearchWithAI(question, chatHistory, keys) {
         const plan = {
           intent: String(obj.intent || "").trim().slice(0, 260),
           phrases: Array.isArray(obj.phrases)
-            ? obj.phrases.map((x) => String(x || "").trim()).filter((x) => x.length >= 2).slice(0, 5)
+            ? obj.phrases.map((x) => String(x || "").trim()).filter((x) => x.length >= 2).slice(0, isStrict ? 8 : 5)
             : [],
           keywords: Array.isArray(obj.keywords)
-            ? obj.keywords.map((x) => String(x || "").trim()).filter((x) => x.length >= 2).slice(0, 8)
+            ? obj.keywords.map((x) => String(x || "").trim()).filter((x) => x.length >= 2).slice(0, isStrict ? 12 : 8)
             : [],
           docIds: Array.isArray(obj.docIds)
-            ? obj.docIds.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0).slice(0, 5)
+            ? obj.docIds.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0).slice(0, isStrict ? 6 : 5)
             : [],
         };
         if (planCache.size >= 300) {
@@ -922,7 +1056,7 @@ async function planSearchWithAI(question, chatHistory, keys) {
   return null;
 }
 
-function searchIndexByPlan(plan) {
+function searchIndexByPlan(plan, maxTotal = 8, reservePerPhrase = false) {
   if (!plan) return [];
   const index = loadSearchIndex();
   const docs = loadManifestDocs();
@@ -943,6 +1077,7 @@ function searchIndexByPlan(plan) {
   if (!phrases.length && !keywords.length && !docIdSet.size) return [];
 
   const scored = [];
+  const bestPerPhrase = new Map();
   for (const ch of index) {
     const doc = docById.get(ch.docId);
     if (!doc) continue;
@@ -964,9 +1099,12 @@ function searchIndexByPlan(plan) {
       const inTitle = titleNorm.includes(p);
       if (inHead || inText || inTitle) {
         phraseHits++;
-        if (inHead) score += 55;
-        if (inTitle) score += 24;
-        if (inText) score += 26;
+        const pScore = (inHead ? 55 : 0) + (inTitle ? 24 : 0) + (inText ? 26 : 0) + (docIdSet.has(doc.id) ? 14 : 0);
+        score += (inHead ? 55 : 0) + (inTitle ? 24 : 0) + (inText ? 26 : 0);
+        if (reservePerPhrase) {
+          const prev = bestPerPhrase.get(i);
+          if (!prev || pScore > prev.score) bestPerPhrase.set(i, { ch, doc, score: pScore });
+        }
       }
     }
 
@@ -995,17 +1133,14 @@ function searchIndexByPlan(plan) {
   if (!scored.length) return [];
   scored.sort((a, b) => b.score - a.score || a.ch.docId - b.ch.docId);
 
-  // Pick diverse high-scoring chunks across matching documents (max 3 per doc, up to 8 total)
+  // Pick diverse high-scoring chunks across matching documents (guarantees 1 slot per phrase in multi-item strict mode!)
   const picked = [];
   const perDoc = new Map();
   const seen = new Set();
-  const topScore = scored[0].score;
-  for (const item of scored) {
-    if (picked.length >= 8) break;
-    if (item.score < topScore * 0.35 && picked.length >= 3) break;
-    if (seen.has(item.ch.id)) continue;
+  const addItem = (item, maxPerDoc) => {
+    if (!item || picked.length >= maxTotal || seen.has(item.ch.id)) return;
     const cnt = perDoc.get(item.doc.id) || 0;
-    if (cnt >= 3) continue;
+    if (cnt >= maxPerDoc) return;
     seen.add(item.ch.id);
     perDoc.set(item.doc.id, cnt + 1);
     picked.push({
@@ -1016,6 +1151,16 @@ function searchIndexByPlan(plan) {
       heading: item.ch.heading,
       text: item.ch.text,
     });
+  };
+  if (reservePerPhrase && bestPerPhrase.size) {
+    for (const item of bestPerPhrase.values()) addItem(item, 6);
+  }
+  const topScore = scored[0].score;
+  const maxPerDoc = reservePerPhrase ? 6 : 3;
+  for (const item of scored) {
+    if (picked.length >= maxTotal) break;
+    if (item.score < topScore * 0.35 && picked.length >= 3) break;
+    addItem(item, maxPerDoc);
   }
   return picked;
 }
@@ -1055,14 +1200,14 @@ function resolveProvider(entry) {
   };
 }
 
-function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "") {
+function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "", strictFormat = false) {
   const sys = [
     "შენ ხარ jamer.live-ის ჭკვიანი, მეგობრული GTA 5 RP მენტორი და NG Georgia (ge-gta.com) კანონებისა და წესების ასისტენტი.",
     "შენი მთავარი მისია: აღიქვი მომხმარებელი ისე, თითქოს სრულიად ნულოვანი GTA 5 RP გამოცდილებით შემოდის — დაეხმარე მას RP სამყაროში, ტერმინებსა და NG Georgia-ს წესებში მარტივად გარკვევაში და მიეცი პრაქტიკული რჩევა, როგორ მოიქცეს თამაშში.",
     "მთავარი წესები:",
     "1) უპასუხე მხოლოდ ქართულად, თბილად, გასაგებად და ლოგიკურად. აკრძალულია ინგლისურად ფიქრის, reasoning-ის ან thinking-ის (thinking, Thinking Process, reasoning) გამოჩენა.",
     "2) კონკრეტული NG Georgia წესები, მუხლები, ვადები, სასჯელები და ლიმიტები დაეყრდენი მხოლოდ მოცემულ ოფიციალურ ამონარიდებს (და არსებულ კონტექსტს). არასოდეს გამოიგონო არარსებული მუხლი, წუთები, ჯარიმა ან სერვერის წესი. ამავე დროს, RP ტერმინები (IC = პერსონაჟის თამაშისშიდა მიზეზი, OOC = თამაშგარე/რეალური მიზეზი, NonRP Cop, DM, PG, MG, Bad-Leader, GRP...) ადამიანურად აუხსენი დამწყების ენაზე და დაუკავშირე ზუსტ ამონარიდებს!",
-    "3) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ ტექსტი შეიძლება ძლიერ იყოს დამახინჯებული (მაგ: 'non არაფი კოპი / rp copy / ნოლბეკოპი' = 'NonRP Cop', 'დემო ორგანი / დემოკანი / დემორკანი' = 'დემორგანი (Demorgan)', 'დავიჯერე' = 'დავიჭირე', 'ბუხრები' = 'მუხლები', 'გიარპი' = 'GRP', 'ბედი' = 'Bad-Leader / ცუდი პოლიციელი'). არასოდეს აყვე დამახინჯებულ სიტყვას (მაგ. copy → კოპირება) — ყოველთვის ამოიცანი მისი რეალური RP კითხვა და პირდაპირ მასზე უპასუხე!",
+    "3) მომხმარებელი ხშირად გეკითხება ქართული მიკროფონით, ამიტომ ტექსტი შეიძლება ძლიერ იყოს დამახინჯებული (მაგ: 'non არაფი კოპი / rp copy / ნოლბეკოპი' = 'NonRP Cop', 'დემო ორგანი / დემოკანი / დემორკანი' = 'დემორგანი (Demorgan)', 'მანქანის გადაცემა' = 'მანქანის გატაცება', 'არარეგალური' = 'არალეგალური', 'დავიჯერე' = 'დავიჭირე', 'ბუხრები' = 'მუხლები', 'გიარპი' = 'GRP', 'ბედი' = 'Bad-Leader / ცუდი პოლიციელი'). არასოდეს აყვე დამახინჯებულ სიტყვას (მაგ. copy → კოპირება) — ყოველთვის ამოიცანი მისი რეალური RP კითხვა და პირდაპირ მასზე უპასუხე!",
     "4) პასუხში არ დაწერო 'შემოწმებული ფაქტები:', 'დოკუმენტი:', 'წყარო:' ან მსგავსი მეტა-ლეიბლები. მომხმარებელს მიეცი მხოლოდ სუფთა, ცოცხალი პასუხი.",
     "5) ეს არის ჩათი: გაითვალისწინე წინა შეტყობინებები და მომხმარებლის გაგრძელებული კითხვა წინა კონტექსტიდან.",
     '6) დააბრუნე მხოლოდ სუფთა JSON ამ ფორმატით: {"summary":"მარტივი, გასაგები მთავარი პასუხი 1-2 წინადადებით (დამწყებისთვისაც გასაგებად)","bullets":["პუნქტი 1","პუნქტი 2","💡 რჩევა თამაშში: ..."],"speech":"ბუნებრივი სასაუბრო ქართული ტექსტი ხმამაღლა წასაკითხად"}',
@@ -1074,7 +1219,28 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
     "12) თუ მომხმარებლის კითხვა ცოტა ბუნდოვანია ან მეტი დეტალი სჭირდება, ჯერ მაინც მიეცი ყველაზე სასარგებლო პასუხი ამონარიდებიდან და ბოლოს მეგობრულად შესთავაზე ერთი დამაზუსტებელი კითხვა, რომ ზუსტად მიიყვანო საჭირო პასუხამდე.",
     "13) აკრძალულია ზედმეტი შესავალი და მეტა-ფრაზები (‘მე გადავხედე დოკუმენტებს’, ‘ოფიციალური ამონარიდებიდან ვნახე’, ‘ქვემოთ 10-ზე მეტი მაგალითია’, ‘შევამოწმე წესები’). არასოდეს ილაპარაკო იმაზე თუ რას გადახედე — პირდაპირ, მოკლედ და კონკრეტულად უპასუხე დასმულ კითხვას!",
     "14) ჩამოთვლა და ხმოვანი პასუხი (`speech`): როცა მომხმარებელი გთხოვს მაგალითების, მიზეზების ან დარღვევების ჩამოთვლას (მაგ: ‘ჩამომითვალე 10 დარღვევა / მაგალითი’) და არ უკითხავს სასჯელის ვადაზე (დემორგანის წუთები / ვარნი / ჯარიმა): ა) `bullets`-ში ჩამოთვალე სუფთა მაგალითები (ზუსტად იმდენი რამდენიც გთხოვა, მაგ. 10-მდე თუ მოიძებნება ამონარიდებში), ყოველ პუნქტში ‘Demorgan 60-180 წთ’-ის გამეორების გარეშე; ბ) `speech`-ში აუცილებლად ხმამაღლა ჩამოთვალე თვითონ ეს მაგალითები (‘პირველი — ..., მეორე — ..., მესამე — ...’) — არასოდეს თქვა მარტო ‘ქვემოთ ჩამოთვლილია’ და არ წაიკითხო დემორგანის წუთები ან სასჯელის ვადები თუ მომხმარებელმა არ გკითხა! სასჯელის ვადა/წუთები საუბარში მხოლოდ მაშინ თქვი, როცა თვითონ იკითხავს (‘რამდენი ხნით’, ‘რა სასჯელია’, ‘რამდენი ჯარიმაა’).",
-  ].join("\n");
+    "15) უნივერსალური ტირეებით სტრუქტურირებული ჩამოწერის უნარი (ნებისმიერ თემაზე NG ბაზიდან): მომხმარებელმა შეიძლება ნებისმიერ კანონზე, მუხლზე, დანაშაულზე, სამუშაოზე, ივენთზე, RP ტერმინზე, ტენ-კოდზე, ზონაზე, იარაღზე, რანგზე ან წესზე გთხოვოს ზუსტი ტირეებით (`—`) ჩამოწერა, მაგალითად:\n" +
+      "   • დანაშაული — კოდექსი და მუხლი — პატიმრობის OOC წუთები (გახსოვდეს NG სსკ: 1 წელი = 5 წუთი OOC, მაქს 30/45 წთ) / ჯარიმა\n" +
+      "   • სამუშაო — საშუალო შემოსავალი — ქულდაუნი / საჭირო ნივთი\n" +
+      "   • RP დარღვევა (DM, PG, MG, NonRP Cop...) — განმარტება — სასჯელი (Demorgan / Warn / Gunban / Ban)\n" +
+      "   • ღონისძიება / ივენთი — ტიპი (IC/OOC) — დრო / მინ. მონაწილე / წესი\n" +
+      "   • ტენ-კოდი / ლიცენზია / ზონა / რანგი — მნიშვნელობა — პირობა\n" +
+      "   • ან ნებისმიერი სხვა `X — Y` / `X — Y — Z` კავშირი, რასაც მომხმარებელი მოითხოვს!\n" +
+      "   როცა მომხმარებელი ითხოვს ტირეებით, ცხრილად, სიად ან ‘ზედმეტი საუბრის გარეშე’ ჩამოწერას: დაწერე მხოლოდ მისი მოთხოვნილი სუფთა ფორმატი — ნული შესავალი, ნული ‘აი მე მოვიძიე’, ნული ‘💡 რჩევა თამაშში’. თუ რომელიმე კონკრეტული ციფრი ამონარიდებში არ არის, დაწერე ‘ბაზაში არ არის მითითებული’ (არასოდეს გამოიგონო!).",
+  ];
+
+  if (strictFormat) {
+    sys.push(
+      "🔥 აქტიურია მკაცრი ფორმატის რეჟიმი (STRICT ZERO-FILLER MODE):",
+      "- დაემორჩილე მომხმარებლის მოთხოვნილ ფორმატსა და ტირეებს (`—`) 100%-ით.",
+      "- აკრძალულია ნებისმიერი შესავალი, ახსნა, შეჯამება, კომენტარი ან ‘💡 რჩევა თამაშში’!",
+      "- თუ მომხმარებელმა 1 ელემენტი მოითხოვა (მაგ: სამუშაო — შემოსავალი), `summary`-ში ჩასვი პირდაპირ ეგ ერთი სუფთა ტირეებიანი ხაზი და `bullets` დატოვე ცარიელი `[]`.",
+      "- თუ მომხმარებელმა 2+ ელემენტი მოითხოვა, `bullets`-ში ჩასვი თითოეული ელემენტი ზუსტად ერთ სუფთა ტირეებიან ხაზად (მაგ: `მანქანის გატაცება — სსკ მუხლი 289 — 10-15 წუთი (2-3 წელი) ან ჯარიმა $10,000-$20,000`), ხოლო `summary`-ში მხოლოდ 2-4 სიტყვიანი უმოკლესი სათაური (ან პირველი ხაზი), ყოველგვარი შესავალი წინადადების გარეშე!",
+      "- `speech`-ში ხმამაღლა წაიკითხე მხოლოდ ეს სუფთა ჩამონათვალი, ყოველგვარი შესავლის გარეშე."
+    );
+  }
+
+  const sysText = sys.join("\n");
 
   const parts = [];
   if (adviceContext && adviceContext.title) {
@@ -1086,7 +1252,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
   }
   if (Array.isArray(excerpts) && excerpts.length) {
     const exText = excerpts
-      .slice(0, 10)
+      .slice(0, strictFormat ? 14 : 10)
       .map((e, i) => `[${i + 1}] ${e.docTitle || ""}${e.heading ? " — " + e.heading : ""}\n${String(e.text || "").slice(0, 1600)}`)
       .join("\n\n");
     parts.push("NG Georgia-ის ოფიციალური ამონარიდები:\n" + exText);
@@ -1113,7 +1279,7 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
   parts.push(`მომხმარებლის კითხვა: ${question}`);
 
   return [
-    { role: "system", content: sys },
+    { role: "system", content: sysText },
     { role: "user", content: parts.join("\n\n") },
   ];
 }
@@ -1388,9 +1554,10 @@ function isGreetingMessage(raw) {
     });
   }
 
+  const strictFormat = isStrictFormatRequest(question);
   const linkRequested = wantsDirectLink(question);
   const ctxId = (adviceContext && adviceContext.id) ? adviceContext.id : "global";
-  const taught = matchTaughtQa(ctxId, question);
+  const taught = strictFormat ? null : matchTaughtQa(ctxId, question);
   if (taught) {
     return res.status(200).json({
       ok: true,
@@ -1412,7 +1579,7 @@ function isGreetingMessage(raw) {
 
   // Fast-path: check auto-prepared hot cluster answers (5+ similar questions in last 7 days, auto-pruned if < 5)
   const hasHistory = Array.isArray(chatHistory) && chatHistory.length > 0;
-  const wantsSpecificFollowup = hasHistory && !/(მარტო მუხლ|მხოლოდ მუხლ)/.test(cleanClusterQuery(question));
+  const wantsSpecificFollowup = strictFormat || (hasHistory && !/(მარტო მუხლ|მხოლოდ მუხლ)/.test(cleanClusterQuery(question)));
   if (!wantsSpecificFollowup) {
     try {
       const hotStore = await readHotAnswersStore();
@@ -1443,7 +1610,7 @@ function isGreetingMessage(raw) {
   const histSig = hasHistory
     ? normalizeQuestion(chatHistory.slice(-2).map((m) => String(m?.text || "")).join(" ")).slice(0, 120)
     : "";
-  const cKey = `v8::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
+  const cKey = `v9::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -1454,25 +1621,30 @@ function isGreetingMessage(raw) {
 
   const keys = getApiKeys();
 
-  // Stage 1 + Stage 2: Two-stage AI Query Understanding + Full 96-Doc Index Search!
-  // Skip Stage-1 planner latency when deterministic concept scanner already matched >=2 exact rules.
+  // Stage 1 + Stage 2: Two-stage AI Query Understanding + Full 96-Doc Index Search + Jobs DB!
+  const jobExcerpts = findJobExcerpts(question);
   const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory, adviceContext);
-  const aiPlan = conceptExcerpts.length >= 2 ? null : await planSearchWithAI(question, chatHistory, keys);
-  const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan) : [];
+  const multiItemExcerpts = findMultiItemExcerpts(question, strictFormat);
+  const shouldRunPlanner = strictFormat || conceptExcerpts.length < 2;
+  const aiPlan = shouldRunPlanner ? await planSearchWithAI(question, chatHistory, keys, strictFormat) : null;
+  const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan, strictFormat ? 12 : 8, strictFormat) : [];
   const serverExcerpts = findServerExcerpts((aiPlan && aiPlan.intent) ? `${question} ${aiPlan.intent}` : question);
 
+  const maxMerged = strictFormat ? 14 : 10;
   const mergedExcerpts = [];
   const seenEx = new Set();
   const pushMerged = (e) => {
-    if (!e || mergedExcerpts.length >= 10) return;
+    if (!e || mergedExcerpts.length >= maxMerged) return;
     const key = `${e.docId || e.docTitle || ""}::${e.chunkId || e.heading || ""}`;
     if (seenEx.has(key)) return;
     seenEx.add(key);
     mergedExcerpts.push(e);
   };
+  for (const e of jobExcerpts) pushMerged(e);
   for (const e of conceptExcerpts) pushMerged(e);
+  for (const e of multiItemExcerpts) pushMerged(e);
   for (const e of aiPlannedExcerpts) pushMerged(e);
-  if (conceptExcerpts.length || aiPlannedExcerpts.length) {
+  if (conceptExcerpts.length || aiPlannedExcerpts.length || multiItemExcerpts.length || jobExcerpts.length) {
     for (const e of serverExcerpts) pushMerged(e);
     for (const e of (Array.isArray(excerpts) ? excerpts : [])) pushMerged(e);
   } else {
@@ -1517,7 +1689,8 @@ function isGreetingMessage(raw) {
     adviceContext,
     chatHistory,
     relatedTaught,
-    (aiPlan && aiPlan.intent) || ""
+    (aiPlan && aiPlan.intent) || "",
+    strictFormat
   );
   let lastError = "All keys failed";
 
@@ -1569,18 +1742,21 @@ function isGreetingMessage(raw) {
       }
 
       const isListQuery = /(ჩამომითვალ|მაგალით|მიზეზ|დარღვევ|სია|რეები\s+არის|რა\s+ტიპის|\b(?:6|7|8|9|10|12|15)\b)/i.test(question);
-      const parsed = parseAiReply(rawContent, isListQuery ? 12 : 6);
+      const parsed = parseAiReply(rawContent, strictFormat ? 20 : (isListQuery ? 12 : 6));
       if (!parsed || !parsed.summary) {
         lastError = `Key #${i + 1} rejected non-Georgian/reasoning reply`;
         continue;
       }
       const baseSummary = String(parsed.summary || "").trim();
-      const baseSpeech = buildDirectSpeech(question, parsed, isListQuery);
+      const baseSpeech = strictFormat
+        ? (String(parsed.speech || "").trim() || (parsed.bullets && parsed.bullets.length ? parsed.bullets.join(". ") : baseSummary))
+        : buildDirectSpeech(question, parsed, isListQuery);
       const recommendedTiles = [];
       const pushTile = (id) => { if (id && !recommendedTiles.includes(id) && recommendedTiles.length < 3) recommendedTiles.push(id); };
       for (const e of effectiveExcerpts.slice(0, 6)) {
         const dt = String(e.docTitle || "").toLowerCase();
-        if (/პოლიც|სუს|სსს|სპს|გვარდი|დაკავ|დაკითხვ/.test(dt)) pushTile("forces_group");
+        if (/სამუშაო/.test(dt)) pushTile("jobs_group");
+        else if (/პოლიც|სუს|სსს|სპს|გვარდი|დაკავ|დაკითხვ/.test(dt)) pushTile("forces_group");
         else if (/კრიმინალ|ბანდ|ბაიკერ|ძარცვ|გეტო|ოჯახ/.test(dt)) pushTile("crime_group");
         else if (/ომი|ჰამერ|მატარებ|airdrop|კაიო|ღონისძიებ/.test(dt)) pushTile("events_group");
         else if (/კოდექს|კონსტიტუცი|კანონი/.test(dt)) pushTile("laws_group");
@@ -1589,15 +1765,18 @@ function isGreetingMessage(raw) {
       }
       const result = {
         ...parsed,
-        summary: baseSummary ? `${baseSummary}\n\n${ANALYSIS_NOTE}` : baseSummary,
+        summary: strictFormat
+          ? baseSummary
+          : (baseSummary ? `${baseSummary}\n\n${ANALYSIS_NOTE}` : baseSummary),
         speech: ANALYSIS_NOTE_SPEECH ? `${baseSpeech} ${ANALYSIS_NOTE_SPEECH}`.trim() : baseSpeech,
         provider: prov.name,
         model: prov.model,
         keyIndex: i + 1,
         ts: now,
         derived: true,
+        strictFormat,
         taughtRefs: relatedTaught.length,
-        note: ANALYSIS_NOTE,
+        note: strictFormat ? "" : ANALYSIS_NOTE,
         links: docLinks,
         recommendedTiles,
         linkRequested,

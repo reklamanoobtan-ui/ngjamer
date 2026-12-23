@@ -4535,7 +4535,49 @@
         }
       }
 
-      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question, links, skipHistory, relatedTiles, relatedTilesLabel }) {
+      function isStrictFormatQuery(raw) {
+        const s = String(raw || "").toLowerCase();
+        return /(ტირე|ტირეთ|ტირებით|ტირით|თირე|დაუსვ[აი]?.*ტირ|მიუწერ|მიაწერ|გვერდით\s*(?:მიუწერ|დაუწერ)|ზედმეტი\s*(?:საუბრ|ტექსტ|შესავ|სიტყვ).*გარეშე|საუბრის\s*გარეშე|შესავლის\s*გარეშე|პირდაპირ\s*(?:დამიწერ|ჩამომიწერ|მომწერ)|ფორმატ(?:ით|ში)|სქემატურად|ცხრილ(?:ად|ში)|სიად\s*(?:დამიწერ|ჩამომიწერ)|მარტო\s*მუხლ|მხოლოდ\s*მუხლ|ჩამომიწერ(?:ე|ო)\s+.*(?:მუხლ|წუთ|ჯარიმ|ფულ|შემოსავ|ვადა|სასჯელ)|დამიწერ(?:ე|ო)\s+.*(?:ტირე|საშუალოდ\s*რა\s*ფულ|რა\s*ფული\s*იშოვებ|—|-))/i.test(s);
+      }
+
+      function appendStrictCopyButton(container, summary, bullets) {
+        if (!container) return;
+        const lines = (Array.isArray(bullets) && bullets.length)
+          ? bullets.slice()
+          : (summary ? [summary] : []);
+        if (!lines.length) return;
+        const textToCopy = lines.join("\n");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "answer-doc-link";
+        btn.style.cursor = "pointer";
+        btn.textContent = "📋 კოპირება";
+        btn.addEventListener("click", () => {
+          const done = () => {
+            btn.textContent = "✅ დაკოპირდა";
+            setTimeout(() => { btn.textContent = "📋 კოპირება"; }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(textToCopy).then(done).catch(() => {});
+          } else {
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = textToCopy;
+              ta.style.position = "fixed";
+              ta.style.left = "-9999px";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              ta.remove();
+              done();
+            } catch (_) {}
+          }
+        });
+        container.prepend(btn);
+        container.style.display = "flex";
+      }
+
+      function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question, links, skipHistory, relatedTiles, relatedTilesLabel, strictFormat }) {
         answerPanel.classList.add("visible");
         answerTitle.textContent = title;
         intentBadgeWrap.innerHTML = intentLabel
@@ -4553,6 +4595,9 @@
         }
         answerSimpleBullets.style.display = cleanBullets.length ? "grid" : "none";
         renderAnswerLinks(answerDirectLinksEl, buildAnswerLinks(matches || [], links || []));
+        if (strictFormat) {
+          appendStrictCopyButton(answerDirectLinksEl, cleanSummary, cleanBullets);
+        }
         const relIds = Array.isArray(relatedTiles)
           ? relatedTiles
           : inferRelatedTileIds(question || lastUserQuestion || title || "", matches || [], []);
@@ -4879,9 +4924,10 @@
 
         document.querySelectorAll(".topic-card").forEach((el) => el.classList.remove("active"));
         const org = getActiveOrg();
+        const strictFormatReq = isStrictFormatQuery(q);
         // Hybrid Goal-Category Router: broad discovery questions ("როგორ ვიშოვო ფული", "დამწყები ვარ"...)
         // immediately show a concise spoken guide + sleek clickable category tiles + live follow-up chat!
-        const hybridGoal = matchHybridGoal(q);
+        const hybridGoal = strictFormatReq ? null : matchHybridGoal(q);
         if (hybridGoal) {
           showAnswer({
             title: hybridGoal.title,
@@ -4898,8 +4944,8 @@
           return;
         }
 
-        const opts = {};
-        if (searchScope === "org" && org.id !== "all") {
+        const opts = strictFormatReq ? { skipAdvice: true } : {};
+        if (!strictFormatReq && searchScope === "org" && org.id !== "all") {
           opts.allowedDocTitles = getOrgAllowedDocTitles(org);
         }
 
@@ -4915,9 +4961,9 @@
           }
         }
 
-        if (!res.results.length) {
-          // Nothing in the local index (often a voice/STT-garbled or heavily colloquial query).
-          // Ask the server: taught Q&A -> hot prepared answers -> server-side NG search + grounded AI.
+        if (strictFormatReq || !res.results.length) {
+          // Strict dash-format mode OR nothing in the local index:
+          // Go straight to grounded AI (uses 96-doc multi-item search + jobs_data.js + zero-filler formatter).
           try { stopSpeaking(); } catch (_) {}
           showAnswer({
             title: `კითხვა: „${q}“`,
@@ -4931,25 +4977,28 @@
           if (intentBadgeWrap) intentBadgeWrap.innerHTML = THINKING_RED_HTML;
           if (answerSimpleSummary) answerSimpleSummary.innerHTML = THINKING_RED_HTML;
           scheduleThinkingCue(450);
-          const aiHit = await askGroundedAI(q, [], null, false);
+          const aiHit = await askGroundedAI(q, (res.results || []).slice(0, 6), null, false);
           stopThinkingCue();
           if (seq !== activeSearchSeq) return;
-          if (aiHit && aiHit.ok && aiHit.summary) {
-            const badgeTag = aiHit.taught
-              ? "🎓 ნასწავლი პასუხი · NG ბაზა"
-              : aiHit.hotPrepared
-                ? "⚡ მზა პასუხი · NG ბაზა"
-                : "🧠 ბოტის ანალიზი · NG ბაზა";
+          if (aiHit && aiHit.ok && (aiHit.summary || (aiHit.bullets && aiHit.bullets.length))) {
+            const badgeTag = aiHit.strictFormat
+              ? "📋 პირდაპირი ფორმატი · NG ბაზა"
+              : aiHit.taught
+                ? "🎓 ნასწავლი პასუხი · NG ბაზა"
+                : aiHit.hotPrepared
+                  ? "⚡ მზა პასუხი · NG ბაზა"
+                  : "🧠 ბოტის ანალიზი · NG ბაზა";
             showAnswer({
               title: `კითხვა: „${q}“`,
               intentLabel: badgeTag,
-              summary: aiHit.summary,
+              summary: aiHit.summary || "",
               bullets: aiHit.bullets || [],
-              speech: aiHit.speech || aiHit.summary,
-              matches: [],
-              tokens: [],
+              speech: aiHit.speech || aiHit.summary || (aiHit.bullets || []).join(". "),
+              matches: res.results || [],
+              tokens: res.tokens || [],
               links: aiHit.links || [],
-              relatedTiles: inferRelatedTileIds(q, [], aiHit.recommendedTiles || [])
+              strictFormat: Boolean(aiHit.strictFormat || strictFormatReq),
+              relatedTiles: inferRelatedTileIds(q, res.results || [], aiHit.recommendedTiles || [])
             });
             return;
           }
@@ -5114,7 +5163,7 @@
       }
 
       // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
-      const AI_CACHE_KEY = "ng_ai_qa_cache_v12";
+      const AI_CACHE_KEY = "ng_ai_qa_cache_v13";
       const AI_CACHE_LIMIT = 200;
 
       // Cross-event relationship graph (verified against laws_data.js) so the web bot knows which NG events are similar
