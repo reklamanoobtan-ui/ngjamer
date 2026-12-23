@@ -157,6 +157,8 @@ function normalizeQuestion(q) {
     .replace(/გენისპექც/g, "გენინსპექც")
     .replace(/მინემალ|მიიმალ/g, "მინიმალ")
     .replace(/გადაიკეტ/g, "გადაკეტ")
+    .replace(/თავმორჩილებლობ([ა-ჰ]*)/g, "დაუმორჩილებლობ$1")
+    .replace(/დავუმორჩი\s*ლეგალობ([ა-ჰ]*)/g, "დაუმორჩილებლობ$1")
     .replace(/(?:დემო\s*ორგან|დემო\s*რგან|დემოკან|დემორკან|დემორღან)([ა-ჰ]*)/g, "დემორგან$1")
     .replace(/(?:non\s+არაფ[ია]\s*კოპ[ია]?|ნონ\s*არაყ[ია]?\s*კოპ[ია]?|ნული\s+rp\s*copy|rp\s*copy|ნოლბეკოპ[ია]?|რინერბეკოპ[ია]?|ნონ\s*-?\s*(?:რპ|ერპე|არპი)\s*კოპ[ია]?)/gi, "nonrp cop");
   if (/(კრიმინალ|ქურდ|ტიპ|კაც|პოლიც|მანქან|გამტაც|მძარცვ|მუხლ|ჩავსვ|დავაკავ|რა ვქნ)/.test(s)) {
@@ -798,7 +800,9 @@ function loadJobsData() {
 
 function findJobExcerpts(question) {
   const q = String(question || "").toLowerCase();
-  const wantsJobs = /(სამუშაო|საქმე|ფული|შემოსავალ|ხელფას|იშოვებ|ქულდაუნ|მაყურებელ|კრიმინალებშ|ლეგალურ|გატაცების\s*სამუშაო|მანქანის\s*(?:გატაცებ|გადაცემ)|სახლების\s*ძარცვ|მწვანე\s*ნარევ|კამერებ|ღამის\s*პეპლ|ecu|დაზგ)/i.test(q);
+  const asksLawArticleOnly = /(მუხლ|ჩავსვ|ციხეშ|სასჯელ|სსკ|ასკ)/.test(q) && !/(სამუშაო|ფული|შემოსავალ|ხელფას|იშოვებ|ქულდაუნ|მაყურებელ|დაზგ|ecu)/i.test(q);
+  if (asksLawArticleOnly) return [];
+  const wantsJobs = /(სამუშაო|საქმე|ფული|შემოსავალ|ხელფას|იშოვებ|ქულდაუნ|მაყურებელ|კრიმინალებშ|ლეგალურ|გატაცების\s*სამუშაო|სახლების\s*ძარცვ|მწვანე\s*ნარევ|კამერებ|ღამის\s*პეპლ|ecu|დაზგ)/i.test(q);
   if (!wantsJobs) return [];
   const data = loadJobsData();
   const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
@@ -885,11 +889,11 @@ function findMultiItemExcerpts(question, isStrict) {
 
   // Whenever prison minutes / articles are requested in formatted lists, include SSK OOC time conversion (1 წელი = 5 წუთი, max 30/45 წთ)
   const qLow = String(question || "").toLowerCase();
-  if (/(მუხლ|წუთ|პატიმრ|ციხ|სსკ|ვადა|სასჯელ|დაუმორჩილ|იარაღ|გატაცებ)/.test(qLow)) {
+  if (/(მუხლ|წუთ|პატიმრ|ციხ|ჩავსვ|სსკ|ვადა|სასჯელ|დაუმორჩილ|თავმორჩილ|იარაღ|გატაცებ)/.test(qLow)) {
     pushChunkById("2_2");
     if (/(მანქან.*(?:გატაც|გადაცემ)|ავტომობილ.*გატაც)/.test(qLow)) pushChunkById("2_56");
-    if (/(დაუმორჩილ|დავუმორჩილ|ბრძანებ.*შეუსრულ)/.test(qLow)) pushChunkById("3_22");
-    if (/(არალეგალურ.*იარაღ|არარეგალურ.*იარაღ|უკანონო.*იარაღ|იარაღის\s*ტარებ)/.test(qLow)) pushChunkById("2_59");
+    if (/(დაუმორჩილ|თავმორჩილ|დავუმორჩილ|ბრძანებ.*შეუსრულ)/.test(qLow)) pushChunkById("3_22");
+    if (/(არალეგალურ.*(?:იარაღ|ტარებ)|არარეგალურ.*(?:იარაღ|ტარებ)|უკანონო.*იარაღ|იარაღის\s*ტარებ)/.test(qLow)) pushChunkById("2_59");
   }
 
   // Split comma / clause-separated multi-item prompts so EVERY listed topic gets searched individually
@@ -1251,13 +1255,15 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
     }
   }
   if (Array.isArray(excerpts) && excerpts.length) {
+    const exLimit = strictFormat ? 10 : 10;
+    const perExcerptChars = strictFormat ? 1100 : 1450;
     const exText = excerpts
-      .slice(0, strictFormat ? 14 : 10)
-      .map((e, i) => `[${i + 1}] ${e.docTitle || ""}${e.heading ? " — " + e.heading : ""}\n${String(e.text || "").slice(0, 1600)}`)
+      .slice(0, exLimit)
+      .map((e, i) => `[${i + 1}] ${e.docTitle || ""}${e.heading ? " — " + e.heading : ""}\n${String(e.text || "").slice(0, perExcerptChars)}`)
       .join("\n\n");
     parts.push("NG Georgia-ის ოფიციალური ამონარიდები:\n" + exText);
   }
-  if (Array.isArray(taughtRefs) && taughtRefs.length) {
+  if (!strictFormat && Array.isArray(taughtRefs) && taughtRefs.length) {
     const t = taughtRefs
       .slice(0, 3)
       .map((it, i) => `[T${i + 1}] კითხვა: ${it.question}\nპასუხი: ${String(it.summary || "").slice(0, 700)}`)
@@ -1610,7 +1616,7 @@ function isGreetingMessage(raw) {
   const histSig = hasHistory
     ? normalizeQuestion(chatHistory.slice(-2).map((m) => String(m?.text || "")).join(" ")).slice(0, 120)
     : "";
-  const cKey = `v9::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
+  const cKey = `v10::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -1657,7 +1663,7 @@ function isGreetingMessage(raw) {
     (aiPlan && aiPlan.intent) || question,
     effectiveExcerpts,
     "",
-    (conceptExcerpts.length + aiPlannedExcerpts.length) >= 3 ? 3 : 2
+    (strictFormat || (conceptExcerpts.length + aiPlannedExcerpts.length) >= 3) ? 3 : 2
   );
 
   // No grounded NG source at all (no excerpts, no conversation context): never let the model invent a rule.
@@ -1714,7 +1720,7 @@ function isGreetingMessage(raw) {
           model: prov.model,
           messages,
           temperature: 0.2,
-          max_tokens: 2000,
+          max_tokens: strictFormat ? 5000 : 4000,
           ...(!isDeepSeekModel ? { chat_template_kwargs: { enable_thinking: false } } : {}),
         }),
         signal: controller.signal,
@@ -1734,7 +1740,9 @@ function isGreetingMessage(raw) {
       }
 
       const data = await r.json();
-      const msg = data?.choices?.[0]?.message || {};
+      const choice = data?.choices?.[0] || {};
+      const msg = choice.message || {};
+      const finishReason = String(choice.finish_reason || "");
       const rawContent = String(msg.content || "").trim();
       if (!rawContent) {
         lastError = `Key #${i + 1} empty content`;
@@ -1743,8 +1751,16 @@ function isGreetingMessage(raw) {
 
       const isListQuery = /(ჩამომითვალ|მაგალით|მიზეზ|დარღვევ|სია|რეები\s+არის|რა\s+ტიპის|\b(?:6|7|8|9|10|12|15)\b)/i.test(question);
       const parsed = parseAiReply(rawContent, strictFormat ? 20 : (isListQuery ? 12 : 6));
-      if (!parsed || !parsed.summary) {
-        lastError = `Key #${i + 1} rejected non-Georgian/reasoning reply`;
+      const hasBrokenUtf8 = (s) => /\uFFFD/.test(String(s || ""));
+      const looksTruncatedReply =
+        !parsed ||
+        !parsed.summary ||
+        hasBrokenUtf8(parsed.summary) ||
+        (parsed.bullets || []).some(hasBrokenUtf8) ||
+        (parsed.summary.length < 10 && !(parsed.bullets && parsed.bullets.length)) ||
+        (finishReason === "length" && !(parsed.bullets && parsed.bullets.length) && parsed.summary.length < 30);
+      if (looksTruncatedReply) {
+        lastError = `Key #${i + 1} rejected truncated/garbled reply (finish=${finishReason})`;
         continue;
       }
       const baseSummary = String(parsed.summary || "").trim();
