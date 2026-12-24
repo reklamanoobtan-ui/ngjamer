@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T20:23:17.817Z",
+  "updatedAt": "2026-12-24T20:23:27.069Z",
   "keys": [
     {
       "id": "key_my1zqnc7",
@@ -1746,5 +1746,7 @@
       "pendingUpdate": null
     }
   ],
-  "hiddenBuiltins": []
+  "hiddenBuiltins": [
+    "shinauri"
+  ]
 }
