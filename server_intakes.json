@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T20:12:13.064Z",
+  "updatedAt": "2026-12-24T20:12:30.069Z",
   "keys": [
     {
       "id": "key_my1zqnc7",
@@ -91,7 +91,7 @@
       "keyId": "key_mxng0nq5",
       "keyPrefix": "JMR-8C99••••",
       "label": "CFX FiveM Test2 (D:\\txData)",
-      "status": "published",
+      "status": "ready",
       "createdAt": "2026-12-14T15:44:16.788Z",
       "counts": {
         "categories": 5,
@@ -293,7 +293,7 @@
           "speech": ""
         }
       ],
-      "published": true,
+      "published": false,
       "publishedAt": "2026-12-24T20:12:13.064Z",
       "publishedVersion": 1,
       "publishedData": {
