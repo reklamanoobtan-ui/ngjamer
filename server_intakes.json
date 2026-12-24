@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T20:05:05.895Z",
+  "updatedAt": "2026-12-24T20:12:13.064Z",
   "keys": [
     {
       "id": "key_my1zqnc7",
@@ -91,7 +91,7 @@
       "keyId": "key_mxng0nq5",
       "keyPrefix": "JMR-8C99••••",
       "label": "CFX FiveM Test2 (D:\\txData)",
-      "status": "ready",
+      "status": "published",
       "createdAt": "2026-12-14T15:44:16.788Z",
       "counts": {
         "categories": 5,
@@ -292,7 +292,213 @@
           ],
           "speech": ""
         }
-      ]
+      ],
+      "published": true,
+      "publishedAt": "2026-12-24T20:12:13.064Z",
+      "publishedVersion": 1,
+      "publishedData": {
+        "server": {
+          "name": "FiveM Test2 (Custom Cars, Races & Minigames)",
+          "game": "gta5rp",
+          "ip": "ლოკალური FiveM სერვერი (48 სლოტი)",
+          "version": "FiveM (CFX Default + Custom Resources)",
+          "tagline": "FiveM სერვერი 50+ Addon მანქანით, Monster Car-ებით, რბოლების სისტემით, NPC ბოტებით, ბარიერებით და მინი-თამაშებით",
+          "discordUrl": "",
+          "websiteUrl": ""
+        },
+        "categories": [
+          {
+            "id": "cars",
+            "icon": "🏎️",
+            "title": "მანქანები & Monster Cars",
+            "desc": "/car, /cer, /del, 50+ Addon მანქანა, 7 ფერი და 11 Monster Car",
+            "overviewSpeech": "აქ ნახავ მანქანების გაჩენის ბრძანებებს, 50-ზე მეტი დამატებითი მანქანის ID-ს, ფერების კოდებს და Monster Car მენიუს.",
+            "subTiles": [
+              "მანქანის გაჩენა (/car)",
+              "Monster Cars (/monster)"
+            ]
+          },
+          {
+            "id": "races",
+            "icon": "🏁",
+            "title": "რბოლების სისტემა (Race Manager)",
+            "desc": "საკუთარი ტრასების შექმნა, შენახვა (1-5), მეგობრების მიწვევა და ისტორია",
+            "overviewSpeech": "Race Manager გაძლევს საშუალებას შექმნა საკუთარი რბოლის ტრასები ჩეკპოინტებით, შეინახო 5 სლოტში და მოიწვიო მოთამაშეები.",
+            "subTiles": [
+              "ტრასის შექმნა",
+              "რბოლის გაშვება & შედეგები"
+            ]
+          },
+          {
+            "id": "npc_barriers",
+            "icon": "🤖",
+            "title": "NPC ბოტები & ბარიერები",
+            "desc": "მეგობარი მცველები, მტრები, ძალისველი ბარიერები და ობიექტების გაჩენა",
+            "overviewSpeech": "შეგიძლია გააჩინო მეგობარი მცველები ან მტერი NPC-ები, დააყენო ძალისველი ბარიერი და გააჩინო კონტეინერები თუ ობიექტები.",
+            "subTiles": [
+              "NPC Manager",
+              "ბარიერები & ობიექტები"
+            ]
+          },
+          {
+            "id": "peds_emotes",
+            "icon": "🎭",
+            "title": "პერსონაჟები (Peds), vMenu & ემოციები",
+            "desc": "28 Addon პერსონაჟი vMenu-ში, dpemotes (/e, /walk) და SEM RP მენიუ",
+            "overviewSpeech": "სერვერზე დამატებულია 28 უნიკალური Addon პერსონაჟი vMenu-ში, ასევე ემოციები და სიარულის სტილები.",
+            "subTiles": [
+              "Addon Peds",
+              "ემოციები & RP კომანდები"
+            ]
+          },
+          {
+            "id": "minigames_world",
+            "icon": "🌍",
+            "title": "მინი-თამაშები, რუკები & ამინდი",
+            "desc": "Hay Tycoon, Water Rise, 9 Custom რუკა, vSync ამინდი და /pop კონტროლი",
+            "overviewSpeech": "აქ თავმოყრილია სერვერის მინი-თამაშები (Hay Tycoon და Water Rise), 9 დამატებითი რუკა და დროის/ამინდის მართვა.",
+            "subTiles": [
+              "მინი-თამაშები",
+              "ამინდი, დრო & ხალხმრავლობა"
+            ]
+          }
+        ],
+        "docs": [
+          {
+            "title": "მანქანის გაჩენა (/car, /cer, /del) და Addon მანქანების სია",
+            "category": "მანქანები & Monster Cars",
+            "subcategory": "მანქანის გაჩენა (/car)",
+            "summary": "/car [ID] [ფერი] აჩენს მანქანას და გსვამს საჭესთან (არ ქრება); /del შლის მანქანას, რომელშიც ზიხარ.",
+            "bullets": [
+              "/car [ID] [ფერი] ან /cer [ID] [ფერი] — მანქანის გაჩენა",
+              "/del — მიმდინარე მანქანის წაშლა",
+              "ფერები: 1-ყვითელი, 2-წითელი, 3-ლურჯი, 4-მწვანე, 5-ცისფერი, 6-ვარდისფერი, 7-ლაიმი",
+              "50+ მანქანა: 19Raptor, bmwm8, chiron, aventador, g63m, m3g80, teslamodels, r820, bolide და სხვა"
+            ],
+            "body": "ბრძანებები: /car [ID] [ფერი], /cer [ID] [ფერი], /del.\nფერები: 1-ყვითელი, 2-წითელი, 3-ლურჯი, 4-მწვანე, 5-ცისფერი, 6-ვარდისფერი, 7-ლაიმი.\nპოპულარული ID-ები: 19Raptor, 19sclassl, 23m2, 765lt, aventador, bmwm8, bolide, chiron, f488pista, g63m, gtr50, m3e36, m3g80, m3gtr, M4LCI, m5g60, r820, roma20, rubicon24, sl63amg22, teslamodels, teslapd, x6m."
+          },
+          {
+            "title": "Monster Cars მენიუ (/monster)",
+            "category": "მანქანები & Monster Cars",
+            "subcategory": "Monster Cars (/monster)",
+            "summary": "სერვერზე დამატებულია 11 Monster ტიპის მანქანა, რომლებიც იხსნება /monster ან /monstercar ბრძანებით.",
+            "bullets": [
+              "ბრძანებები: /monster, /monstercar, /monstercars",
+              "მოდელები: 765monster, aventadormonster, chironmonster, f488pistamonster, g63monster, gtr50monster, m4monster, m8monster, teslapdmonster"
+            ],
+            "body": "Monster Car-ების სრული პაკეტი ხელმისაწვდომია /monster მენიუდან (11 მანქანა)."
+          },
+          {
+            "title": "რბოლების შექმნა და მართვა (Race Manager)",
+            "category": "რბოლების სისტემა (Race Manager)",
+            "subcategory": "ტრასის შექმნა",
+            "summary": "შექმენი ტრასა /racec-ით, დაამატე ჩეკპოინტები /race add-ით, შეინახე 1-5 სლოტში და გაუშვი /races-ით.",
+            "bullets": [
+              "/racec ან /race create — ტრასის შექმნის დაწყება",
+              "/race add — ჩეკპოინტის დამატება შენს პოზიციაზე",
+              "/race save [1-5] და /myrace [1-5] — შენახვა და ჩატვირთვა",
+              "/raceinv [ID] — მოთამაშის მიწვევა; /races — დაწყება; /raceh — ბოლო 5 რბოლის ისტორია"
+            ],
+            "body": "Race Manager ბრძანებები:\n- /racec (/race create)\n- /race add\n- /race save [1-5]\n- /myrace [1-5]\n- /raceinv [ID]\n- /races (/race start)\n- /raceh (/race history)"
+          },
+          {
+            "title": "NPC ბოტების მართვა (NPC Manager)",
+            "category": "NPC ბოტები & ბარიერები",
+            "subcategory": "NPC Manager",
+            "summary": "შეგიძლია გააჩინო მეგობარი მცველი (/friend), გვერდით მდგომი (/stand) ან მტერი (/enemy) NPC და წაშალო /delnpc-ით.",
+            "bullets": [
+              "/friend [მოდელი] [რაოდენობა] — მეგობარი მცველი (დაგყვება და გიცავს)",
+              "/stand [მოდელი] [რაოდენობა] — გვერდით მდგომი NPC",
+              "/enemy [მოდელი] [რაოდენობა] — მტერი NPC (მაშინვე გესვრის)",
+              "/delnpc — ყველა გაჩენილი NPC-ის წაშლა"
+            ],
+            "body": "NPC Manager და mynpc ბრძანებები საშუალებას გაძლევს მართო მოკავშირე და მტერი პერსონაჟები."
+          },
+          {
+            "title": "ძალისველი ბარიერები და ობიექტების გაჩენა",
+            "category": "NPC ბოტები & ბარიერები",
+            "subcategory": "ბარიერები & ობიექტები",
+            "summary": "/barrier [რადიუსი] ქმნის ძალისველს (Force Field), /carbarrier აჩერებს მანქანებს, ხოლო /container და /prop აჩენს ობიექტებს.",
+            "bullets": [
+              "/barrier [რადიუსი] და /delbarrier — Force Field ბარიერი",
+              "/carbarrier, /delcarbarrier, /delcarbarrierall — მანქანების ბარიერი",
+              "/container — სატვირთო კონტეინერის გაჩენა",
+              "/prop [სახელი] და /delobj — ობიექტის გაჩენა/წაშლა"
+            ],
+            "body": "ბარიერებისა და ობიექტების სპაუნერი საშუალებას გაძლევს სწრაფად მოაწყო ივენთების არენა ან ბლოკპოსტი."
+          },
+          {
+            "title": "Addon პერსონაჟები (vMenu), ემოციები (dpemotes) და RP კომანდები",
+            "category": "პერსონაჟები (Peds), vMenu & ემოციები",
+            "subcategory": "Addon Peds",
+            "summary": "28 Addon პერსონაჟი იხსნება vMenu → Ped Related Options → Addon Peds-ში; ემოციები — /e და /emotemenu.",
+            "bullets": [
+              "პოპულარული პედები: MomiNinja, Ronin, dantec, CHulk, Child, GiantChicken, Jessica, Puss, naruto, AmongUsRR",
+              "ემოციები: /e [სახელი], /emotemenu, /walk [სტილი]",
+              "RP/SEM კომანდები: /cuff, /drag, /hu, /onduty, /radar, /trunk, /hood, /eng",
+              "იარაღი: დამატებულია ბიტა (w_me_bat)"
+            ],
+            "body": "vMenu-ში ხელმისაწვდომია ყველა Addon პერსონაჟი, ასევე dpemotes ანიმაციები და SEM_InteractionMenu."
+          },
+          {
+            "title": "მინი-თამაშები (Hay Tycoon, Water Rise), ამინდი და ხალხმრავლობა",
+            "category": "მინი-თამაშები, რუკები & ამინდი",
+            "subcategory": "მინი-თამაშები",
+            "summary": "სერვერზეა Hay Tycoon (/starthay, /stophay), Water Rise, 9 Custom რუკა, vSync ამინდი და /pop NPC კონტროლი.",
+            "bullets": [
+              "Hay Tycoon: /starthay, /stophay, /spawnhay, /spawnshop, /resethay, /hayadmin",
+              "ხალხმრავლობა: /pop off (NPC-ების გამორთვა) და /pop on (ჩართვა)",
+              "ამინდი/დრო (vSync): /time, /freezetime, /weather, /freezeweather, /morning, /noon, /evening, /night",
+              "Custom რუკები: CayoTwoIslands, CityHall, Carrier, Mansion, Hackerplace, Patoche Bridge & Storage"
+            ],
+            "body": "მინი-თამაშების, რუკებისა და გარემოს მართვის სრული ბრძანებები."
+          }
+        ],
+        "advice": [
+          {
+            "title": "როგორ გავაჩინო ჩემი სასურველი მანქანა და ფერი?",
+            "role": "citizen",
+            "tag": "მანქანები",
+            "summary": "ჩათში ჩაწერე /car [ID] [ფერის ციფრი 1-7] — მანქანა ეგრევე გაჩნდება და საჭესთან დაგსვამს.",
+            "bullets": [
+              "მაგალითად: /car bmwm8 2 (წითელი BMW M8)",
+              "ფერები: 1-ყვითელი, 2-წითელი, 3-ლურჯი, 4-მწვანე, 5-ცისფერი, 6-ვარდისფერი, 7-ლაიმი",
+              "წასაშლელად ჩაჯექი მანქანაში და ჩაწერე /del"
+            ],
+            "speech": ""
+          },
+          {
+            "title": "როგორ შევქმნა რბოლა და მოვიწვიო მეგობარი?",
+            "role": "citizen",
+            "tag": "რბოლა",
+            "summary": "დაიწყე /racec-ით, დაამატე წერტილები /race add-ით, შეინახე /race save 1-ით და მოიწვიე /raceinv [ID]-ით.",
+            "bullets": [
+              "ჩაწერე /racec ტრასის შესაქმნელად",
+              "თითოეულ ჩეკპოინტზე ჩაწერე /race add",
+              "შეინახე /race save 1 და მოიწვიე მეგობარი /raceinv [ID]-ით",
+              "დასაწყებად ჩაწერე /races"
+            ],
+            "speech": ""
+          },
+          {
+            "title": "როგორ შევიცვალო პერსონაჟი (Addon Ped) ან გავაკეთო ემოცია?",
+            "role": "citizen",
+            "tag": "პერსონაჟები",
+            "summary": "გახსენი vMenu → Ped Related Options → Addon Peds და აირჩიე სასურველი პერსონაჟი; ემოციებისთვის გამოიყენე /emotemenu.",
+            "bullets": [
+              "ხელმისაწვდომია: MomiNinja, Ronin, CHulk, GiantChicken, naruto, Puss და სხვა",
+              "ემოციის გასაშვებად ჩაწერე /e [სახელი] ან /emotemenu"
+            ],
+            "speech": ""
+          }
+        ],
+        "counts": {
+          "categories": 5,
+          "docs": 7,
+          "advice": 3
+        }
+      },
+      "pendingUpdate": null
     }
   ]
 }
