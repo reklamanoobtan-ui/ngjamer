@@ -55,7 +55,8 @@ export default async function handler(req, res) {
             live: true,
           };
         });
-      return res.status(200).json({ ok: true, servers: live });
+      const hiddenBuiltins = Array.isArray(store.hiddenBuiltins) ? store.hiddenBuiltins : [];
+      return res.status(200).json({ ok: true, servers: live, hiddenBuiltins });
     }
 
     if (query.server) {

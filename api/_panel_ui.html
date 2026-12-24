@@ -1203,8 +1203,8 @@
         </div>
 
         <div class="card">
-          <h2>📥 მიღებული სერვერები (მზადაა საიტზე დასამატებლად)</h2>
-          <p style="font-size:12.5px; color:var(--muted); margin-top:0;">სერვერის მფლობელის AI-ს გამოგზავნილი გასუფთავებული მონაცემები. აქედანვე შეგიძლია ნახო ან დააკოპირო JSON.</p>
+          <h2>📥 საიტის და მიღებული სერვერები (გამოჩენა / დამალვა)</h2>
+          <p style="font-size:12.5px; color:var(--muted); margin-top:0;">მართე როგორც ჩაშენებული სერვერები (NG Georgia, Shinauri), ისე AI-ს მიერ გამოგზავნილი ახალი სერვერები — 1 კლიკით გამოაჩინე ან დამალე საიტის მთავარი გვერდიდან.</p>
           <div id="intakeSubsList" class="an-rank-list"></div>
           <div id="intakeJsonPreviewWrap" class="hidden" style="margin-top:14px; padding:12px; border-radius:12px; background:#090f17; border:1px solid var(--border);">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
@@ -2455,11 +2455,46 @@
           }
         }
         if (sBox) {
+          const builtins = data.builtins || [];
           const subs = data.submissions || [];
-          if (!subs.length) {
+          if (!builtins.length && !subs.length) {
             sBox.innerHTML = '<div class="an-empty">მიღებული სერვერები ჯერ არ არის</div>';
           } else {
             sBox.innerHTML = "";
+            for (const b of builtins) {
+              const row = document.createElement("div");
+              row.className = "an-q-row";
+              const gm = b.game === "minecraft" ? '<span class="an-srv-tag an-srv-sh">Minecraft</span>' : '<span class="an-srv-tag an-srv-ng">GTA 5 RP</span>';
+              const isPub = Boolean(b.published);
+              const st = isPub
+                ? '<span class="pill pill-green" style="padding:2px 8px;">🚀 საიტზე ჩანს</span>'
+                : '<span class="pill pill-red" style="padding:2px 8px;">🙈 დამალულია</span>';
+              row.innerHTML = `
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                    ${gm} <b>${escapeHtml(b.name)}</b> ${st}
+                    <span class="pill" style="padding:2px 7px;font-size:11px;">🏛️ ჩაშენებული</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+                    ${b.ip ? "IP/საიტი: " + escapeHtml(b.ip) + " · " : ""}${escapeHtml(b.summary || "")}
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <a href="${escapeHtml(b.href)}" target="_blank" class="btn btn-sm">🌐 გახსნა</a>
+                  ${isPub
+                    ? '<button type="button" class="btn btn-sm" data-b-toggle>🙈 დამალვა საიტიდან</button>'
+                    : '<button type="button" class="btn btn-sm btn-primary" data-b-toggle>🚀 გამოჩენა საიტზე</button>'}
+                </div>`;
+              row.querySelector("[data-b-toggle]").addEventListener("click", async () => {
+                const res = await api("intake_toggle_builtin", {
+                  method: "POST",
+                  body: { id: b.id, op: isPub ? "unpublish" : "publish" }
+                });
+                toast(res.data?.message || res.data?.error || "ok", !res.data?.ok);
+                loadIntake();
+              });
+              sBox.appendChild(row);
+            }
             for (const sub of subs) {
               const row = document.createElement("div");
               row.className = "an-q-row";

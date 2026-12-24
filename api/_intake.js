@@ -25,7 +25,26 @@ const KA_LATIN = {
   ხ: "kh", ჯ: "j", ჰ: "h",
 };
 
-let memIntake = { version: 1, updatedAt: null, keys: [], submissions: [] };
+export const BUILTIN_SERVERS = [
+  {
+    id: "ng-georgia",
+    name: "NG Georgia",
+    game: "gta5rp",
+    ip: "ge-gta.com",
+    href: "/#ng",
+    summary: "96 ოფიციალური დოკუმენტი · 12 ორგანიზაციის მენიუ · AI & ხმოვანი ბოტი",
+  },
+  {
+    id: "shinauri",
+    name: "Shinauri",
+    game: "minecraft",
+    ip: "Shinauri.online",
+    href: "/shinauri.html",
+    summary: "15 გაიდი · Minecraft MMORPG Survival (1.20.4) · AI & ხმოვანი ბოტი",
+  },
+];
+
+let memIntake = { version: 1, updatedAt: null, keys: [], submissions: [], hiddenBuiltins: [] };
 
 export function getIntakeConfig() {
   return {
@@ -290,7 +309,7 @@ async function ghEnsureDataBranch(cfg) {
 async function ghReadIntakeWithSha(cfg) {
   const base = `https://api.github.com/repos/${cfg.githubRepo}`;
   const r = await fetch(`${base}/contents/${INTAKE_FILE}?ref=${DATA_BRANCH}`, { headers: ghHeaders(cfg) });
-  if (r.status === 404) return { store: { version: 1, updatedAt: null, keys: [], submissions: [] }, sha: null };
+  if (r.status === 404) return { store: { version: 1, updatedAt: null, keys: [], submissions: [], hiddenBuiltins: [] }, sha: null };
   if (!r.ok) throw new Error(`GitHub intake read HTTP ${r.status}`);
   const j = await r.json();
   const text = Buffer.from(j.content || "", "base64").toString("utf8");
@@ -301,6 +320,7 @@ async function ghReadIntakeWithSha(cfg) {
       updatedAt: parsed.updatedAt || null,
       keys: Array.isArray(parsed.keys) ? parsed.keys : [],
       submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
+      hiddenBuiltins: Array.isArray(parsed.hiddenBuiltins) ? parsed.hiddenBuiltins : [],
     },
     sha: j.sha,
   };

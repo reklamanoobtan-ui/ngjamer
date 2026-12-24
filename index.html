@@ -8114,10 +8114,20 @@
       }
 
       // Render Multi-Server Cards from servers_config.js (each server displays its own accent colors)
+      const HIDDEN_BUILTINS_CACHE_KEY = "jmr_hidden_builtins_v1";
+      let cachedHiddenBuiltins = new Set();
+      try {
+        const rawHidden = JSON.parse(localStorage.getItem(HIDDEN_BUILTINS_CACHE_KEY) || "[]");
+        if (Array.isArray(rawHidden)) cachedHiddenBuiltins = new Set(rawHidden);
+      } catch (_) {}
+
+      const builtinCardEls = new Map();
       for (const srv of window.RP_SERVERS || []) {
         const isInPageNG = srv.id === "ng-georgia" || srv.inPage;
         const el = document.createElement(isInPageNG ? "button" : (srv.live ? "a" : "div"));
         el.className = "server-card" + (srv.live ? "" : " coming-soon");
+        el.dataset.serverId = srv.id;
+        if (cachedHiddenBuiltins.has(srv.id)) el.style.display = "none";
         if (isInPageNG) {
           el.type = "button";
           el.style.fontFamily = "inherit";
@@ -8137,14 +8147,22 @@
           <h2 class="server-name">${escapeHtml(srv.name)}</h2>
           <div class="server-enter-btn">${srv.live ? "შესვლა სერვერზე →" : "მალე დაემატება"}</div>
         `;
+        builtinCardEls.set(srv.id, el);
         serversGrid.appendChild(el);
       }
 
-      // Auto-load dynamically published partner servers from /api/server-intake?live_servers=1
-      fetch("/api/server-intake?live_servers=1")
+      // Sync built-in server visibility (NG Georgia / Shinauri) + dynamically published partner servers
+      fetch(`/api/server-intake?live_servers=1&t=${Date.now()}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (!d || !d.ok || !Array.isArray(d.servers) || !d.servers.length) return;
+          if (!d || !d.ok) return;
+          const hiddenList = Array.isArray(d.hiddenBuiltins) ? d.hiddenBuiltins : [];
+          const hiddenSet = new Set(hiddenList);
+          try { localStorage.setItem(HIDDEN_BUILTINS_CACHE_KEY, JSON.stringify(hiddenList)); } catch (_) {}
+          for (const [sid, el] of builtinCardEls.entries()) {
+            el.style.display = hiddenSet.has(sid) ? "none" : "";
+          }
+          if (!Array.isArray(d.servers) || !d.servers.length) return;
           for (const srv of d.servers) {
             const el = document.createElement("a");
             el.className = "server-card";

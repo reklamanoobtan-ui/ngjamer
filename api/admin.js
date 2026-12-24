@@ -7,6 +7,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { readAnalyticsStore, buildAnalyticsReport, resetAnalyticsStore, syncHotAnswersStore } from "./_analytics.js";
 import {
+  BUILTIN_SERVERS,
   generateIntakeKey,
   hashIntakeKey,
   buildIntakePrompt,
@@ -952,11 +953,50 @@ export default async function handler(req, res) {
         lastUsedAt: k.lastUsedAt || "",
         lastServerName: k.lastServerName || "",
       }));
+      const hiddenSet = new Set(Array.isArray(store.hiddenBuiltins) ? store.hiddenBuiltins : []);
+      const builtins = BUILTIN_SERVERS.map((b) => ({
+        ...b,
+        published: !hiddenSet.has(b.id),
+      }));
       return res.status(200).json({
         ok: true,
         backend,
         keys,
+        builtins,
         submissions: store.submissions || [],
+      });
+    }
+
+    if (action === "intake_toggle_builtin") {
+      if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "მხოლოდ ადმინს შეუძლია" });
+      const id = String(body.id || "").trim();
+      const op = String(body.op || "toggle").trim();
+      const found = BUILTIN_SERVERS.find((b) => b.id === id);
+      if (!found) return res.status(404).json({ ok: false, error: "ჩაშენებული სერვერი ვერ მოიძებნა" });
+      let nowPublished = true;
+      const out = await mutateIntakeStore(
+        (store) => {
+          const cur = new Set(Array.isArray(store.hiddenBuiltins) ? store.hiddenBuiltins : []);
+          if (op === "unpublish") cur.add(id);
+          else if (op === "publish") cur.delete(id);
+          else {
+            if (cur.has(id)) cur.delete(id);
+            else cur.add(id);
+          }
+          store.hiddenBuiltins = Array.from(cur);
+          nowPublished = !cur.has(id);
+          return { hiddenBuiltins: store.hiddenBuiltins, published: nowPublished };
+        },
+        `intake: ${op} builtin ${id}`
+      );
+      if (!out.ok) return res.status(500).json({ ok: false, error: out.error || "შეცდომა" });
+      return res.status(200).json({
+        ok: true,
+        id,
+        published: nowPublished,
+        message: nowPublished
+          ? `🚀 ${found.name} გამოჩნდა საიტზე!`
+          : `🙈 ${found.name} დაიმალა საიტიდან`,
       });
     }
 
