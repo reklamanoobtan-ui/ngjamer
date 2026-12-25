@@ -3206,7 +3206,7 @@
   <script src="org_menus.js"></script>
   <script src="advice_data.js"></script>
   <script src="jobs_data.js?v=20261222b"></script>
-  <script src="search_engine.js?v=20261223a"></script>
+  <script src="search_engine.js?v=20261226a"></script>
   <script src="assets/overviews/manifest.js"></script>
   <script src="tts_cache.js"></script>
   <script src="speech_sync.js?v=20261222"></script>
@@ -3576,6 +3576,7 @@
 
       let jobTourSessionId = 0;
       let jobTourActive = false;
+      let activeJobTourController = null;
       let lastSpeakTargets = null;
       let thinkingAudioEl = null;
       let thinkingCueTimer = null;
@@ -3625,12 +3626,18 @@
       function stopJobTourAudioOnly() {
         jobTourSessionId++;
         jobTourActive = false;
+        if (activeJobTourController && typeof activeJobTourController.onExternalStop === "function") {
+          try { activeJobTourController.onExternalStop(); } catch (_) {}
+        }
       }
 
       function stopSpeaking() {
         stopThinkingCue();
         jobTourSessionId++;
         jobTourActive = false;
+        if (activeJobTourController && typeof activeJobTourController.onExternalStop === "function") {
+          try { activeJobTourController.onExternalStop(); } catch (_) {}
+        }
         speechSessionId++;
         isPaused = false;
         introStarting = false;
@@ -5029,98 +5036,87 @@
             ? res.intents[0].label + fallbackNote
             : (res.matchedDoc ? `დოკუმენტის მიმოხილვა: ${res.matchedDoc.title}${fallbackNote}` : `ზუსტი თანხვედრა ბაზაში${fallbackNote}`);
 
+        if (res.advicePlaybook) {
+          showAnswer({
+            title: `${res.advicePlaybook.icon} რჩევა: „${q}“`,
+            intentLabel: intentText,
+            summary: res.simpleSummary,
+            bullets: res.simpleBullets,
+            speech: res.simpleSpeech,
+            matches: res.results,
+            tokens: res.tokens,
+            primaryDocId: res.matchedDoc ? res.matchedDoc.id : (res.results[0] ? res.results[0].docId : null),
+            advicePlaybook: res.advicePlaybook
+          });
+          return;
+        }
+
+        // For non-playbook questions, wait cleanly for grounded AI instead of flashing an irrelevant local keyword snippet first.
+        // Local excerpt is only used as a silent fallback if the AI endpoint is temporarily unavailable.
+        try { stopSpeaking(); } catch (_) {}
         showAnswer({
-          title: res.advicePlaybook ? `${res.advicePlaybook.icon} რჩევა: „${q}“` : `კითხვა: „${q}“`,
-          intentLabel: intentText,
-          summary: res.simpleSummary,
-          bullets: res.simpleBullets,
-          speech: res.simpleSpeech,
+          title: `კითხვა: „${q}“`,
+          intentLabel: "",
+          summary: "",
+          bullets: [],
+          speech: "",
           matches: res.results,
           tokens: res.tokens,
           primaryDocId: res.matchedDoc ? res.matchedDoc.id : (res.results[0] ? res.results[0].docId : null),
-          advicePlaybook: res.advicePlaybook || null
+          skipHistory: true
         });
+        if (intentBadgeWrap) intentBadgeWrap.innerHTML = THINKING_RED_HTML;
+        if (answerSimpleSummary) answerSimpleSummary.innerHTML = THINKING_RED_HTML;
+        scheduleThinkingCue(450);
 
-        // For any non-playbook search question, also run grounded AI using NG Georgia excerpts
-        // (cached in localStorage + server so repeat/similar questions spend 0 credits).
-        if (!res.advicePlaybook && res.results.length) {
-          if (intentBadgeWrap) {
-            intentBadgeWrap.innerHTML = THINKING_RED_HTML;
-          }
-          scheduleThinkingCue(600);
-          const matchedCtx = res.matchedDoc ? {
-            id: `doc_${res.matchedDoc.id}`,
-            title: res.matchedDoc.title,
-            summary: res.simpleSummary || "",
-            bullets: res.simpleBullets || []
-          } : null;
-          const relMain = buildRelatedEventsBundle(q, res.matchedDoc ? res.matchedDoc.id : (res.results[0] && res.results[0].docId), res.results);
-          const aiInputExcerpts = [...relMain.excerpts, ...(res.results || [])].slice(0, 8);
-          askGroundedAI(q, aiInputExcerpts, matchedCtx).then((ai) => {
-            stopThinkingCue();
-            if (seq !== activeSearchSeq) return;
-            const aiLooksFalseRefusal =
-              ai && ai.ok && !ai.taught && (res.matchedDoc || (res.intents && res.intents.length)) &&
-              /(არ არის მოცემული|არ ფიგურირებს|ვერ მოიძებნა|ბაზაში არ არის|გამოგონება არ შემიძლია)/.test(String(ai.summary || ""));
-            if (!ai || !ai.ok || aiLooksFalseRefusal) {
-              if (intentBadgeWrap) {
-                intentBadgeWrap.innerHTML = intentText
-                  ? `<div class="intent-badge">🧠 გაგებული აზრი: ${escapeHtml(intentText)}</div>`
-                  : "";
-              }
-              return;
-            }
-            answerSimpleSummary.textContent = ai.summary;
-            answerSimpleBullets.innerHTML = "";
-            for (const b of ai.bullets || []) {
-              const li = document.createElement("li");
-              li.textContent = b;
-              answerSimpleBullets.appendChild(li);
-            }
-            answerSimpleBullets.style.display = (ai.bullets && ai.bullets.length) ? "grid" : "none";
-            renderAnswerLinks(
-              answerDirectLinksEl,
-              (ai.links && ai.links.length) ? buildAnswerLinks([], ai.links) : buildAnswerLinks(res.results, [])
-            );
-            renderAnswerRelatedTiles(
-              inferRelatedTileIds(q, res.results, ai.recommendedTiles || []),
-              "შესაბამისი განყოფილებები"
-            );
-            if (activeAdviceContext) {
-              activeAdviceContext.summary = ai.summary;
-              activeAdviceContext.bullets = ai.bullets || [];
-              if (Array.isArray(activeAdviceContext.chatHistory) && activeAdviceContext.chatHistory.length >= 2) {
-                activeAdviceContext.chatHistory[activeAdviceContext.chatHistory.length - 1] = { role: "assistant", text: ai.summary };
-              }
-            }
-            lastSpokenText = ai.speech || ai.summary;
-            saveRecentHistory({
-              key: `ask:${normalizeAiQuestion(q)}`,
-              kind: "ask",
-              title: q,
-              preview: String(ai.summary || "").slice(0, 120),
-              question: q,
-              payload: {
-                title: answerTitle ? answerTitle.textContent : q,
-                intentLabel: ai.taught ? "🎓 ნასწავლი პასუხი · NG ბაზა" : "🧠 ბოტის ანალიზი · NG ბაზა",
-                summary: ai.summary,
-                bullets: ai.bullets || [],
-                speech: lastSpokenText,
-                primaryDocId: currentPrimaryDocId,
-                question: q,
-                links: buildAnswerLinks(res.results, ai.links || []),
-                matchRefs: (res.results || []).slice(0, 4).map((m) => ({ docId: m.docId, chunkId: m.id }))
-              }
+        const matchedCtx = res.matchedDoc ? {
+          id: `doc_${res.matchedDoc.id}`,
+          title: res.matchedDoc.title,
+          summary: res.simpleSummary || "",
+          bullets: res.simpleBullets || []
+        } : null;
+        const relMain = buildRelatedEventsBundle(q, res.matchedDoc ? res.matchedDoc.id : (res.results[0] && res.results[0].docId), res.results);
+        const aiInputExcerpts = [...relMain.excerpts, ...(res.results || [])].slice(0, 8);
+        askGroundedAI(q, aiInputExcerpts, matchedCtx).then((ai) => {
+          stopThinkingCue();
+          if (seq !== activeSearchSeq) return;
+          const aiLooksFalseRefusal =
+            ai && ai.ok && !ai.taught && (res.matchedDoc || (res.intents && res.intents.length)) &&
+            /(არ არის მოცემული|არ ფიგურირებს|ვერ მოიძებნა|ბაზაში არ არის|გამოგონება არ შემიძლია)/.test(String(ai.summary || ""));
+          if (!ai || !ai.ok || aiLooksFalseRefusal) {
+            showAnswer({
+              title: `კითხვა: „${q}“`,
+              intentLabel: intentText,
+              summary: res.simpleSummary,
+              bullets: res.simpleBullets,
+              speech: res.simpleSpeech,
+              matches: res.results,
+              tokens: res.tokens,
+              primaryDocId: res.matchedDoc ? res.matchedDoc.id : (res.results[0] ? res.results[0].docId : null)
             });
-            if (intentBadgeWrap) {
-              const badgeTag = ai.taught
-                ? "🎓 ნასწავლი პასუხი · NG ბაზა"
+            return;
+          }
+          const badgeTag = ai.strictFormat
+            ? "📋 პირდაპირი ფორმატი · NG ბაზა"
+            : ai.taught
+              ? "🎓 ნასწავლი პასუხი · NG ბაზა"
+              : ai.hotPrepared
+                ? "⚡ მზა პასუხი · NG ბაზა"
                 : "🧠 ბოტის ანალიზი · NG ბაზა";
-              intentBadgeWrap.innerHTML = `<div class="intent-badge">${badgeTag}</div>`;
-            }
-            if (autoSpeak && lastSpokenText) speakText(lastSpokenText);
+          showAnswer({
+            title: `კითხვა: „${q}“`,
+            intentLabel: badgeTag,
+            summary: ai.summary || "",
+            bullets: ai.bullets || [],
+            speech: ai.speech || ai.summary || "",
+            matches: res.results || [],
+            tokens: res.tokens || [],
+            primaryDocId: res.matchedDoc ? res.matchedDoc.id : (res.results[0] ? res.results[0].docId : null),
+            links: ai.links || [],
+            strictFormat: Boolean(ai.strictFormat),
+            relatedTiles: inferRelatedTileIds(q, res.results || [], ai.recommendedTiles || [])
           });
-        }
+        });
       }
 
       // =========================================================
@@ -5166,7 +5162,7 @@
       }
 
       // Grounded AI Q&A client with persistent localStorage cache (saves credits on repeat/similar questions)
-      const AI_CACHE_KEY = "ng_ai_qa_cache_v14";
+      const AI_CACHE_KEY = "ng_ai_qa_cache_v15";
       const AI_CACHE_LIMIT = 200;
 
       // Cross-event relationship graph (verified against laws_data.js) so the web bot knows which NG events are similar
@@ -5669,6 +5665,16 @@
           accentBg: "rgba(46, 230, 214, 0.14)"
         },
         {
+          id: "what_article",
+          icon: "⚖️",
+          title: "რა მუხლი?",
+          shortLabel: "⚖️ რა მუხლი?",
+          desc: "სწრაფი ტოპ მუხლები და ვადები — პოლიციაზე თავდასხმა, მანქანის გატაცება, არალეგალური იარაღი + 3× ნაკითხი მუხლები",
+          badge: "ტოპ მუხლები",
+          accent: "#ef4444",
+          accentBg: "rgba(239, 68, 68, 0.15)"
+        },
+        {
           id: "crime_group",
           icon: "🏴",
           title: "კრაიმი, ბაიკერები & ოჯახები",
@@ -5767,6 +5773,7 @@
 
       const NG_SECTION_OVERVIEWS = {
         advice: "აქ თავმოყრილია პრაქტიკული რჩევები რეალური RP სიტუაციებისთვის. აირჩიე მიმართულება — კრაიმი, ძალოვანი სტრუქტურები (პოლიცია და გვარდია ერთად) ან მოქალაქე — და მიიღე ნაბიჯ-ნაბიჯ ინსტრუქცია AI ჩაკითხვით.",
+        what_article: "სწრაფი მუხლების განყოფილება: აქ ნახავ ყველაზე მოთხოვნად მუხლებს, ზუსტ წუთებსა და სასჯელებს — პოლიციაზე თავდასხმა, მანქანის გატაცება, არალეგალური იარაღის ტარება და ავტომატურად დამატებული ტოპ მუხლები.",
         crime_group: "ეს განყოფილება აერთიანებს კრიმინალურ სტრუქტურებს: ბანდებს, ბაიკერულ კლუბებს და ოჯახებს. აირჩიე შენი მიმართულება და ნახე გეტოს, ძარცვის, ტერიტორიების ომის და ოჯახური წესები.",
         forces_group: "ძალოვანი სტრუქტურების განყოფილებაშია პოლიცია, სუსი, სპეციალური საგამოძიებო სამსახური, ეროვნული გვარდია და სპს ციხე. აირჩიე კონკრეტული უწყება შინაგანაწესის, დაკავების წესებისა და მუხლების სანახავად.",
         civil_group: "აქ არის სახელმწიფო და სამოქალაქო სტრუქტურები: მთავრობა და სასამართლო, სასწრაფო დახმარება სსდ და მედია NG News. აირჩიე სასურველი უწყება წესებისა და უფლებამოსილებების სანახავად.",
@@ -6699,6 +6706,155 @@
         }
       }
 
+      const NG_PINNED_QUICK_ARTICLES = [
+        {
+          id: "police_assault",
+          icon: "🚓",
+          title: "პოლიციაზე თავდასხმა (სამართალდამცავზე)",
+          code: "სსკ მუხლი 348 / 342",
+          duration: "35–45 წუთი (სროლა) · 10–20 წუთი (წინააღმდეგობა)",
+          details: [
+            "სსკ 348 (სიცოცხლის ხელყოფა / სროლა პოლიციელზე, სუს, სსს, გვარდია, სპს) — 7–9 წელი (35–45 წუთი OOC) + იარაღის სავალდებულო ამოღება და იარაღის ლიცენზიის გაუქმება",
+            "სსკ 342 (ფიზიკური წინააღმდეგობა / მანქანით დაჯახების მცდელობა / ძალის მუქარა) — 2–4 წელი (10–20 წუთი OOC) + დაჯახებისას მართვის მოწმობის ჩამორთმევა 1 წლით (7 დღე)"
+          ],
+          docId: 2,
+          chunkId: "2_68",
+          pinned: true
+        },
+        {
+          id: "car_theft",
+          icon: "🚗",
+          title: "მანქანის გატაცება",
+          code: "სსკ მუხლი 289",
+          duration: "10–15 წუთი (ან $10,000–$20,000) · ჯგუფურად 15–25 წთ",
+          details: [
+            "ნაწ. 1 (ავტომობილის უკანონო დაუფლება) — ჯარიმა $10,000–$20,000 ან 2–3 წელი (10–15 წუთი OOC) + მართვის უფლების ჩამორთმევა 1 წლით (7 დღე)",
+            "ნაწ. 2 (განმეორებით / ჯგუფურად / ძალადობით ან შეღწევით) — 3–5 წელი (15–25 წუთი OOC) + მართვის უფლების ჩამორთმევა 2 წლით (14 დღე)"
+          ],
+          docId: 2,
+          chunkId: "2_56",
+          pinned: true
+        },
+        {
+          id: "illegal_weapon",
+          icon: "🔫",
+          title: "არალეგალური იარაღის ტარება",
+          code: "სსკ მუხლი 263",
+          duration: "10–20 წუთი (ტარება) · 15–25 წუთი (დამზადება)",
+          details: [
+            "ნაწ. 1 (არალეგალური / წაშლილი ნომრით / სამსახურებრივი / მძიმე იარაღის ტარება, შენახვა, შეძენა, გადაცემა) — 2–4 წელი (10–20 წუთი OOC) + იარაღის კონფისკაცია და ლიცენზიის გაუქმება",
+            "ნაწ. 2 (უკანონო დამზადება / გადაკეთება / მარკირების გაყალბება) — 3–5 წელი (15–25 წუთი OOC) + იარაღის ლიცენზიის გაუქმება"
+          ],
+          docId: 2,
+          chunkId: "2_59",
+          pinned: true
+        }
+      ];
+
+      function renderNgWhatArticleSection() {
+        ngDetailBody.innerHTML = `
+          <div class="section-banner">
+            <div>
+              <h2 class="section-banner-title"><span>⚖️</span><span>რა მუხლი? — სწრაფი მუხლები და ვადები</span></h2>
+              <p class="section-banner-sub">NG სსკ წესით: 1 წელი = 5 წუთი OOC (მაქს. 30 წთ, განსაკუთრებით მძიმეზე 45 წთ). თუ რომელიმე მუხლს 3-ჯერ მაინც იკითხავენ, ის ავტომატურად აქ ჩაემატება.</p>
+            </div>
+            <button id="secWhatArtSpeakBtn" class="org-speak-btn" type="button">🔊 მოისმინე მიმოხილვა</button>
+          </div>
+          <div class="explorer-controls" style="margin-bottom:14px;">
+            <input id="whatArticleFilter" class="doc-filter" type="text" placeholder="🔍 გაფილტრე მუხლი (მაგ: პოლიცია, გატაცება, იარაღი, 289)..." />
+          </div>
+          <div class="cards-grid-2" id="whatArticleGrid"></div>
+          <div id="whatArticleAutoNote" style="margin-top:12px;font-size:12px;color:var(--muted);"></div>
+        `;
+
+        ngDetailBody.querySelector("#secWhatArtSpeakBtn").addEventListener("click", () => {
+          speakOverviewBanner("⚖️ რა მუხლი?", "სწრაფი მუხლები", NG_SECTION_OVERVIEWS.what_article, []);
+        });
+
+        const grid = ngDetailBody.querySelector("#whatArticleGrid");
+        const filterInp = ngDetailBody.querySelector("#whatArticleFilter");
+        const autoNote = ngDetailBody.querySelector("#whatArticleAutoNote");
+        let allItems = NG_PINNED_QUICK_ARTICLES.slice();
+
+        function renderCards() {
+          const q = (filterInp ? filterInp.value : "").trim().toLowerCase();
+          grid.innerHTML = "";
+          const shown = allItems.filter((it) => {
+            if (!q) return true;
+            const hay = `${it.title} ${it.code} ${it.duration} ${(it.details || []).join(" ")}`.toLowerCase();
+            return hay.includes(q);
+          });
+          for (const it of shown) {
+            const card = document.createElement("div");
+            card.className = "guide-rect";
+            const badgeHtml = it.autoPromoted
+              ? `<span class="guide-prio p2">🔥 ტოპ (${it.askCount}× ნაკითხი)</span>`
+              : `<span class="guide-prio p1">📌 ტოპ მუხლი</span>`;
+            const detailsHtml = (it.details || [])
+              .map((line) => `<div style="font-size:12.5px;color:#cbd5e1;margin-top:5px;line-height:1.45;">• ${escapeHtml(line)}</div>`)
+              .join("");
+            const copyLine = `${it.title} — ${it.code} — ${it.duration}`;
+            card.innerHTML = `
+              <div>
+                <div class="guide-rect-top">
+                  ${badgeHtml}
+                  <span style="font-size:12px;font-weight:800;color:#2ee6d6;">${escapeHtml(it.code)}</span>
+                </div>
+                <div class="guide-rect-title">${it.icon || "⚖️"} ${escapeHtml(it.title)}</div>
+                <div style="display:inline-block;margin:4px 0 6px;padding:4px 10px;border-radius:8px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fecaca;font-size:12.5px;font-weight:700;">⏱️ ${escapeHtml(it.duration)}</div>
+                ${detailsHtml}
+              </div>
+              <div class="guide-rect-actions" style="margin-top:10px;">
+                <button class="mini-btn ok btn-wa-speak" type="button">🔊 მოისმინე</button>
+                <button class="mini-btn detail btn-wa-open" type="button">📖 ზუსტი მუხლი</button>
+                <button class="mini-btn btn-wa-copy" type="button">📋 კოპირება</button>
+              </div>
+            `;
+            card.querySelector(".btn-wa-speak").addEventListener("click", () => {
+              const speechTxt = `${it.title} — ${it.code}. ვადა: ${it.duration}. ${(it.details || []).join(". ")}`;
+              speakText(speechTxt, [card]);
+            });
+            card.querySelector(".btn-wa-open").addEventListener("click", () => {
+              if (it.docId) openDocModal(it.docId, "official", it.chunkId || null);
+            });
+            const cBtn = card.querySelector(".btn-wa-copy");
+            cBtn.addEventListener("click", () => {
+              const done = () => {
+                cBtn.textContent = "✅ დაკოპირდა";
+                setTimeout(() => { cBtn.textContent = "📋 კოპირება"; }, 1600);
+              };
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(copyLine).then(done).catch(() => {});
+              }
+            });
+            grid.appendChild(card);
+          }
+          if (!shown.length) {
+            grid.innerHTML = `<div style="color:var(--muted);padding:14px;">ამ ფილტრით მუხლი ვერ მოიძებნა.</div>`;
+          }
+        }
+
+        if (filterInp) filterInp.addEventListener("input", renderCards);
+        renderCards();
+
+        // Automatically load any NG article asked >= 3 times from live analytics
+        fetch(`/api/track?top_articles=1&t=${Date.now()}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (!d || !d.ok || !Array.isArray(d.items)) return;
+            const seenIds = new Set(NG_PINNED_QUICK_ARTICLES.map((x) => x.id));
+            const extras = d.items.filter((x) => x && !seenIds.has(x.id));
+            if (extras.length) {
+              allItems = [...NG_PINNED_QUICK_ARTICLES, ...extras];
+              renderCards();
+              if (autoNote) autoNote.textContent = `🔥 ავტომატურად დაემატა ${extras.length} ხშირად მოთხოვნილი მუხლი (3+ კითხვა საიტზე).`;
+            } else if (autoNote) {
+              autoNote.textContent = "ℹ️ სხვა კონკრეტულ მუხლზე 3+ კითხვა როგორც კი დაგროვდება, ის ავტომატურად აქ გამოჩნდება.";
+            }
+          })
+          .catch(() => {});
+      }
+
       function ngOpenSection(sectionId, pushHash = false, subId = null, autoRead = true, sub2Id = null) {
         closeAnswerPanel();
         const validIds = new Set([...NG_TILE_SECTIONS.map((t) => t.id), "library"]);
@@ -6707,10 +6863,10 @@
           return;
         }
         activeNgSectionId = sectionId;
-        const subTiles = sectionId === "library" ? [] : getNgSubTiles(sectionId);
+        const subTiles = (sectionId === "library" || sectionId === "what_article") ? [] : getNgSubTiles(sectionId);
         const validSub = subId && subTiles.some((s) => s.id === subId) ? subId : null;
         activeNgSubId = validSub;
-        const sub2Tiles = (validSub && sectionId !== "library") ? getNgLevel3Tiles(sectionId, validSub) : [];
+        const sub2Tiles = (validSub && sectionId !== "library" && sectionId !== "what_article") ? getNgLevel3Tiles(sectionId, validSub) : [];
         const validSub2 = sub2Id && sub2Tiles.some((s) => s.id === sub2Id) ? sub2Id : null;
         activeNgSub2Id = validSub2;
 
@@ -6723,6 +6879,9 @@
         if (sectionId === "library") {
           renderNgLibrarySection();
           autoSpeech = NG_SECTION_OVERVIEWS.library || "";
+        } else if (sectionId === "what_article") {
+          renderNgWhatArticleSection();
+          autoSpeech = NG_SECTION_OVERVIEWS.what_article || "";
         } else if (!validSub) {
           // LEVEL 2: Sub-Tiles Menu + Overview Voice
           renderNgSubTilesMenu(sectionId);
@@ -7091,6 +7250,8 @@
         let isAutoTour = false;
         let isTourPaused = false;
         let tourAudio = null;
+        let tourNextTimer = null;
+        let pendingNextIdx = null;
 
         const craftHtml = (job.craftTable && job.craftTable.length)
           ? `<div class="craft-strip">
@@ -7161,11 +7322,12 @@
         const speakOneBtn = ngDetailBody.querySelector("#tourSpeakOneBtn");
 
         function syncTourButtons() {
-          if (isAutoTour && !isTourPaused) {
+          const activeNow = isAutoTour || Boolean(tourAudio);
+          if (activeNow && !isTourPaused) {
             playAllBtn.classList.add("playing");
             playAllBtn.textContent = "⏸ პაუზა";
             stopBtn.style.display = "inline-flex";
-          } else if (isAutoTour && isTourPaused) {
+          } else if (activeNow && isTourPaused) {
             playAllBtn.classList.remove("playing");
             playAllBtn.textContent = "▶ გაგრძელება";
             stopBtn.style.display = "inline-flex";
@@ -7283,14 +7445,21 @@
             if (myTourId !== jobTourSessionId) return;
 
             if (autoAdvance && idx + 1 < steps.length) {
+              pendingNextIdx = idx + 1;
               statusEl.textContent = `⏭️ გადავდივართ ნაბიჯზე ${idx + 2} / ${steps.length}...`;
-              setTimeout(() => {
-                if (myTourId !== jobTourSessionId) return;
-                playStepAudio(idx + 1, true);
+              clearTimeout(tourNextTimer);
+              tourNextTimer = setTimeout(() => {
+                tourNextTimer = null;
+                if (myTourId !== jobTourSessionId || isTourPaused) return;
+                const nextI = pendingNextIdx;
+                pendingNextIdx = null;
+                if (nextI !== null) playStepAudio(nextI, true);
               }, 650);
             } else {
+              pendingNextIdx = null;
               isAutoTour = false;
               isTourPaused = false;
+              isPaused = false;
               jobTourActive = false;
               setSpeakingUI(false, "გაიდი დასრულდა");
               statusEl.textContent = idx + 1 >= steps.length
@@ -7304,6 +7473,7 @@
             if (window.JamerSpeechSync) window.JamerSpeechSync.clearHighlights();
             isAutoTour = false;
             isTourPaused = false;
+            isPaused = false;
             syncTourButtons();
             statusEl.textContent = "ხმის ჩატვირთვა ვერ მოხერხდა — წაიკითხე ნაბიჯი ეკრანზე.";
           };
@@ -7312,6 +7482,7 @@
             if (window.JamerSpeechSync) window.JamerSpeechSync.clearHighlights();
             isAutoTour = false;
             isTourPaused = false;
+            isPaused = false;
             jobTourActive = false;
             setSpeakingUI(false, "დააჭირე დაწყებას");
             syncTourButtons();
@@ -7319,34 +7490,73 @@
           });
         }
 
-        playAllBtn.addEventListener("click", () => {
-          if (isAutoTour && tourAudio) {
-            if (!isTourPaused) {
+        function toggleTourPause() {
+          // Unified pause/resume controller shared by BOTH center panel AND right floating voice dock
+          if (tourAudio) {
+            if (!tourAudio.paused) {
               tourAudio.pause();
               isTourPaused = true;
+              isPaused = true;
               statusEl.textContent = `⏸ დაპაუზებულია (ნაბიჯი ${curIdx + 1}/${steps.length})`;
               setSpeakingUI(false, "დაპაუზებულია");
               syncTourButtons();
             } else {
-              tourAudio.play().catch(() => {});
+              tourAudio.volume = getEffectiveVolume();
+              tourAudio.playbackRate = currentSpeed;
               isTourPaused = false;
+              isPaused = false;
+              tourAudio.play().catch(() => {});
               statusEl.textContent = `🔊 ნაბიჯი ${curIdx + 1} / ${steps.length} — საუბრობს ბოტი...`;
               setSpeakingUI(true, `🔊 ნაბიჯი ${curIdx + 1}/${steps.length}`);
               syncTourButtons();
             }
             return;
           }
+          if (isAutoTour && pendingNextIdx !== null) {
+            if (!isTourPaused) {
+              clearTimeout(tourNextTimer);
+              tourNextTimer = null;
+              isTourPaused = true;
+              isPaused = true;
+              statusEl.textContent = `⏸ დაპაუზებულია (ნაბიჯი ${curIdx + 1}/${steps.length})`;
+              setSpeakingUI(false, "დაპაუზებულია");
+              syncTourButtons();
+            } else {
+              const nextI = pendingNextIdx;
+              pendingNextIdx = null;
+              isTourPaused = false;
+              isPaused = false;
+              playStepAudio(nextI, true);
+            }
+            return;
+          }
           const startIdx = curIdx >= steps.length - 1 ? 0 : curIdx;
           playStepAudio(startIdx, true);
-        });
+        }
+
+        activeJobTourController = {
+          isActive: () => Boolean(ngDetailBody && ngDetailBody.contains(playAllBtn) && (isAutoTour || tourAudio || pendingNextIdx !== null)),
+          togglePause: toggleTourPause,
+          onExternalStop: () => {
+            clearTimeout(tourNextTimer);
+            tourNextTimer = null;
+            pendingNextIdx = null;
+            isAutoTour = false;
+            isTourPaused = false;
+            tourAudio = null;
+            if (ngDetailBody && ngDetailBody.contains(playAllBtn)) {
+              statusEl.textContent = `⏹ გაჩერებულია · ნაბიჯი ${curIdx + 1} / ${steps.length}`;
+              syncTourButtons();
+            } else if (activeJobTourController && activeJobTourController.togglePause === toggleTourPause) {
+              activeJobTourController = null;
+            }
+          }
+        };
+
+        playAllBtn.addEventListener("click", toggleTourPause);
 
         stopBtn.addEventListener("click", () => {
-          isAutoTour = false;
-          isTourPaused = false;
-          tourAudio = null;
           stopSpeaking();
-          statusEl.textContent = `⏹ გაჩერებულია · ნაბიჯი ${curIdx + 1} / ${steps.length}`;
-          syncTourButtons();
         });
 
         prevBtn.addEventListener("click", () => {
@@ -7702,6 +7912,10 @@
       }
 
       function togglePauseOrPlay() {
+        if (activeJobTourController && activeJobTourController.isActive()) {
+          activeJobTourController.togglePause();
+          return;
+        }
         const pauseBtnTop = document.getElementById("pauseBtn");
         if (activeAudio) {
           if (!isPaused) {
