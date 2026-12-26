@@ -1249,31 +1249,89 @@
     }
 
     /* Prominent Legal Article Code / Number Highlights (სსკ 289, სსკ 348, ასკ 185...) */
+    .wa-card {
+      border: 1.5px solid rgba(250, 204, 21, 0.28) !important;
+      background: linear-gradient(180deg, rgba(16, 26, 39, 0.98), rgba(9, 16, 26, 0.98)) !important;
+      padding: 16px 17px !important;
+    }
+    .wa-card:hover {
+      border-color: rgba(250, 204, 21, 0.65) !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 22px rgba(250, 204, 21, 0.12);
+    }
+    .wa-head-box {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .wa-crime-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.25;
+      letter-spacing: 0.15px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+    .wa-sub-badge {
+      margin-top: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .wa-time-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.48);
+      color: #fecaca;
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    .wa-detail-row {
+      padding: 8px 10px;
+      margin-top: 6px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border-left: 3px solid rgba(250, 204, 21, 0.65);
+      font-size: 13.2px;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
     .art-num-hero {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 12px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(46, 230, 214, 0.16));
-      border: 1.5px solid rgba(250, 204, 21, 0.8);
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(46, 230, 214, 0.18));
+      border: 2px solid rgba(250, 204, 21, 0.9);
       color: #fef08a;
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 900;
-      letter-spacing: 0.35px;
-      box-shadow: 0 0 16px rgba(250, 204, 21, 0.22);
+      letter-spacing: 0.4px;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.28);
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .art-num-hl {
       display: inline-block;
-      padding: 1px 7px;
+      padding: 1px 8px;
       margin: 0 2px;
       border-radius: 6px;
-      background: rgba(250, 204, 21, 0.19);
-      border: 1px solid rgba(250, 204, 21, 0.68);
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px solid rgba(250, 204, 21, 0.78);
       color: #fef08a;
       font-weight: 900;
-      font-size: 1.03em;
+      font-size: 1.05em;
       letter-spacing: 0.25px;
       line-height: 1.3;
     }
@@ -6824,25 +6882,27 @@
           });
           for (const it of shown) {
             const card = document.createElement("div");
-            card.className = "guide-rect";
+            card.className = "guide-rect wa-card";
             const badgeHtml = it.autoPromoted
               ? `<span class="guide-prio p2">🔥 ტოპ (${it.askCount}× ნაკითხი)</span>`
               : `<span class="guide-prio p1">📌 ტოპ მუხლი</span>`;
             const detailsHtml = (it.details || [])
-              .map((line) => `<div style="font-size:12.5px;color:#cbd5e1;margin-top:5px;line-height:1.5;">• ${formatWithHighlightedArticles(line)}</div>`)
+              .map((line) => `<div class="wa-detail-row">${formatWithHighlightedArticles(line)}</div>`)
               .join("");
             const copyLine = `${it.title} — ${it.code} — ${it.duration}`;
             card.innerHTML = `
               <div>
-                <div class="guide-rect-top" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <div class="wa-head-box">
+                  <div style="min-width:0;flex:1;">
+                    <div class="wa-crime-title">${it.icon || "⚖️"} ${escapeHtml(it.title)}</div>
+                    <div class="wa-sub-badge">${badgeHtml}</div>
+                  </div>
                   <span class="art-num-hero">⚖️ ${escapeHtml(it.code)}</span>
-                  ${badgeHtml}
                 </div>
-                <div class="guide-rect-title">${it.icon || "⚖️"} ${escapeHtml(it.title)}</div>
-                <div style="display:inline-block;margin:4px 0 6px;padding:4px 10px;border-radius:8px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fecaca;font-size:12.5px;font-weight:700;">⏱️ ${escapeHtml(it.duration)}</div>
+                <div class="wa-time-strip">⏱️ ${escapeHtml(it.duration)}</div>
                 ${detailsHtml}
               </div>
-              <div class="guide-rect-actions" style="margin-top:10px;">
+              <div class="guide-rect-actions" style="margin-top:12px;">
                 <button class="mini-btn ok btn-wa-speak" type="button">🔊 მოისმინე</button>
                 <button class="mini-btn detail btn-wa-open" type="button">📖 ზუსტი მუხლი</button>
                 <button class="mini-btn btn-wa-copy" type="button">📋 კოპირება</button>
