@@ -1503,6 +1503,26 @@
       border-color: var(--warn);
       color: #fde68a;
     }
+    .modal-tab-btn.active-map {
+      background: rgba(46, 230, 214, 0.16);
+      border-color: #2ee6d6;
+      color: #99f6e4;
+      box-shadow: 0 0 12px rgba(46, 230, 214, 0.22);
+    }
+    .modal-tab-btn.map-pill {
+      border-color: rgba(46, 230, 214, 0.55);
+      color: #5eead4;
+    }
+    .mini-btn.map-btn {
+      border-color: rgba(46, 230, 214, 0.55);
+      background: rgba(46, 230, 214, 0.12);
+      color: #99f6e4;
+    }
+    .mini-btn.map-btn:hover {
+      border-color: #2ee6d6;
+      background: rgba(46, 230, 214, 0.24);
+      color: #fff;
+    }
 
     .modal-search {
       background: var(--card-2);
@@ -3409,6 +3429,7 @@
         <div class="modal-tab-group">
           <button id="modalTabSimple" class="modal-tab-btn active-simple" type="button">🟢 გამარტივებული (შინაარსი)</button>
           <button id="modalTabOfficial" class="modal-tab-btn" type="button">📖 რთული / ოფიციალური ტექსტი (კონკრეტიკა)</button>
+          <button id="modalTabMap" class="modal-tab-btn map-pill" type="button" style="display:none;">🗺️ რუკის ნახვა</button>
         </div>
         <input id="modalArticleFilter" class="modal-search" type="text" placeholder="🔍 ძებნა მუხლებში..." style="display:none;" />
       </div>
@@ -4987,6 +5008,16 @@
       // =========================================================
       // 3. Presets Dropdown ("ვარიანტები") & Org Helpers
       // =========================================================
+      const NG_DOC_IMAGES = {
+        95: [
+          {
+            src: "assets/rules/supply_prohibited_zones.jpg",
+            title: "🗺️ 1.5. თავდასხმებისა და გზის გადაკეტვისთვის აკრძალული ზონები (ოფიციალური რუკა)",
+            caption: "🔴 წითელი ზონა რუკაზე — გზის გადაკეტვა, კოლონის გადაჭერა და ბრძოლა მკაცრად აკრძალულია. ⬜ დანარჩენი ტერიტორია (ფერის გარეშე) — დაშვებულია (გარდა Green Zone-ის და 300მ რადიუსისა ჩატვირთვა/გადმოტვირთვის ნიშნულებიდან და Fort Zancudo-ს სგპ-დან).",
+            clauseMatch: "1.5."
+          }
+        ]
+      };
       let activeOrgId = "all";
       let searchScope = "all";
       const orgById = new Map(ORG_MENUS.map((o) => [o.id, o]));
@@ -6981,6 +7012,7 @@
               <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე</button>
               <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
               <button class="mini-btn detail btn-modal-official" type="button">📖 მუხლები</button>
+              ${doc && NG_DOC_IMAGES[doc.id] ? '<button class="mini-btn map-btn btn-modal-map" type="button">🗺️ რუკა</button>' : ""}
             </div>
           `;
           if (doc) {
@@ -6991,6 +7023,8 @@
             card.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
             card.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
             card.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
+            const mapBtn = card.querySelector(".btn-modal-map");
+            if (mapBtn) mapBtn.addEventListener("click", () => openDocModal(doc.id, "map"));
           }
           guidesGrid.appendChild(card);
         }
@@ -8743,6 +8777,7 @@
               <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე</button>
               <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
               <button class="mini-btn detail btn-modal-official" type="button">📖 მუხლები</button>
+              ${doc && NG_DOC_IMAGES[doc.id] ? '<button class="mini-btn map-btn btn-modal-map" type="button">🗺️ რუკა</button>' : ""}
             </div>
           `;
           if (doc) {
@@ -8753,6 +8788,8 @@
             card.querySelector(".btn-speak-simple").addEventListener("click", () => explainDocSimply(doc));
             card.querySelector(".btn-modal-simple").addEventListener("click", () => openDocModal(doc.id, "simple"));
             card.querySelector(".btn-modal-official").addEventListener("click", () => openDocModal(doc.id, "official"));
+            const mapBtn = card.querySelector(".btn-modal-map");
+            if (mapBtn) mapBtn.addEventListener("click", () => openDocModal(doc.id, "map"));
           }
           guidesGrid.appendChild(card);
         }
@@ -8806,6 +8843,7 @@
             <button class="mini-btn ok btn-exp-speak" type="button">🔊 მოისმინე</button>
             <button class="mini-btn btn-exp-simple" type="button">🟢 შინაარსი</button>
             <button class="mini-btn detail btn-exp-official" type="button">📖 მუხლები</button>
+            ${NG_DOC_IMAGES[d.id] ? '<button class="mini-btn map-btn btn-exp-map" type="button">🗺️ რუკა</button>' : ""}
           </div>
         `;
         item.addEventListener("click", (e) => {
@@ -8815,6 +8853,8 @@
         item.querySelector(".btn-exp-speak").addEventListener("click", () => explainDocSimply(d));
         item.querySelector(".btn-exp-simple").addEventListener("click", () => openDocModal(d.id, "simple"));
         item.querySelector(".btn-exp-official").addEventListener("click", () => openDocModal(d.id, "official"));
+        const expMapBtn = item.querySelector(".btn-exp-map");
+        if (expMapBtn) expMapBtn.addEventListener("click", () => openDocModal(d.id, "map"));
         return item;
       }
 
@@ -9381,6 +9421,7 @@
       const modalExtLink = document.getElementById("modalExtLink");
       const modalTabSimple = document.getElementById("modalTabSimple");
       const modalTabOfficial = document.getElementById("modalTabOfficial");
+      const modalTabMap = document.getElementById("modalTabMap");
       const modalArticleFilter = document.getElementById("modalArticleFilter");
       const modalFollowupLabel = document.getElementById("modalFollowupLabel");
       const modalFollowupThread = document.getElementById("modalFollowupThread");
@@ -9792,17 +9833,6 @@
         });
       }
 
-      const NG_DOC_IMAGES = {
-        95: [
-          {
-            src: "assets/rules/supply_prohibited_zones.jpg",
-            title: "🗺️ 1.5. თავდასხმებისა და გზის გადაკეტვისთვის აკრძალული ზონები (ოფიციალური რუკა)",
-            caption: "🔴 წითელი ზონა რუკაზე — გზის გადაკეტვა, კოლონის გადაჭერა და ბრძოლა მკაცრად აკრძალულია. ⬜ დანარჩენი ტერიტორია (ფერის გარეშე) — დაშვებულია (გარდა Green Zone-ის და 300მ რადიუსისა ჩატვირთვა/გადმოტვირთვის ნიშნულებიდან და Fort Zancudo-ს სგპ-დან).",
-            clauseMatch: "1.5."
-          }
-        ]
-      };
-
       function openImageLightbox(src, title, caption) {
         const lb = document.createElement("div");
         lb.className = "modal-img-lightbox";
@@ -9841,11 +9871,35 @@
         if (!currentModalDoc) return;
         const doc = currentModalDoc;
         const docImages = NG_DOC_IMAGES[doc.id] || [];
+        if (currentModalTab === "map" && !docImages.length) {
+          currentModalTab = "simple";
+        }
         modalBody.innerHTML = "";
 
         modalTabSimple.className = "modal-tab-btn" + (currentModalTab === "simple" ? " active-simple" : "");
         modalTabOfficial.className = "modal-tab-btn" + (currentModalTab === "official" ? " active-official" : "");
+        if (modalTabMap) {
+          modalTabMap.style.display = docImages.length ? "inline-flex" : "none";
+          modalTabMap.className = "modal-tab-btn map-pill" + (currentModalTab === "map" ? " active-map" : "");
+        }
         modalArticleFilter.style.display = currentModalTab === "official" ? "block" : "none";
+
+        if (currentModalTab === "map") {
+          for (const imgMeta of docImages) {
+            const mediaEl = createDocMediaEl(imgMeta);
+            mediaEl.style.margin = "0";
+            const zoomBtn = document.createElement("button");
+            zoomBtn.type = "button";
+            zoomBtn.className = "org-speak-btn";
+            zoomBtn.style.marginTop = "10px";
+            zoomBtn.textContent = "🔍 სრულ ეკრანზე გახსნა";
+            zoomBtn.addEventListener("click", () => openImageLightbox(imgMeta.src, imgMeta.title, imgMeta.caption));
+            mediaEl.appendChild(zoomBtn);
+            modalBody.appendChild(mediaEl);
+          }
+          modalBody.scrollTop = 0;
+          return;
+        }
 
         if (currentModalTab === "simple") {
           const simp = window.getNGSimplifiedDoc(doc);
@@ -9860,24 +9914,27 @@
             </div>
             <div class="modal-simple-title">${escapeHtml(simp.summary)}</div>
             ${bulletsHtml ? `<ul class="modal-simple-list">${bulletsHtml}</ul>` : ""}
-            <div class="modal-simple-media-slot"></div>
             <div class="modal-simple-actions">
               <button class="org-speak-btn" id="modalPlaySimpleBtn" type="button">🔊 მოისმინე მარტივი ახსნა</button>
+              ${docImages.length ? '<button class="details-toggle-btn" id="modalSwitchMapBtn" type="button" style="border-color:rgba(46,230,214,0.65);color:#99f6e4;">🗺️ რუკის ნახვა</button>' : ""}
               <button class="details-toggle-btn" id="modalSwitchOfficialBtn" type="button">
                 📖 რთული / ოფიციალური ტექსტის ნახვა (კონკრეტიკა · ${(engine.chunksByDoc.get(doc.id) || []).length} მუხლი)
               </button>
             </div>
           `;
-          const mediaSlot = card.querySelector(".modal-simple-media-slot");
-          for (const imgMeta of docImages) {
-            mediaSlot.appendChild(createDocMediaEl(imgMeta));
-          }
           card.querySelector("#modalPlaySimpleBtn").addEventListener("click", () => {
             speakText(
               buildSimpleDocSpeech(doc, simp),
               [card.querySelector(".modal-simple-title"), card.querySelector(".modal-simple-list")].filter(Boolean)
             );
           });
+          const swMapBtn = card.querySelector("#modalSwitchMapBtn");
+          if (swMapBtn) {
+            swMapBtn.addEventListener("click", () => {
+              currentModalTab = "map";
+              renderModalContent();
+            });
+          }
           card.querySelector("#modalSwitchOfficialBtn").addEventListener("click", () => {
             currentModalTab = "official";
             modalArticleFilter.value = "";
@@ -10015,6 +10072,12 @@
         currentModalTab = "official";
         renderModalContent();
       });
+      if (modalTabMap) {
+        modalTabMap.addEventListener("click", () => {
+          currentModalTab = "map";
+          renderModalContent();
+        });
+      }
       modalArticleFilter.addEventListener("input", renderModalContent);
 
       document.getElementById("modalCloseBtn").addEventListener("click", () => {
