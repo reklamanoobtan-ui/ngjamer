@@ -1248,6 +1248,36 @@
       flex-shrink: 0;
     }
 
+    /* Prominent Legal Article Code / Number Highlights (სსკ 289, სსკ 348, ასკ 185...) */
+    .art-num-hero {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(46, 230, 214, 0.16));
+      border: 1.5px solid rgba(250, 204, 21, 0.8);
+      color: #fef08a;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.35px;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.22);
+      white-space: nowrap;
+    }
+    .art-num-hl {
+      display: inline-block;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 6px;
+      background: rgba(250, 204, 21, 0.19);
+      border: 1px solid rgba(250, 204, 21, 0.68);
+      color: #fef08a;
+      font-weight: 900;
+      font-size: 1.03em;
+      letter-spacing: 0.25px;
+      line-height: 1.3;
+    }
+
     /* Full 96-Document Explorer */
     .explorer-controls {
       display: flex;
@@ -4584,6 +4614,14 @@
         container.style.display = "flex";
       }
 
+      function formatWithHighlightedArticles(raw) {
+        const escaped = escapeHtml(String(raw || ""));
+        return escaped.replace(
+          /((?:სსკ|ასკ|საპროცესო|საგზაო(?:\s+კოდექს[ა-ჰ]*)?)(?:-?ის)?\s*(?:მუხლ[ა-ჰ]*\.?\s*)?\d+(?:\.\d+|-\d+)?(?:\s*(?:\/|და)\s*\d+(?:\.\d+|-\d+)?)*|მუხლი\s+\d+(?:\.\d+|-\d+)?(?:\s*(?:\/|და)\s*\d+(?:\.\d+|-\d+)?)*)/g,
+          '<span class="art-num-hl">$1</span>'
+        );
+      }
+
       function showAnswer({ title, intentLabel, summary, bullets, speech, matches, tokens, primaryDocId, advicePlaybook, question, links, skipHistory, relatedTiles, relatedTilesLabel, strictFormat }) {
         answerPanel.classList.add("visible");
         answerTitle.textContent = title;
@@ -4593,11 +4631,11 @@
 
         const cleanSummary = sanitizeAnswerDisplay(summary || "");
         const cleanBullets = normalizeAnswerBullets(bullets || []);
-        answerSimpleSummary.textContent = cleanSummary;
+        answerSimpleSummary.innerHTML = formatWithHighlightedArticles(cleanSummary);
         answerSimpleBullets.innerHTML = "";
         for (const b of cleanBullets) {
           const li = document.createElement("li");
-          li.textContent = b;
+          li.innerHTML = formatWithHighlightedArticles(b);
           answerSimpleBullets.appendChild(li);
         }
         answerSimpleBullets.style.display = cleanBullets.length ? "grid" : "none";
@@ -5612,14 +5650,14 @@
         lastSpokenText = replySpeech;
 
         const bulletsHtml = replyBullets.length
-          ? `<ul class="followup-a-bullets">${replyBullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+          ? `<ul class="followup-a-bullets">${replyBullets.map((b) => `<li>${formatWithHighlightedArticles(b)}</li>`).join("")}</ul>`
           : "";
         const linksHtml = replyLinks.length
           ? `<div class="followup-links">${replyLinks.map((l) => `<a class="answer-doc-link" href="${escapeHtml(l.hash)}" data-full-url="${escapeHtml(l.fullUrl)}" title="${escapeHtml(l.heading ? `${l.title} — ${l.heading}` : l.title)}">🔗 ${escapeHtml(l.title)}</a>`).join("")}</div>`
           : "";
         turn.innerHTML = `
           <div class="followup-q">? ${escapeHtml(q)}</div>
-          <div class="followup-a">${escapeHtml(replySummary)}</div>
+          <div class="followup-a">${formatWithHighlightedArticles(replySummary)}</div>
           ${bulletsHtml}
           ${linksHtml}
           <div class="followup-meta">
@@ -6791,14 +6829,14 @@
               ? `<span class="guide-prio p2">🔥 ტოპ (${it.askCount}× ნაკითხი)</span>`
               : `<span class="guide-prio p1">📌 ტოპ მუხლი</span>`;
             const detailsHtml = (it.details || [])
-              .map((line) => `<div style="font-size:12.5px;color:#cbd5e1;margin-top:5px;line-height:1.45;">• ${escapeHtml(line)}</div>`)
+              .map((line) => `<div style="font-size:12.5px;color:#cbd5e1;margin-top:5px;line-height:1.5;">• ${formatWithHighlightedArticles(line)}</div>`)
               .join("");
             const copyLine = `${it.title} — ${it.code} — ${it.duration}`;
             card.innerHTML = `
               <div>
-                <div class="guide-rect-top">
+                <div class="guide-rect-top" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <span class="art-num-hero">⚖️ ${escapeHtml(it.code)}</span>
                   ${badgeHtml}
-                  <span style="font-size:12px;font-weight:800;color:#2ee6d6;">${escapeHtml(it.code)}</span>
                 </div>
                 <div class="guide-rect-title">${it.icon || "⚖️"} ${escapeHtml(it.title)}</div>
                 <div style="display:inline-block;margin:4px 0 6px;padding:4px 10px;border-radius:8px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fecaca;font-size:12.5px;font-weight:700;">⏱️ ${escapeHtml(it.duration)}</div>
