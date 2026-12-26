@@ -840,7 +840,15 @@
     .modal-simple-title { font-size: 16px; font-weight: 700; color: #f0fff8; margin-bottom: 11px; }
     .modal-simple-list { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; font-size: 14.5px; color: #daf8eb; }
     .modal-simple-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    .article-block { background: #08120f; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px; }
+    .article-block { background: #08120f; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px; transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
+    .article-block.reading-now { border-color: var(--accent); background: rgba(12, 34, 26, 0.96); box-shadow: 0 0 18px rgba(46, 230, 178, 0.22); }
+    .article-block-foot { display: flex; justify-content: flex-end; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+    .article-from-here-btn { padding: 4px 10px; border-radius: 7px; border: 1px solid rgba(46, 230, 178, 0.34); background: rgba(46, 230, 178, 0.08); color: #a7f3d0; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
+    .article-from-here-btn:hover { border-color: var(--accent); background: rgba(46, 230, 178, 0.2); color: #fff; }
+    .article-from-here-btn.active { border-color: #22c55e; background: rgba(34, 197, 94, 0.2); color: #bbf7d0; }
+    .modal-read-all-btn { border-color: rgba(46, 230, 178, 0.55) !important; background: rgba(46, 230, 178, 0.14) !important; color: #a7f3d0 !important; font-weight: 800; }
+    .modal-read-all-btn:hover { border-color: var(--accent) !important; background: rgba(46, 230, 178, 0.24) !important; color: #fff !important; }
+    .modal-read-all-btn.reading { border-color: rgba(239, 68, 68, 0.78) !important; background: rgba(239, 68, 68, 0.22) !important; color: #fecaca !important; }
     .article-block-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; color: var(--accent); margin-bottom: 6px; font-size: 14px; }
     .article-block-text { font-size: 13.5px; color: #d6ebe3; white-space: pre-line; }
 
@@ -1175,6 +1183,7 @@
           <div style="font-size:17px;font-weight:700;" id="modalTitle"></div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button id="modalReadAllBtn" class="ctrl-btn modal-read-all-btn" type="button" title="ყველა სექციის ერთიანად წაკითხვა თავიდან ბოლომდე">🔊 მთლიანის წაკითხვა</button>
           <a id="modalExtLink" class="ctrl-btn" href="https://discord.gg/A7pVN395fE" target="_blank" rel="noopener noreferrer">💬 Shinauri DC</a>
           <button id="modalCloseBtn" class="ctrl-btn danger" type="button">✕ დახურვა</button>
         </div>
@@ -1523,12 +1532,26 @@
         return null;
       }
 
+      let activeAudioResolve = null;
+      let modalReadAllSessionId = 0;
+      let modalReadAllActive = false;
+      let modalReadAllAdvancing = false;
+      let onExternalModalReadAllStop = null;
+
       function stopSpeaking() {
+        if (!modalReadAllAdvancing && modalReadAllActive) {
+          modalReadAllSessionId++;
+          modalReadAllActive = false;
+          if (typeof onExternalModalReadAllStop === "function") {
+            try { onExternalModalReadAllStop(); } catch (_) {}
+          }
+        }
         speechSessionId++;
         isPaused = false;
         if (window.JamerSpeechSync) window.JamerSpeechSync.clearHighlights();
         if (activeAbortCtrl) { activeAbortCtrl.abort(); activeAbortCtrl = null; }
         if (activeAudio) { activeAudio.pause(); activeAudio.src = ""; activeAudio = null; }
+        if (activeAudioResolve) { const r = activeAudioResolve; activeAudioResolve = null; try { r(); } catch (_) {} }
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         setSpeakingUI(false, "გაჩერებულია");
       }
@@ -1596,6 +1619,16 @@
           }
           setSpeakingUI(true, `🔊 საუბრობს ბოტი (${i + 1}/${chunks.length})`);
           await new Promise((resolve) => {
+            let settled = false;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              if (activeAudioResolve === finish) activeAudioResolve = null;
+              URL.revokeObjectURL(blobUrl);
+              if (activeAudio === audio) activeAudio = null;
+              resolve();
+            };
+            activeAudioResolve = finish;
             const audio = new Audio(blobUrl);
             audio.volume = getEffectiveVolume();
             audio.playbackRate = currentSpeed;
@@ -1608,9 +1641,9 @@
                 clearOnEnd: i === chunks.length - 1
               });
             }
-            audio.onended = () => { URL.revokeObjectURL(blobUrl); activeAudio = null; resolve(); };
-            audio.onerror = () => { URL.revokeObjectURL(blobUrl); activeAudio = null; resolve(); };
-            audio.play().catch(() => resolve());
+            audio.onended = finish;
+            audio.onerror = finish;
+            audio.play().catch(finish);
           });
         }
         if (mySession === speechSessionId) {
@@ -1646,34 +1679,37 @@
         const chunkRanges = hasSync
           ? window.JamerSpeechSync.computeChunkRanges(chunks)
           : chunks.map((_, i) => ({ start: i / chunks.length, end: (i + 1) / chunks.length }));
-        let idx = 0;
-        function next() {
-          if (mySession !== speechSessionId || idx >= chunks.length) {
-            if (mySession === speechSessionId) {
-              if (hasSync) window.JamerSpeechSync.clearHighlights();
-              setSpeakingUI(false, "დასრულდა");
+        return new Promise((resolve) => {
+          let idx = 0;
+          function next() {
+            if (mySession !== speechSessionId || idx >= chunks.length) {
+              if (mySession === speechSessionId) {
+                if (hasSync) window.JamerSpeechSync.clearHighlights();
+                setSpeakingUI(false, "დასრულდა");
+              }
+              resolve();
+              return;
             }
-            return;
+            const u = new SpeechSynthesisUtterance(chunks[idx]);
+            u.voice = voice; u.lang = "ka-GE"; u.rate = currentSpeed; u.volume = getEffectiveVolume();
+            if (hasSync) {
+              const rng = chunkRanges[idx] || { start: 0, end: 1 };
+              window.JamerSpeechSync.setProgress(rng.start);
+            }
+            setSpeakingUI(true, `🔊 საუბრობს ბოტი (${idx + 1}/${chunks.length})`);
+            u.onend = () => { idx++; next(); };
+            u.onerror = () => { idx++; next(); };
+            window.speechSynthesis.speak(u);
           }
-          const u = new SpeechSynthesisUtterance(chunks[idx]);
-          u.voice = voice; u.lang = "ka-GE"; u.rate = currentSpeed; u.volume = getEffectiveVolume();
-          if (hasSync) {
-            const rng = chunkRanges[idx] || { start: 0, end: 1 };
-            window.JamerSpeechSync.setProgress(rng.start);
-          }
-          setSpeakingUI(true, `🔊 საუბრობს ბოტი (${idx + 1}/${chunks.length})`);
-          u.onend = () => { idx++; next(); };
-          u.onerror = () => { idx++; next(); };
-          window.speechSynthesis.speak(u);
-        }
-        next();
+          next();
+        });
       }
 
       function speakText(text, syncTargets) {
-        if (!text) return;
+        if (!text) return Promise.resolve();
         lastSpokenText = text;
-        if (useLocalServerTTS) playWithServerTTS(text, syncTargets);
-        else playWithWebSpeech(text, syncTargets);
+        if (useLocalServerTTS) return playWithServerTTS(text, syncTargets);
+        return playWithWebSpeech(text, syncTargets);
       }
 
       async function detectTTSEngine() {
@@ -2663,13 +2699,95 @@
       const modalMeta = document.getElementById("modalMeta");
       const modalTitle = document.getElementById("modalTitle");
       const modalBody = document.getElementById("modalBody");
+      const modalReadAllBtn = document.getElementById("modalReadAllBtn");
       const modalTabSimple = document.getElementById("modalTabSimple");
       const modalTabOfficial = document.getElementById("modalTabOfficial");
       const modalArticleFilter = document.getElementById("modalArticleFilter");
       let currentModalDoc = null, currentModalTab = "simple", currentHighlightChunkId = null;
+      let currentModalArticleEntries = [];
+
+      function updateModalReadAllBtnUI(isReading, curIdx = 0, total = 0) {
+        if (!modalReadAllBtn) return;
+        modalReadAllBtn.classList.toggle("reading", Boolean(isReading));
+        modalReadAllBtn.textContent = isReading
+          ? (total ? `⏹ გაჩერება (${curIdx + 1}/${total})` : "⏹ გაჩერება")
+          : "🔊 მთლიანის წაკითხვა";
+      }
+
+      function clearModalReadingHighlights() {
+        for (const e of currentModalArticleEntries) {
+          if (e.blk) e.blk.classList.remove("reading-now");
+          if (e.fromHereBtn) { e.fromHereBtn.classList.remove("active"); e.fromHereBtn.textContent = "▶ აქედან"; }
+        }
+      }
+
+      function stopModalReadAll(stopAudio = false) {
+        const wasActive = modalReadAllActive;
+        modalReadAllSessionId++;
+        modalReadAllActive = false;
+        modalReadAllAdvancing = false;
+        clearModalReadingHighlights();
+        updateModalReadAllBtnUI(false);
+        if (stopAudio && wasActive) stopSpeaking();
+      }
+
+      onExternalModalReadAllStop = () => {
+        clearModalReadingHighlights();
+        updateModalReadAllBtnUI(false);
+      };
+
+      async function startModalReadAll(startIdx = 0) {
+        if (!currentModalDoc) return;
+        if (currentModalTab !== "official") {
+          currentModalTab = "official";
+          modalArticleFilter.value = "";
+          renderModalContent();
+        }
+        const entries = currentModalArticleEntries.slice();
+        if (!entries.length) return;
+        const safeStart = Math.max(0, Math.min(entries.length - 1, Number(startIdx) || 0));
+        const myId = ++modalReadAllSessionId;
+        modalReadAllActive = true;
+        const docTitle = currentModalDoc.title || "";
+        for (let i = safeStart; i < entries.length; i++) {
+          if (myId !== modalReadAllSessionId || !modalReadAllActive || !currentModalDoc) break;
+          const entry = entries[i];
+          clearModalReadingHighlights();
+          if (entry.blk) {
+            entry.blk.classList.add("reading-now");
+            try { entry.blk.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
+          }
+          if (entry.fromHereBtn) {
+            entry.fromHereBtn.classList.add("active");
+            entry.fromHereBtn.textContent = "🔊 იკითხება...";
+          }
+          updateModalReadAllBtnUI(true, i, entries.length);
+          const speechText = buildChunkSpeech(entry.ch, i === safeStart ? docTitle : "");
+          modalReadAllAdvancing = true;
+          const p = speakText(speechText, entry.textEl ? [entry.textEl] : null);
+          modalReadAllAdvancing = false;
+          const curSpeechSess = speechSessionId;
+          await p;
+          if (myId !== modalReadAllSessionId || !modalReadAllActive || curSpeechSess !== speechSessionId) break;
+        }
+        if (myId === modalReadAllSessionId) {
+          modalReadAllActive = false;
+          clearModalReadingHighlights();
+          updateModalReadAllBtnUI(false);
+        }
+      }
+
+      if (modalReadAllBtn) {
+        modalReadAllBtn.addEventListener("click", () => {
+          if (modalReadAllActive) stopModalReadAll(true);
+          else startModalReadAll(0);
+        });
+      }
 
       function renderModalContent() {
         if (!currentModalDoc) return;
+        if (modalReadAllActive) stopModalReadAll(true);
+        currentModalArticleEntries = [];
         const doc = currentModalDoc;
         modalBody.innerHTML = "";
         modalTabSimple.className = "modal-tab-btn" + (currentModalTab === "simple" ? " active-simple" : "");
@@ -2705,10 +2823,16 @@
           blk.className = "article-block";
           if (currentHighlightChunkId && ch.id === currentHighlightChunkId) { blk.style.borderColor = "var(--accent)"; scrollTarget = blk; }
           blk.innerHTML = `
-            <div class="article-block-head"><span>${escapeHtml(ch.heading)}</span><button class="mini-btn" type="button">🔊 მოისმინე</button></div>
+            <div class="article-block-head"><span>${escapeHtml(ch.heading)}</span><button class="mini-btn btn-read-one" type="button">🔊 მოისმინე</button></div>
             <div class="article-block-text">${escapeHtml(ch.text)}</div>
+            <div class="article-block-foot"><button class="article-from-here-btn" type="button" title="მთლიანის წაკითხვა ამ სექციიდან ბოლომდე">▶ აქედან</button></div>
           `;
-          blk.querySelector("button").addEventListener("click", () => speakText(buildChunkSpeech(ch, doc.title), [blk.querySelector(".article-block-text")].filter(Boolean)));
+          const textEl = blk.querySelector(".article-block-text");
+          const fromHereBtn = blk.querySelector(".article-from-here-btn");
+          const entryIdx = currentModalArticleEntries.length;
+          currentModalArticleEntries.push({ ch, blk, textEl, fromHereBtn });
+          blk.querySelector(".btn-read-one").addEventListener("click", () => speakText(buildChunkSpeech(ch, doc.title), [textEl].filter(Boolean)));
+          fromHereBtn.addEventListener("click", () => startModalReadAll(entryIdx));
           modalBody.appendChild(blk);
         }
         if (!shown) modalBody.innerHTML = `<div style="color:var(--muted);padding:16px;">ამ ფილტრით სექცია ვერ მოიძებნა.</div>`;
@@ -2731,8 +2855,8 @@
       modalTabSimple.addEventListener("click", () => { currentModalTab = "simple"; renderModalContent(); });
       modalTabOfficial.addEventListener("click", () => { currentModalTab = "official"; renderModalContent(); });
       modalArticleFilter.addEventListener("input", renderModalContent);
-      document.getElementById("modalCloseBtn").addEventListener("click", () => docModal.classList.remove("open"));
-      docModal.addEventListener("click", (e) => { if (e.target === docModal) docModal.classList.remove("open"); });
+      document.getElementById("modalCloseBtn").addEventListener("click", () => { stopModalReadAll(true); docModal.classList.remove("open"); });
+      docModal.addEventListener("click", (e) => { if (e.target === docModal) { stopModalReadAll(true); docModal.classList.remove("open"); } });
 
       // Global Controls & Right Voice Dock
       function replayDefault() {
