@@ -1653,6 +1653,80 @@
       gap: 10px;
     }
 
+    .modal-doc-media {
+      margin: 12px 0 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(6, 14, 21, 0.88);
+      border: 1px solid rgba(46, 230, 214, 0.32);
+    }
+    .modal-doc-media-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+    .modal-doc-media-hint {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .modal-doc-media img {
+      display: block;
+      width: 100%;
+      max-height: 440px;
+      object-fit: contain;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #04090f;
+      cursor: zoom-in;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .modal-doc-media img:hover {
+      border-color: var(--accent);
+      transform: scale(1.005);
+    }
+    .modal-doc-media-cap {
+      margin-top: 8px;
+      font-size: 12.2px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .modal-img-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483300;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px;
+      background: rgba(2, 6, 12, 0.92);
+      backdrop-filter: blur(6px);
+      cursor: zoom-out;
+    }
+    .modal-img-lightbox img {
+      max-width: 95vw;
+      max-height: 86vh;
+      object-fit: contain;
+      border-radius: 12px;
+      border: 1.5px solid rgba(46, 230, 214, 0.55);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+    }
+    .modal-img-lightbox-cap {
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 820px;
+    }
+
     .article-block {
       background: #081117;
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -9718,9 +9792,55 @@
         });
       }
 
+      const NG_DOC_IMAGES = {
+        95: [
+          {
+            src: "assets/rules/supply_prohibited_zones.jpg",
+            title: "🗺️ 1.5. თავდასხმებისა და გზის გადაკეტვისთვის აკრძალული ზონები (ოფიციალური რუკა)",
+            caption: "🔴 წითელი ზონა რუკაზე — გზის გადაკეტვა, კოლონის გადაჭერა და ბრძოლა მკაცრად აკრძალულია. ⬜ დანარჩენი ტერიტორია (ფერის გარეშე) — დაშვებულია (გარდა Green Zone-ის და 300მ რადიუსისა ჩატვირთვა/გადმოტვირთვის ნიშნულებიდან და Fort Zancudo-ს სგპ-დან).",
+            clauseMatch: "1.5."
+          }
+        ]
+      };
+
+      function openImageLightbox(src, title, caption) {
+        const lb = document.createElement("div");
+        lb.className = "modal-img-lightbox";
+        lb.innerHTML = `
+          <img src="${escapeHtml(src)}" alt="${escapeHtml(title || "")}" />
+          <div class="modal-img-lightbox-cap">${escapeHtml(title || "")}${caption ? " — " + escapeHtml(caption) : ""} (დახურვისთვის დააკლიკე)</div>
+        `;
+        const closeLb = () => {
+          lb.remove();
+          document.removeEventListener("keydown", onKey);
+        };
+        const onKey = (e) => { if (e.key === "Escape") closeLb(); };
+        lb.addEventListener("click", closeLb);
+        document.addEventListener("keydown", onKey);
+        document.body.appendChild(lb);
+      }
+
+      function createDocMediaEl(imgMeta) {
+        const wrap = document.createElement("div");
+        wrap.className = "modal-doc-media";
+        wrap.innerHTML = `
+          <div class="modal-doc-media-head">
+            <span>${escapeHtml(imgMeta.title || "🗺️ ოფიციალური რუკა")}</span>
+            <span class="modal-doc-media-hint">🔍 გადიდებისთვის დააკლიკე</span>
+          </div>
+          <img src="${escapeHtml(imgMeta.src)}" alt="${escapeHtml(imgMeta.title || "")}" loading="lazy" />
+          ${imgMeta.caption ? `<div class="modal-doc-media-cap">${escapeHtml(imgMeta.caption)}</div>` : ""}
+        `;
+        wrap.querySelector("img").addEventListener("click", () => {
+          openImageLightbox(imgMeta.src, imgMeta.title, imgMeta.caption);
+        });
+        return wrap;
+      }
+
       function renderModalContent() {
         if (!currentModalDoc) return;
         const doc = currentModalDoc;
+        const docImages = NG_DOC_IMAGES[doc.id] || [];
         modalBody.innerHTML = "";
 
         modalTabSimple.className = "modal-tab-btn" + (currentModalTab === "simple" ? " active-simple" : "");
@@ -9740,6 +9860,7 @@
             </div>
             <div class="modal-simple-title">${escapeHtml(simp.summary)}</div>
             ${bulletsHtml ? `<ul class="modal-simple-list">${bulletsHtml}</ul>` : ""}
+            <div class="modal-simple-media-slot"></div>
             <div class="modal-simple-actions">
               <button class="org-speak-btn" id="modalPlaySimpleBtn" type="button">🔊 მოისმინე მარტივი ახსნა</button>
               <button class="details-toggle-btn" id="modalSwitchOfficialBtn" type="button">
@@ -9747,6 +9868,10 @@
               </button>
             </div>
           `;
+          const mediaSlot = card.querySelector(".modal-simple-media-slot");
+          for (const imgMeta of docImages) {
+            mediaSlot.appendChild(createDocMediaEl(imgMeta));
+          }
           card.querySelector("#modalPlaySimpleBtn").addEventListener("click", () => {
             speakText(
               buildSimpleDocSpeech(doc, simp),
@@ -9789,6 +9914,12 @@
             </div>
             <div class="article-block-text">${escapeHtml(ch.text)}</div>
           `;
+          const headAndText = `${ch.heading || ""} ${ch.text || ""}`;
+          for (const imgMeta of docImages) {
+            if (imgMeta.clauseMatch && headAndText.includes(imgMeta.clauseMatch)) {
+              blk.appendChild(createDocMediaEl(imgMeta));
+            }
+          }
           blk.querySelector("button").addEventListener("click", () => {
             speakText(buildChunkSpeech(ch, doc.title), [blk.querySelector(".article-block-text")].filter(Boolean));
           });
