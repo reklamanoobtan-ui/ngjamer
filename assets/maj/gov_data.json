@@ -1,0 +1,344 @@
+{
+  "source": "https://forum.majestic-rp.ru/forums/gov/",
+  "server": "Majestic RP | New York — Government (Государственные организации)",
+  "updatedAt": "2026-12-27",
+  "note": "სტრუქტურა, ყველა ქვე-განყოფილება, რეესტრი, განცხადება და 37 კოდექსი/კანონი გადმოტანილია და ნათარგმნია პირდაპირ forum.majestic-rp.ru/forums/gov/-დან. ცალკეული თემების შიდა გრძელი ტექსტები ფორუმის DDoS ლიმიტის გამო დროებით მიუწვდომელი გახდა — სურვილის შემთხვევაში ნებისმიერი კონკრეტული კანონის სრული ტექსტიც დაემატება.",
+  "overviewAudio": "/assets/maj/audio/overview.mp3",
+  "overviewSpeech": "მოგესალმები მაჯესტიკ ერპე ნიუ-იორკის მთავრობის განყოფილების ქართულ ცნობარში. აქ შეკრებილია ფორუმის გავერმენტ სექციის სრული სტრუქტურა: შვიდი მთავარი ქვე-განყოფილება, ათი მთავრობის რეესტრი და ელექტრონული განცხადება, რვა სამინისტრო, სამი სასამართლო ინსტანცია, პროკურატურა, საიდუმლო სამსახური და სრული საკანონმდებლო ბაზა ოცდაჩვიდმეტი კოდექსითა და კანონით. თითოეულ ბარათზე შეგიძლია ჩართო წინასწარ ჩაწერილი ხმოვანი განმარტება ან პირდაპირ გახსნა ორიგინალი თემა ფორუმზე.",
+  "sections": [
+    {
+      "id": "gov_main",
+      "icon": "🏛️",
+      "title": "მთავრობის მთავარი გვერდი — რეესტრები და ელექტრონული განცხადებები",
+      "badge": "10 თემა",
+      "audio": "/assets/maj/audio/sec_1_gov.mp3",
+      "summary": "მთავრობის მთავარ გვერდზე აპინულია 3 ოფიციალური სახელმწიფო რეესტრი და 7 ელექტრონული განცხადების ფორმა მოქალაქეებისა და თანამშრომლებისთვის.",
+      "speech": "პირველი განყოფილებაა მთავრობის მთავარი გვერდი. აქ აპინულია ათი მთავარი თემა: სამი სახელმწიფო რეესტრი — იარაღის კოლექციონერთა რეესტრი, მოქმედი საწარმოებისა და ბიზნესების რეესტრი და სახელმწიფო ჯილდოების რეესტრი. ასევე შვიდი ელექტრონული განცხადება: მთავრობაში დასაქმებაზე, თანამშრომელთან მიღებაზე ჩაწერა, კანონებში ცვლილებების შეთავაზება, სახელისა და გვარის შეცვლა, შეწყალების მოთხოვნა, სამსახურში აღდგენა და სხვა უწყებიდან მთავრობაში გადაყვანა.",
+      "items": [
+        {
+          "ka": "იარაღის კოლექციონერთა რეესტრი და რეგისტრაცია",
+          "ru": "Правительство | Реестр действующих коллекционеров оружия на территории штата Сан-Андреас и их регистрация",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-reyestr-deistvuyushchikh-kollektsionerov-oruzhiya-na-territorii-shtata-san-andreas-i-ikh-registratsiya.1921907/"
+        },
+        {
+          "ka": "მოქმედი საწარმოების (ბიზნესების) რეესტრი და რეგისტრაცია",
+          "ru": "Правительство | Реестр действующих предприятий на территории штата Сан-Андреас и их регистрация",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-reyestr-deistvuyushchikh-predpriyatii-na-territorii-shtata-san-andreas-i-ikh-registratsiya.1921904/"
+        },
+        {
+          "ka": "სახელმწიფო ჯილდოების რეესტრი",
+          "ru": "Правительство | Реестр Государственных наград штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-reyestr-gosudarstvennykh-nagrad-shtata-san-andreas.1921896/"
+        },
+        {
+          "ka": "ელექტრონული განცხადება დასაქმებაზე (მთავრობაში მიღება)",
+          "ru": "Правительство | Электронное заявление на трудоустройство",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-elektronnoye-zayavleniye-na-trudoustroistvo.1921894/"
+        },
+        {
+          "ka": "ელექტრონული განცხადება მთავრობის თანამშრომელთან მიღებაზე",
+          "ru": "Правительство | Электронное заявление на приём к сотрудникам Правительства штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-elektronnoye-zayavleniye-na-priyem-k-sotrudnikam-pravitel-stva-shtata-san-andreas.1921892/"
+        },
+        {
+          "ka": "ელექტრონული წინადადება საკანონმდებლო ბაზაში ცვლილებების შეტანაზე",
+          "ru": "Правительство | Электронное предложение внесения изменений в законодательную базу штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-elektronnoye-predlozheniye-vneseniya-izmenenii-v-zakonodatel-nuyu-bazu-shtata-san-andreas.1921890/"
+        },
+        {
+          "ka": "ელექტრონული განცხადება სახელისა და გვარის შეცვლაზე",
+          "ru": "Правительство | Электронное заявление на смену имени и фамилии",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-elektronnoye-zayavleniye-na-smenu-imeni-i-familii.1921888/"
+        },
+        {
+          "ka": "ელექტრონული განცხადება შეწყალებაზე (ნასამართლობის/სასჯელის მოხსნა)",
+          "ru": "Правительство | Электронное заявление на помилование",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-elektronnoye-zayavleniye-na-pomilovaniye.1921885/"
+        },
+        {
+          "ka": "ელექტრონული განცხადება სამსახურში აღდგენაზე",
+          "ru": "Правительство | Электронное заявление на восстановление",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-elektronnoye-zayavleniye-na-vosstanovleniye.1921881/"
+        },
+        {
+          "ka": "ელექტრონული განცხადება მთავრობაში გადაყვანაზე",
+          "ru": "Правительство | Электронное заявление на перевод в Government.",
+          "url": "https://forum.majestic-rp.ru/threads/pravitel-stvo-elektronnoye-zayavleniye-na-perevod-v-government.1921871/"
+        }
+      ]
+    },
+    {
+      "id": "prokuratura",
+      "icon": "⚖️",
+      "title": "პროკურატურა (გენერალური პროკურორის ოფისი)",
+      "badge": "1 ქვე-ფორუმი + 5 თემა",
+      "audio": "/assets/maj/audio/sec_2_prokuratura.mp3",
+      "summary": "პროკურატურის განყოფილება მოიცავს გენერალური პროკურორის კაბინეტს, პროკურატურის დადგენილებებს, ორდერებს, მიმართვების შეტანის რეგლამენტს, სახელმწიფო სტრუქტურების გეგმიური შემოწმებების გრაფიკს და განხილული განცხადებების არქივს.",
+      "speech": "მეორე განყოფილებაა პროკურატურა. აქ შედის გენერალური პროკურორის კაბინეტი, პროკურატურის ოფიციალური დადგენილებები, ორდერების გაცემის თემა, გენერალური პროკურორის ოფისში მიმართვის შეტანის რეგლამენტი და სახელმწიფო სტრუქტურების გეგმიური საპროკურორო შემოწმებების გრაფიკი. ასევე ცალკე ქვე-ფორუმად არის გამოყოფილი განხილული განცხადებები პროკურატურაში.",
+      "items": [
+        {
+          "ka": "📁 ქვე-განყოფილება: განხილული განცხადებები პროკურატურაში",
+          "ru": "Рассмотренные заявления в прокуратуру",
+          "url": "https://forum.majestic-rp.ru/forums/rassmotrennyye-zayavleniya-v-prokuraturu.1544/"
+        },
+        {
+          "ka": "გენერალური პროკურორის კაბინეტი",
+          "ru": "Justice | Кабинет Генерального Прокурора штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/justice-kabinet-general-nogo-prokurora-shtata-san-andreas.1921960/"
+        },
+        {
+          "ka": "პროკურატურის დადგენილებები",
+          "ru": "Justice | Постановления Прокуратуры штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/justice-postanovleniya-prokuratury-shtata-san-andreas.1921965/"
+        },
+        {
+          "ka": "პროკურატურის ორდერები",
+          "ru": "Justice | Ордера",
+          "url": "https://forum.majestic-rp.ru/threads/justice-ordera.1922086/"
+        },
+        {
+          "ka": "გენ. პროკურორის ოფისში მიმართვის შეტანის რეგლამენტი (წესები)",
+          "ru": "Justice | Регламент подачи обращений в офис Генерального Прокурора Штата San-Andreas",
+          "url": "https://forum.majestic-rp.ru/threads/justice-reglament-podachi-obrashchenii-v-ofis-general-nogo-prokurora-shtata-san-andreas.3751129/"
+        },
+        {
+          "ka": "სახელმწიფო სტრუქტურების გეგმიური საპროკურორო შემოწმებების გრაფიკი",
+          "ru": "Justice | График проведения плановых прокурорских проверок государственных структур штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/justice-grafik-provedeniya-planovykh-prokurorskikh-proverok-gosudarstvennykh-struktur-shtata-san-andreas.1921972/"
+        }
+      ]
+    },
+    {
+      "id": "senate",
+      "icon": "📜",
+      "title": "საკანონმდებლო ხელისუფლება (სენატი)",
+      "badge": "3 თემა",
+      "audio": "/assets/maj/audio/sec_3_senate.mp3",
+      "summary": "სან-ანდრეასის შტატის სენატის დადგენილებები, სენატის სპიკერის კაბინეტი და შემუშავებაში მყოფი კანონპროექტები.",
+      "speech": "მესამე განყოფილებაა საკანონმდებლო ხელისუფლება ანუ სენატი. აქ განთავსებულია სენატის მიღებული დადგენილებები, სენატის სპიკერის კაბინეტი და ახალი კანონპროექტი — კონსტიტუციური კანონი სახელმწიფო სამსახურის შესახებ, რომელიც ამ ეტაპზე შემუშავების პროცესშია.",
+      "items": [
+        {
+          "ka": "სენატის დადგენილებები",
+          "ru": "Законодательная Власть | Постановления Сената штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/zakonodatel-naya-vlast-postanovleniya-senata-shtata-san-andreas.1921913/"
+        },
+        {
+          "ka": "სენატის სპიკერის კაბინეტი",
+          "ru": "Законодательная Власть | Кабинет Спикера Сената штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/zakonodatel-naya-vlast-kabinet-spikera-senata-shtata-san-andreas.3364175/"
+        },
+        {
+          "ka": "[შემუშავებაში] კონსტიტუციური კანონი „სახელმწიფო სამსახურის შესახებ“",
+          "ru": "[РАЗРАБОТКА] Конституционный закон << О Государственной службе>>",
+          "url": "https://forum.majestic-rp.ru/threads/razrabotka-konstitutsionnyi-zakon-o-gosudarstvennoi-sluzhbe.3752577/"
+        }
+      ]
+    },
+    {
+      "id": "executive",
+      "icon": "🏢",
+      "title": "აღმასრულებელი ხელისუფლება — 8 სამინისტრო და ორგანო",
+      "badge": "8 ქვე-ფორუმი",
+      "audio": "/assets/maj/audio/sec_4_executive.mp3",
+      "summary": "აღმასრულებელი ხელისუფლება იყოფა 8 ცალკეულ ქვე-განყოფილებად: ფედერალური მთავრობა, 5 სამინისტრო, მთავრობის აპარატი და მუნიციპალიტეტები.",
+      "speech": "მეოთხე განყოფილებაა აღმასრულებელი ხელისუფლება. იგი დაყოფილია რვა ცალკეულ სტრუქტურად: ფედერალური მთავრობა, იუსტიციის სამინისტრო, თავდაცვის სამინისტრო, ფინანსთა სამინისტრო, ჯანდაცვის სამინისტრო, მთავრობის აპარატი, კულტურის სამინისტრო და მუნიციპალიტეტები.",
+      "items": [
+        {
+          "ka": "📁 ფედერალური მთავრობა",
+          "ru": "Федеральное правительство",
+          "url": "https://forum.majestic-rp.ru/forums/federal-noye-pravitel-stvo.572/"
+        },
+        {
+          "ka": "📁 იუსტიციის სამინისტრო",
+          "ru": "Министерство Юстиции",
+          "url": "https://forum.majestic-rp.ru/forums/ministerstvo-yustitsii.86/"
+        },
+        {
+          "ka": "📁 თავდაცვის სამინისტრო",
+          "ru": "Министерство Обороны",
+          "url": "https://forum.majestic-rp.ru/forums/ministerstvo-oborony.573/"
+        },
+        {
+          "ka": "📁 ფინანსთა სამინისტრო",
+          "ru": "Министерство Финансов",
+          "url": "https://forum.majestic-rp.ru/forums/ministerstvo-finansov.90/"
+        },
+        {
+          "ka": "📁 ჯანდაცვის სამინისტრო",
+          "ru": "Министерство Здравоохранения",
+          "url": "https://forum.majestic-rp.ru/forums/ministerstvo-zdravookhraneniya.399/"
+        },
+        {
+          "ka": "📁 მთავრობის აპარატი",
+          "ru": "Аппарат Правительства",
+          "url": "https://forum.majestic-rp.ru/forums/apparat-pravitel-stva.574/"
+        },
+        {
+          "ka": "📁 კულტურის სამინისტრო",
+          "ru": "Министерство Культуры",
+          "url": "https://forum.majestic-rp.ru/forums/ministerstvo-kul-tury.575/"
+        },
+        {
+          "ka": "📁 მუნიციპალიტეტები",
+          "ru": "Муниципалитеты",
+          "url": "https://forum.majestic-rp.ru/forums/munitsipalitety.576/"
+        }
+      ]
+    },
+    {
+      "id": "judicial",
+      "icon": "⚖️",
+      "title": "სასამართლო ხელისუფლება — 3 ინსტანცია, რეესტრები და სარჩელის წესები",
+      "badge": "3 სასამართლო + 7 თემა",
+      "audio": "/assets/maj/audio/sec_5_court.mp3",
+      "summary": "შტატის სასამართლო სისტემა მოიცავს 3 ინსტანციას (საოლქო, სააპელაციო, უზენაესი), სასამართლო ორდერების/მოთხოვნების/განჩინებების რეესტრებს, ბაჟების ცხრილსა და სარჩელის/საჩივრის შეტანის ოფიციალურ წესებსა და ფორმულარებს.",
+      "speech": "მეხუთე განყოფილებაა სასამართლო ხელისუფლება. სასამართლო სისტემა სამ ინსტანციად იყოფა: საოლქო სასამართლო, სააპელაციო სასამართლო და უზენაესი სასამართლო. აქვეა სასამართლო ორდერების, სასამართლო მოთხოვნებისა და კერძო განჩინებების რეესტრები, სასამართლო ბაჟების რეკვიზიტები და ოდენობები, შუამდგომლობის შეტანის ფორმა, სარჩელებისა და საჩივრების შეტანის წესები და საკასაციო თუ სააპელაციო საჩივრების ფორმულარები.",
+      "items": [
+        {
+          "ka": "📁 უზენაესი სასამართლო",
+          "ru": "Верховный Суд",
+          "url": "https://forum.majestic-rp.ru/forums/verkhovnyi-sud.102/"
+        },
+        {
+          "ka": "📁 სააპელაციო სასამართლო",
+          "ru": "Апелляционный Суд",
+          "url": "https://forum.majestic-rp.ru/forums/apellyatsionnyi-sud.1139/"
+        },
+        {
+          "ka": "📁 საოლქო სასამართლო",
+          "ru": "Окружной Суд",
+          "url": "https://forum.majestic-rp.ru/forums/okruzhnoi-sud.104/"
+        },
+        {
+          "ka": "სასამართლო ორდერების რეესტრი",
+          "ru": "СУДЕБНАЯ ВЛАСТЬ | РЕЕСТР СУДЕБНЫХ ОРДЕРОВ",
+          "url": "https://forum.majestic-rp.ru/threads/sudebnaya-vlast-reyestr-sudebnykh-orderov.3218645/"
+        },
+        {
+          "ka": "სასამართლო მოთხოვნების რეესტრი",
+          "ru": "СУДЕБНАЯ ВЛАСТЬ | РЕЕСТР СУДЕБНЫХ ЗАПРОСОВ",
+          "url": "https://forum.majestic-rp.ru/threads/sudebnaya-vlast-reyestr-sudebnykh-zaprosov.2996531/"
+        },
+        {
+          "ka": "კერძო განჩინებების რეესტრი",
+          "ru": "СУДЕБНАЯ ВЛАСТЬ | РЕЕСТР ЧАСТНЫХ ОПРЕДЕЛЕНИЙ",
+          "url": "https://forum.majestic-rp.ru/threads/sudebnaya-vlast-reyestr-chastnykh-opredelenii.3667285/"
+        },
+        {
+          "ka": "სასამართლო ბაჟების რეკვიზიტები და ოდენობები",
+          "ru": "СУДЕБНАЯ ВЛАСТЬ | РЕКВИЗИТЫ И РАЗМЕРЫ СУДЕБНЫХ ПОШЛИН",
+          "url": "https://forum.majestic-rp.ru/threads/sudebnaya-vlast-rekvizity-i-razmery-sudebnykh-poshlin.3653519/"
+        },
+        {
+          "ka": "სასამართლო ინსტანციებში შუამდგომლობის შეტანის ფორმა",
+          "ru": "CУДЕБНАЯ ВЛАСТЬ | ФОРМА ПОДАЧИ ХОДАТАЙСТВА В СУДЕБНЫЕ ИНСТАНЦИИ",
+          "url": "https://forum.majestic-rp.ru/threads/cudebnaya-vlast-forma-podachi-khodataistva-v-sudebnyye-instantsii.3653515/"
+        },
+        {
+          "ka": "სასამართლოში სარჩელებისა და საჩივრების შეტანის წესები",
+          "ru": "СУДЕБНАЯ ВЛАСТЬ | ПРАВИЛА ПОДАЧИ ИСКОВЫХ ЗАЯВЛЕНИЙ, ЖАЛОБ В СУД",
+          "url": "https://forum.majestic-rp.ru/threads/sudebnaya-vlast-pravila-podachi-iskovykh-zayavlenii-zhalob-v-sud.3653513/"
+        },
+        {
+          "ka": "საკასაციო, სააპელაციო საჩივრისა და უზენაეს სასამართლოში მიმართვის ფორმულარები",
+          "ru": "СУДЕБНАЯ ВЛАСТЬ | ФОРМУЛЯРЫ СОСТАВЛЕНИЯ КАССАЦИОННОЙ, АПЕЛЛЯЦИОННОЙ ЖАЛОБЫ, ОБРАЩЕНИЯ В ВЕРХОВНЫЙ СУД И ИНЫЕ",
+          "url": "https://forum.majestic-rp.ru/threads/sudebnaya-vlast-formulyary-sostavleniya-kassatsionnoi-apellyatsionnoi-zhaloby-obrashcheniya-v-verkhovnyi-sud-i-inyye.3653509/"
+        }
+      ]
+    },
+    {
+      "id": "usss",
+      "icon": "🕵️",
+      "title": "საიდუმლო სამსახური — United States Secret Service [USSS]",
+      "badge": "3 თემა",
+      "audio": "/assets/maj/audio/sec_6_usss.mp3",
+      "summary": "მთავრობის დაცვისა და უსაფრთხოების სპეციალური სამსახური (USSS): შიდა წესდება, დირექტორის კაბინეტი და არქივი.",
+      "speech": "მეექვსე განყოფილებაა მთავრობის საიდუმლო სამსახური, ანუ იუ ეს ეს ეს. აქ მოთავსებულია საიდუმლო სამსახურის დირექტორის კაბინეტი, სან-ანდრეასის მთავრობის საიდუმლო სამსახურის ოფიციალური წესდება და დირექტორის კაბინეტის არქივი.",
+      "items": [
+        {
+          "ka": "საიდუმლო სამსახურის დირექტორის კაბინეტი",
+          "ru": "Секретная Служба | Кабинет Директора Секретной Службы штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/sekretnaya-sluzhba-kabinet-direktora-sekretnoi-sluzhby-shtata-san-andreas.1921944/"
+        },
+        {
+          "ka": "მთავრობის საიდუმლო სამსახურის (USSS) წესდება",
+          "ru": "Секретная Служба | Устав Секретной Службы Правительства штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/sekretnaya-sluzhba-ustav-sekretnoi-sluzhby-pravitel-stva-shtata-san-andreas.1921948/"
+        },
+        {
+          "ka": "არქივი — საიდუმლო სამსახურის დირექტორის კაბინეტი",
+          "ru": "Архив | Секретная Служба | Кабинет Директора Секретной Службы штата Сан-Андреас",
+          "url": "https://forum.majestic-rp.ru/threads/arkhiv-sekretnaya-sluzhba-kabinet-direktora-sekretnoi-sluzhby-shtata-san-andreas.1651704/"
+        }
+      ]
+    },
+    {
+      "id": "laws_base",
+      "icon": "📚",
+      "title": "საკანონმდებლო ბაზა — სრული ჩამონათვალი (კოდექსები და კანონები)",
+      "badge": "37 კანონი",
+      "audio": "/assets/maj/audio/sec_7_laws.mp3",
+      "summary": "Majestic RP New York-ის სრული საკანონმდებლო ბაზა: 12 ძირითადი კოდექსი და კონსტიტუციური კანონი + 25 სპეციალური დარგობრივი კანონი (სულ 37 აქტი).",
+      "speech": "მეშვიდე და ყველაზე დიდი განყოფილებაა საკანონმდებლო ბაზა, სადაც ოცდაჩვიდმეტი კოდექსი და კანონია. ძირითადი თორმეტი აქტია: კონსტიტუცია, სისხლის სამართლის კოდექსი, ადმინისტრაციულ სამართალდარღვევათა კოდექსი, სამოქალაქო, საპროცესო, ეთიკის, საგადასახადო, საგზაო და შრომის კოდექსები, ასევე კონსტიტუციური კანონები სენატის, მთავრობისა და სასამართლო მოწყობის შესახებ. დანარჩენი ოცდახუთი სპეციალური კანონი არეგულირებს ხელშეუხებლობას, სასამართლო პრეცედენტებს, დახურულ ტერიტორიებს, ორდერების სისტემას, სახელმწიფო საიდუმლოებას, იარაღის ბრუნვას, ადვოკატურას, პროკურატურას, საიდუმლო სამსახურს, ეფ-აი-ბის, რეგიონულ პოლიციას, ეროვნულ გვარდიას, მედიკოსებს, მედიას და საგანგებო მდგომარეობას.",
+      "items": [
+        { "ka": "⭐ შტატ სან-ანდრეასის კონსტიტუცია", "ru": "Конституция штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/konstitutsiya-shtata-san-andreas.1922044/" },
+        { "ka": "⭐ სისხლის სამართლის კოდექსი", "ru": "Уголовный кодекс штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/ugolovnyi-kodeks-shtata-san-andreas.1922023/" },
+        { "ka": "⭐ ადმინისტრაციულ სამართალდარღვევათა კოდექსი", "ru": "Кодекс Штата Сан-Андреас об административных правонарушениях", "url": "https://forum.majestic-rp.ru/threads/kodeks-shtata-san-andreas-ob-administrativnykh-pravonarusheniyakh.3408470/" },
+        { "ka": "⭐ საპროცესო კოდექსი", "ru": "Процессуальный кодекс штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/protsessual-nyi-kodeks-shtata-san-andreas.1922015/" },
+        { "ka": "⭐ სამოქალაქო კოდექსი", "ru": "Гражданский кодекс штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/grazhdanskii-kodeks-shtata-san-andreas.3361799/" },
+        { "ka": "⭐ საგზაო კოდექსი", "ru": "Дорожный Кодекс штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/dorozhnyi-kodeks-shtata-san-andreas.1921997/" },
+        { "ka": "⭐ შრომის კოდექსი", "ru": "Трудовой Кодекс штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/trudovoi-kodeks-shtata-san-andreas.1921993/" },
+        { "ka": "⭐ ეთიკის კოდექსი", "ru": "Этический Кодекс штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/eticheskii-kodeks-shtata-san-andreas.1922010/" },
+        { "ka": "⭐ საგადასახადო კოდექსი", "ru": "Налоговый Кодекс штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/nalogovyi-kodeks-shtata-san-andreas.1922001/" },
+        { "ka": "⭐ კონსტიტუციური კანონი „მთავრობის შესახებ“", "ru": "Конституционный Закон \"О Правительстве штата San-Andreas\"", "url": "https://forum.majestic-rp.ru/threads/konstitutsionnyi-zakon-o-pravitel-stve-shtata-san-andreas.1922033/" },
+        { "ka": "⭐ კონსტიტუციური კანონი „სენატის შესახებ“", "ru": "Конституционный закон \"О Сенате штата San-Andreas\"", "url": "https://forum.majestic-rp.ru/threads/konstitutsionnyi-zakon-o-senate-shtata-san-andreas.2303855/" },
+        { "ka": "⭐ კონსტიტუციური კანონი „სასამართლო მოწყობისა და ერთიანი სამართალწარმოების შესახებ“", "ru": "Конституционный закон \"О судоустройстве и едином судопроизводстве штата Сан-Андреас\"", "url": "https://forum.majestic-rp.ru/threads/konstitutsionnyi-zakon-o-sudoustroistve-i-yedinom-sudoproizvodstve-shtata-san-andreas.1922027/" },
+        { "ka": "კანონი თანამდებობის პირთა ხელშეუხებლობის (იმუნიტეტის) სტატუსის შესახებ", "ru": "Закон «О статусе неприкосновенности должностных лиц на территории штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-statuse-neprikosnovennosti-dolzhnostnykh-lits-na-territorii-shtata-san-andreas.1921996/" },
+        { "ka": "განმარტებები და სასამართლო პრეცედენტები", "ru": "Толкование и судебные прецеденты", "url": "https://forum.majestic-rp.ru/threads/tolkovaniye-i-sudebnyye-pretsedenty.1935488/" },
+        { "ka": "კანონი სამართლებრივი ტერმინებისა და განმარტებების შესახებ", "ru": "Закон «О правовых терминах и определениях законодательства штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-pravovykh-terminakh-i-opredeleniyakh-zakonodatel-stva-shtata-san-andreas.3734148/" },
+        { "ka": "მოქმედი კანონმდებლობის განმარტებები გენ. პროკურორის ოფისისგან (ОГП)", "ru": "Толкования и разъяснения норм действующего законодательства от ОГП", "url": "https://forum.majestic-rp.ru/threads/tolkovaniya-i-raz-yasneniya-norm-deistvuyushchego-zakonodatel-stva-ot-ogp.3387496/" },
+        { "ka": "კანონი დახურული და დაცული ტერიტორიების შესახებ", "ru": "Закон \"О закрытых и охраняемых территориях\" штата Сан-Андреас", "url": "https://forum.majestic-rp.ru/threads/zakon-o-zakrytykh-i-okhranyayemykh-territoriyakh-shtata-san-andreas.1921998/" },
+        { "ka": "კანონი სახელმწიფო თავდაცვითი შეკვეთისა და სპეციალური ლოგისტიკური ოპერაციების შესახებ", "ru": "Закон «О Государственном оборонном заказе и специальных логистических операциях в штате San-Andreas»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-gosudarstvennom-oboronnom-zakaze-i-spetsial-nykh-logisticheskikh-operatsiyakh-v-shtate-san-andreas.3361803/" },
+        { "ka": "კანონი ოპერატიულ-სამძებრო საქმიანობის შესახებ", "ru": "Закон \"Об оперативно-розыскной деятельности\"", "url": "https://forum.majestic-rp.ru/threads/zakon-ob-operativno-rozysknoi-deyatel-nosti.2906757/" },
+        { "ka": "კანონი ტერორიზმთან ბრძოლის შესახებ", "ru": "Закон \"О противодействии терроризму\"", "url": "https://forum.majestic-rp.ru/threads/zakon-o-protivodeistvii-terrorizmu.2870081/" },
+        { "ka": "კანონი ნადირობისა და თევზაობის შესახებ", "ru": "Закон \"Об охоте и рыбалке на территории штата Сан-Андреас\"", "url": "https://forum.majestic-rp.ru/threads/zakon-ob-okhote-i-rybalke-na-territorii-shtata-san-andreas.2870073/" },
+        { "ka": "კანონი საავტომობილო ტრანსპორტისა და გადაზიდვების შესახებ", "ru": "Закон «Об автомобильном транспорте и автомобильных перевозках»", "url": "https://forum.majestic-rp.ru/threads/zakon-ob-avtomobil-nom-transporte-i-avtomobil-nykh-perevozkakh.2428673/" },
+        { "ka": "კანონი სახელმწიფო ჯილდოების შესახებ", "ru": "Закон «О Государственных наградах штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-gosudarstvennykh-nagradakh-shtata-san-andreas.1922060/" },
+        { "ka": "კანონი სამეწარმეო საქმიანობის შესახებ", "ru": "Закон «О предпринимательской деятельности на территории штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-predprinimatel-skoi-deyatel-nosti-na-territorii-shtata-san-andreas.1922058/" },
+        { "ka": "კანონი ორდერების სისტემის შესახებ", "ru": "Закон \"О системе ордеров\"", "url": "https://forum.majestic-rp.ru/threads/zakon-o-sisteme-orderov.1922053/" },
+        { "ka": "კანონი სახელმწიფო საიდუმლოების შესახებ", "ru": "Закон “О государственной тайне в Штате San Andreas”", "url": "https://forum.majestic-rp.ru/threads/zakon-o-gosudarstvennoi-taine-v-shtate-san-andreas.1922052/" },
+        { "ka": "კანონი პოლიტიკური პარტიების შესახებ", "ru": "Закон «О политических партиях на территории штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-politicheskikh-partiyakh-na-territorii-shtata-san-andreas.1922050/" },
+        { "ka": "კანონი საადვოკატო საქმიანობისა და ადვოკატურის შესახებ", "ru": "Закон \"Об адвокатской деятельности и адвокатуре в Штате San-Andreas\"", "url": "https://forum.majestic-rp.ru/threads/zakon-ob-advokat-skoi-deyatel-nosti-i-advokature-v-shtate-san-andreas.1922046/" },
+        { "ka": "კანონი მთავრობის საიდუმლო სამსახურის [USSS] შესახებ", "ru": "Закон «О Секретной Службе Правительства [USSS] штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-sekretnoi-sluzhbe-pravitel-stva-usss-shtata-san-andreas.1922045/" },
+        { "ka": "კანონი გენერალური პროკურორის ოფისის საქმიანობის შესახებ", "ru": "Закон \"О деятельности офиса Генерального Прокурора штата San-Andreas\"", "url": "https://forum.majestic-rp.ru/threads/zakon-o-deyatel-nosti-ofisa-general-nogo-prokurora-shtata-san-andreas.1922034/" },
+        { "ka": "კანონი მასობრივი ინფორმაციის საშუალებების (მედიის) შესახებ", "ru": "Закон «О Средствах Массовой Информации на территории штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-sredstvakh-massovoi-informatsii-na-territorii-shtata-san-andreas.1922032/" },
+        { "ka": "კანონი ფედერალური საგამოძიებო ბიუროს [FIB] საქმიანობის შესახებ", "ru": "Закон «О деятельности Федерального Расследовательского Бюро [FIB] в штате Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-deyatel-nosti-federal-nogo-rassledovatel-skogo-byuro-fib-v-shtate-san-andreas.1922028/" },
+        { "ka": "კანონი რეგიონული სამართალდამცავი ორგანოების (LSPD/LSCSD) საქმიანობის შესახებ", "ru": "Закон \"О деятельности региональных правоохранительных органов\"", "url": "https://forum.majestic-rp.ru/threads/zakon-o-deyatel-nosti-regional-nykh-pravookhranitel-nykh-organov.1922025/" },
+        { "ka": "კანონი ეროვნული გვარდიის [SANG] შესახებ", "ru": "Закон «О Национальной Гвардии [SANG] на территории штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-natsional-noi-gvardii-sang-na-territorii-shtata-san-andreas.1922020/" },
+        { "ka": "კანონი სასწრაფო სამედიცინო სამსახურის [EMS] საქმიანობის შესახებ", "ru": "Закон \"О деятельности Экстренной Медицинской Службы штата San-Andreas\"", "url": "https://forum.majestic-rp.ru/threads/zakon-o-deyatel-nosti-ekstrennoi-meditsinskoi-sluzhby-shtata-san-andreas.1922019/" },
+        { "ka": "კანონი საგანგებო და საომარი მდგომარეობის შესახებ", "ru": "Закон «О Чрезвычайном и Военном положении штата Сан-Андреас»", "url": "https://forum.majestic-rp.ru/threads/zakon-o-chrezvychainom-i-voyennom-polozhenii-shtata-san-andreas.1922011/" },
+        { "ka": "კანონი იარაღის, საბრძოლო მასალებისა და სპეცსაშუალებების ბრუნვის რეგულირების შესახებ", "ru": "Закон \"О регулировании оборота оружия, боеприпасов и спецсредств в штате Сан-Андреас\"", "url": "https://forum.majestic-rp.ru/threads/zakon-o-regulirovanii-oborota-oruzhiya-boyepripasov-i-spetssredstv-v-shtate-san-andreas.1922009/" }
+      ]
+    },
+    {
+      "id": "politics",
+      "icon": "🗳️",
+      "title": "შტატის პოლიტიკური ცხოვრება — რეგისტრირებული პარტიები",
+      "badge": "9 პარტია",
+      "audio": "/assets/maj/audio/sec_8_politics.mp3",
+      "summary": "შტატ სან-ანდრეასში მოქმედი და დარეგისტრირებული 9 პოლიტიკური პარტია (კონსერვატიული, დემოკრატიული, ცენტრისტული და სოციალ-ლიბერალური).",
+      "speech": "მერვე და ბოლო განყოფილებაა შტატის პოლიტიკური ცხოვრება, სადაც ცხრა პოლიტიკური პარტიაა წარმოდგენილი: კონსერვატიული პარტია რაინლანდ ორდნუნგი, დემოკრატიული პარტია სივიკ დემოკრატიკ იუნიონი, ზე ფიფლზ ალიანსი, შტატის ერთობა, ცენტრისტული პარტია ლეგიტიმუმი, საზოგადოების საყრდენი, თავისუფლების ფარი, პროგრესივ სტეიტ ალიანსი და სოციალ-ლიბერალური პარტია რაით ენდ ფრიდომი.",
+      "items": [
+        { "ka": "კონსერვატიული პარტია „Rheinland Ordnung“", "ru": "Консервативная партия \"Rheinland Ordnung\"", "url": "https://forum.majestic-rp.ru/threads/konservativnaya-partiya-rheinland-ordnung.3751236/" },
+        { "ka": "დემოკრატიული პარტია „Civic Democratic Union“ (CDU)", "ru": "Демократическая партия «Civic Democratic Union» (CDU)", "url": "https://forum.majestic-rp.ru/threads/demokraticheskaya-partiya-civic-democratic-union-cdu.3606032/" },
+        { "ka": "დემოკრატიული პარტია „The People's Alliance“", "ru": "Демократическая партия «The People's Alliance»", "url": "https://forum.majestic-rp.ru/threads/demokraticheskaya-partiya-the-peoples-alliance.3751263/" },
+        { "ka": "პოლიტიკური პარტია „შტატის ერთობა“", "ru": "Политическая партия \"Единство Штата\"", "url": "https://forum.majestic-rp.ru/threads/politicheskaya-partiya-yedinstvo-shtata.3751238/" },
+        { "ka": "ცენტრისტული პარტია „LEGITIMUM“", "ru": "Центристская Партия \"LEGITIMUM\"", "url": "https://forum.majestic-rp.ru/threads/tsentrist-skaya-partiya-legitimum.3750788/" },
+        { "ka": "კონსერვატიული პარტია „საზოგადოების საყრდენი“", "ru": "Консервативная партия Штата Сан-Андреас \"Опора общества\"", "url": "https://forum.majestic-rp.ru/threads/konservativnaya-partiya-shtata-san-andreas-opora-obshchestva.3688016/" },
+        { "ka": "დემოკრატიული პარტია „თავისუფლების ფარი“", "ru": "Демократическая партия \"Щит Свободы\"", "url": "https://forum.majestic-rp.ru/threads/demokraticheskaya-partiya-shchit-svobody.3689533/" },
+        { "ka": "დემოკრატიული პარტია „Progressive State Alliance“", "ru": "Демократическая партия Progressive State Alliance", "url": "https://forum.majestic-rp.ru/threads/demokraticheskaya-partiya-progressive-state-alliance.3688540/" },
+        { "ka": "სოციალ-ლიბერალური პარტია „Right and Freedom“", "ru": "Социал-Либеральная партия \"Right and Freedom\"", "url": "https://forum.majestic-rp.ru/threads/sotsial-liberal-naya-partiya-right-and-freedom.3688058/" }
+      ]
+    }
+  ]
+}
