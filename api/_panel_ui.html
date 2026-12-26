@@ -1220,14 +1220,14 @@
         </div>
       </section>
 
-      <!-- TAB: MAJ (PRIVATE ADMIN-ONLY MAJESTIC RP GOVERNMENT NOTES & PRE-RECORDED CARTESIA AUDIO) -->
+      <!-- TAB: MAJ (PRIVATE ADMIN-ONLY MAJESTIC RP GOVERNMENT NOTES & FREE LIVE MICROSOFT TTS) -->
       <section id="tab-maj" class="panel">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
             <div>
               <h2 style="margin:0 0 6px;">🏛️ მაჯ — Majestic RP | New York (Government)</h2>
               <p style="font-size:12.5px;color:var(--muted);margin:0;">
-                🔒 <strong>მხოლოდ ადმინ პანელში</strong> (მთავარ საიტთან და NG Georgia-სთან კავშირი არ აქვს). ყველა განყოფილება ნათარგმნია ქართულად და წინასწარ ჩაწერილია <strong>Cartesia</strong>-ს ხმით — ყოველ მოსმენაზე კრედიტი არ იხარჯება.
+                🔒 <strong>მხოლოდ ადმინ პანელში</strong> (მთავარ საიტთან და NG Georgia-სთან კავშირი არ აქვს). ყველა განყოფილება ნათარგმნია ქართულად და ხმოვანდება უფასო <strong>Microsoft TTS</strong>-ით (წინასწარ ჩაწერილი MP3-ების გარეშე).
               </p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1240,7 +1240,7 @@
           <div id="majNowPlaying" class="hidden" style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(34,211,238,0.10);border:1px solid rgba(34,211,238,0.38);display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong id="majNowPlayingTitle" style="color:#67e8f9;font-size:13px;">🔊 იკითხება...</strong>
-              <span class="pill pill-cyan">Cartesia · წინასწარ ჩაწერილი MP3</span>
+              <span class="pill pill-cyan">Microsoft TTS · უფასო ლაივ ხმა</span>
             </div>
             <audio id="majAudioPlayer" controls style="width:100%;height:36px;"></audio>
           </div>
@@ -2638,42 +2638,76 @@
       }
 
       // =========================================================
-      // MAJ TAB (ADMIN ONLY — MAJESTIC RP GOVERNMENT + CARTESIA MP3)
+      // MAJ TAB (ADMIN ONLY — MAJESTIC RP GOVERNMENT + MICROSOFT TTS)
       // =========================================================
       let majData = null;
       let majOpenId = "gov_main";
       let majQueue = [];
       let majQueueIdx = -1;
+      let majBlobUrl = null;
+      let majFetchCtrl = null;
 
       function stopMajAudio() {
         majQueue = [];
         majQueueIdx = -1;
+        if (majFetchCtrl) {
+          try { majFetchCtrl.abort(); } catch {}
+          majFetchCtrl = null;
+        }
         const audioEl = $("majAudioPlayer");
         if (audioEl) {
           audioEl.onended = null;
           audioEl.pause();
           audioEl.currentTime = 0;
+          audioEl.removeAttribute("src");
+        }
+        if (majBlobUrl) {
+          try { URL.revokeObjectURL(majBlobUrl); } catch {}
+          majBlobUrl = null;
         }
         if ($("majStopBtn")) $("majStopBtn").classList.add("hidden");
         if ($("majPlayAllBtn")) $("majPlayAllBtn").textContent = "▶ მთლიანის წაკითხვა (1→8)";
       }
 
-      function playMajTrack(src, title, onEndCb) {
+      async function playMajText(text, title, onEndCb) {
         const audioEl = $("majAudioPlayer");
         const box = $("majNowPlaying");
         const lbl = $("majNowPlayingTitle");
-        if (!audioEl || !src) return;
+        if (!audioEl || !text) return;
+        if (majFetchCtrl) {
+          try { majFetchCtrl.abort(); } catch {}
+        }
+        const ctrl = new AbortController();
+        majFetchCtrl = ctrl;
         if (box) box.classList.remove("hidden");
-        if (lbl) lbl.textContent = `🔊 ${title}`;
+        if (lbl) lbl.textContent = `⏳ იტვირთება ხმა — ${title}...`;
         if ($("majStopBtn")) $("majStopBtn").classList.remove("hidden");
-        audioEl.onended = () => {
-          if (typeof onEndCb === "function") onEndCb();
-          else {
-            if ($("majStopBtn")) $("majStopBtn").classList.add("hidden");
+        try {
+          const resp = await fetch("/api/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: String(text), voice: "ka-GE-GiorgiNeural", rate: "+0%" }),
+            signal: ctrl.signal,
+          });
+          if (!resp.ok) throw new Error("TTS HTTP " + resp.status);
+          const blob = await resp.blob();
+          if (ctrl.signal.aborted) return;
+          if (majBlobUrl) {
+            try { URL.revokeObjectURL(majBlobUrl); } catch {}
           }
-        };
-        audioEl.src = src;
-        audioEl.play().catch(() => {});
+          majBlobUrl = URL.createObjectURL(blob);
+          if (lbl) lbl.textContent = `🔊 ${title}`;
+          audioEl.onended = () => {
+            if (typeof onEndCb === "function") onEndCb();
+            else if ($("majStopBtn")) $("majStopBtn").classList.add("hidden");
+          };
+          audioEl.src = majBlobUrl;
+          await audioEl.play().catch(() => {});
+        } catch (err) {
+          if (ctrl.signal.aborted) return;
+          if (lbl) lbl.textContent = `⚠️ ხმის ჩატვირთვა ვერ მოხერხდა (${title})`;
+          if ($("majStopBtn")) $("majStopBtn").classList.add("hidden");
+        }
       }
 
       function startMajSequence(startIndex) {
@@ -2691,7 +2725,7 @@
           majOpenId = sec.id;
           renderMajSections();
           if ($("majPlayAllBtn")) $("majPlayAllBtn").textContent = `⏹ იკითხება (${majQueueIdx + 1}/${majQueue.length})`;
-          playMajTrack(sec.audio + "?v=3", `${sec.icon || ""} ${sec.title}`, () => {
+          playMajText(sec.speech || sec.summary, `${sec.icon || ""} ${sec.title}`, () => {
             majQueueIdx++;
             step();
           });
@@ -2766,7 +2800,7 @@
             <div style="display:${isOpen ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
               <p style="font-size:13.5px;color:#cbd5e1;margin:0 0 10px;">${escapeHtml(sec.summary || "")}</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button type="button" class="btn btn-primary btn-sm" data-play-one>🔊 მოისმინე (Cartesia ჩაწერილი)</button>
+                <button type="button" class="btn btn-primary btn-sm" data-play-one>🔊 მოისმინე (Microsoft TTS)</button>
                 <button type="button" class="btn btn-gold btn-sm" data-play-from>▶ აქედან წაკითხვა</button>
               </div>
               ${detailsHtml}
@@ -2779,7 +2813,7 @@
           });
           card.querySelector("[data-play-one]").addEventListener("click", () => {
             stopMajAudio();
-            playMajTrack(sec.audio + "?v=3", `${sec.icon || ""} ${sec.title}`);
+            playMajText(sec.speech || sec.summary, `${sec.icon || ""} ${sec.title}`);
           });
           card.querySelector("[data-play-from]").addEventListener("click", () => {
             startMajSequence(idx);
@@ -2796,7 +2830,7 @@
         const list = $("majSectionsList");
         if (list) list.innerHTML = `<div class="card" style="color:var(--muted);">იტვირთება მაჯ-ის მონაცემები...</div>`;
         try {
-          const r = await fetch("/assets/maj/gov_data.json?v=3");
+          const r = await fetch("/assets/maj/gov_data.json?v=4");
           if (!r.ok) throw new Error("HTTP " + r.status);
           majData = await r.json();
           if ($("majNoteBox") && majData.note) {
@@ -2811,9 +2845,9 @@
       if ($("majSearchInput")) $("majSearchInput").addEventListener("input", renderMajSections);
       if ($("majPlayOverviewBtn")) {
         $("majPlayOverviewBtn").addEventListener("click", () => {
-          if (!majData || !majData.overviewAudio) return;
+          if (!majData || !majData.overviewSpeech) return;
           stopMajAudio();
-          playMajTrack(majData.overviewAudio, "🏛️ მაჯ — მთლიანი მიმოხილვა");
+          playMajText(majData.overviewSpeech, "🏛️ მაჯ — მთლიანი მიმოხილვა");
         });
       }
       if ($("majPlayAllBtn")) {
