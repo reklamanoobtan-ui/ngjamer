@@ -526,7 +526,9 @@ function buildServerSearchTokens(text) {
   return tokens;
 }
 
-function findServerExcerpts(question) {
+const ARTICLE_CODE_DOC_IDS = new Set([2, 3, 8]); // 2=სსკ, 3=ასკ, 8=საგზაო კოდექსი
+
+function findServerExcerpts(question, allowedDocIds = null) {
   const index = loadSearchIndex();
   if (!index.length) return [];
   const docs = loadManifestDocs();
@@ -538,7 +540,7 @@ function findServerExcerpts(question) {
   const qNorm = normalizeQuestion(question);
   const qWords = new Set(qNorm.split(" "));
   for (const [k, id] of Object.entries(SERVER_ACRONYM_DOCS)) {
-    if (qWords.has(k)) boostedDocIds.add(id);
+    if (qWords.has(k) && (!allowedDocIds || allowedDocIds.has(id))) boostedDocIds.add(id);
   }
   if (/(დაუმორჩილ|დავემორჩილ|ემორჩილ|დამორჩილ|წინააღმდეგობ)/.test(qNorm)) {
     boostedDocIds.add(3);
@@ -556,6 +558,7 @@ function findServerExcerpts(question) {
     const weights = tokens.map(weightFor);
     const scored = [];
     for (const ch of index) {
+      if (allowedDocIds && !allowedDocIds.has(ch.docId)) continue;
       const doc = docById.get(ch.docId);
       if (!doc) continue;
       let score = 0;
@@ -590,6 +593,11 @@ function findServerExcerpts(question) {
   // Use the user's own words first; only expand acronyms (სსკ, სსდ...) if the
   // plain query found nothing, so expanded words don't hijack the topic.
   const plainTokens = buildServerSearchTokens(question);
+  if (allowedDocIds) {
+    for (const m of String(question || "").matchAll(/\b(\d{1,3}(?:\.\d+)?)\b/g)) {
+      if (!plainTokens.includes(m[1])) plainTokens.push(m[1]);
+    }
+  }
   let scored = runSearch(plainTokens);
   if (!scored.length) {
     const expandedTokens = buildServerSearchTokens(expandQuestionForDocs(question));
@@ -1074,7 +1082,7 @@ async function planSearchWithAI(question, chatHistory, keys, isStrict = false) {
   return null;
 }
 
-function searchIndexByPlan(plan, maxTotal = 8, reservePerPhrase = false) {
+function searchIndexByPlan(plan, maxTotal = 8, reservePerPhrase = false, allowedDocIds = null) {
   if (!plan) return [];
   const index = loadSearchIndex();
   const docs = loadManifestDocs();
@@ -1097,6 +1105,7 @@ function searchIndexByPlan(plan, maxTotal = 8, reservePerPhrase = false) {
   const scored = [];
   const bestPerPhrase = new Map();
   for (const ch of index) {
+    if (allowedDocIds && !allowedDocIds.has(ch.docId)) continue;
     const doc = docById.get(ch.docId);
     if (!doc) continue;
     const headNorm = normLooseSearchText(ch.heading);
@@ -1218,7 +1227,7 @@ function resolveProvider(entry) {
   };
 }
 
-function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "", strictFormat = false) {
+function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "", strictFormat = false, articlesOnly = false) {
   const sys = [
     "შენ ხარ jamer.live-ის ჭკვიანი, მეგობრული GTA 5 RP მენტორი და NG Georgia (ge-gta.com) კანონებისა და წესების ასისტენტი.",
     "შენი მთავარი მისია: აღიქვი მომხმარებელი ისე, თითქოს სრულიად ნულოვანი GTA 5 RP გამოცდილებით შემოდის — დაეხმარე მას RP სამყაროში, ტერმინებსა და NG Georgia-ს წესებში მარტივად გარკვევაში და მიეცი პრაქტიკული რჩევა, როგორ მოიქცეს თამაშში.",
@@ -1255,6 +1264,17 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
       "- თუ მომხმარებელმა 1 ელემენტი მოითხოვა (მაგ: სამუშაო — შემოსავალი), `summary`-ში ჩასვი პირდაპირ ეგ ერთი სუფთა ტირეებიანი ხაზი და `bullets` დატოვე ცარიელი `[]`.",
       "- თუ მომხმარებელმა 2+ ელემენტი მოითხოვა, `bullets`-ში ჩასვი თითოეული ელემენტი ზუსტად ერთ სუფთა ტირეებიან ხაზად (მაგ: `მანქანის გატაცება — სსკ მუხლი 289 — 10-15 წუთი (2-3 წელი) ან ჯარიმა $10,000-$20,000`), ხოლო `summary`-ში მხოლოდ 2-4 სიტყვიანი უმოკლესი სათაური (ან პირველი ხაზი), ყოველგვარი შესავალი წინადადების გარეშე!",
       "- `speech`-ში ხმამაღლა წაიკითხე მხოლოდ ეს სუფთა ჩამონათვალი, ყოველგვარი შესავლის გარეშე."
+    );
+  }
+
+  if (articlesOnly) {
+    sys.push(
+      "⚖️ აქტიურია მხოლოდ მუხლების პოპ-აპის რეჟიმი (ARTICLES-ONLY POPUP SCOPE):",
+      "- შენ პასუხობ მხოლოდ NG Georgia-ს მუხლების ფარგლებში: სისხლის სამართლის კოდექსი (სსკ), ადმინისტრაციულ სამართალდარღვევათა კოდექსი (ასკ) და საგზაო კოდექსი.",
+      "- უპასუხე მოკლედ, ზუსტად და პრაქტიკულად: `summary`-ში პირველივე სიტყვებით დაწერე ზუსტი მუხლის ნომერი და სასჯელის ვადა/ჯარიმა (მაგ: „სსკ მუხლი 289 — მანქანის გატაცება: 2–3 წელი (10–15 წუთი OOC) ან ჯარიმა $10,000–$20,000“). გახსოვდეს სსკ კონვერტაცია: 1 წელი = 5 წუთი OOC (მაქს. 30 წთ, განსაკუთრებით მძიმეზე 45 წთ).",
+      "- `bullets`-ში ჩაწერე მხოლოდ 1–4 მოკლე კონკრეტული ნაწილი/დამამძიმებელი პირობა ან ჯარიმა ამონარიდებიდან — აკრძალულია ‘💡 რჩევა თამაშში’, ზოგადი შესავალი ან სხვა RP წესების ჩარევა.",
+      "- თუ კითხვა საერთოდ არ ეხება მუხლს, დანაშაულს, ჯარიმას ან სამართალდარღვევას (ან მოცემულ 3 კოდექსში არ იძებნება), მოკლედ დაწერე: „ეს ფანჯარა მხოლოდ NG Georgia-ს მუხლებს ეძებს (სსკ, ასკ, საგზაო). სხვა კითხვებისთვის გამოიყენე მთავარი ბოტი.“",
+      "- `speech`-ში მოკლედ და გასაგებად წაიკითხე მუხლის ნომერი და სასჯელი."
     );
   }
 
@@ -1500,6 +1520,7 @@ export default async function handler(req, res) {
   const excerpts = Array.isArray(body.excerpts) ? body.excerpts : [];
   const adviceContext = body.adviceContext || null;
   const taughtOnly = Boolean(body.taughtOnly);
+  const articlesOnly = Boolean(body.articlesOnly);
   const chatHistory = Array.isArray(body.chatHistory) ? body.chatHistory : [];
 function isGreetingMessage(raw) {
   const cleaned = String(raw || "")
@@ -1555,6 +1576,22 @@ function isGreetingMessage(raw) {
   }
 
   if (isGreetingMessage(question)) {
+    if (articlesOnly) {
+      const summary = "გამარჯობა! მკითხე ნებისმიერი მუხლი ან დანაშაული (სსკ, ასკ, საგზაო) და უცებ გეტყვი მუხლის ნომერსა და ვადას.";
+      return res.status(200).json({
+        ok: true,
+        summary,
+        bullets: [],
+        speech: summary,
+        docTitle: "",
+        links: [],
+        linkRequested: false,
+        articlesOnly: true,
+        cached: true,
+        provider: "greeting",
+        model: "builtin",
+      });
+    }
     const summary = "გამარჯობა! მე ვარ jamer.live-ის AI ასისტენტი NG Georgia-ს (GTA 5 RP) სერვერისთვის — მარტივად აგიხსნი და გაგიხმოვანებ ნებისმიერ კანონს, მუხლსა და RP სიტუაციას.";
     return res.status(200).json({
       ok: true,
@@ -1576,8 +1613,8 @@ function isGreetingMessage(raw) {
 
   const strictFormat = isStrictFormatRequest(question);
   const linkRequested = wantsDirectLink(question);
-  const ctxId = (adviceContext && adviceContext.id) ? adviceContext.id : "global";
-  const taught = strictFormat ? null : matchTaughtQa(ctxId, question);
+  const ctxId = articlesOnly ? "articles_popup" : ((adviceContext && adviceContext.id) ? adviceContext.id : "global");
+  const taught = (strictFormat || articlesOnly) ? null : matchTaughtQa(ctxId, question);
   if (taught) {
     return res.status(200).json({
       ok: true,
@@ -1599,7 +1636,7 @@ function isGreetingMessage(raw) {
 
   // Fast-path: check auto-prepared hot cluster answers (5+ similar questions in last 7 days, auto-pruned if < 5)
   const hasHistory = Array.isArray(chatHistory) && chatHistory.length > 0;
-  const wantsSpecificFollowup = strictFormat || (hasHistory && !/(მარტო მუხლ|მხოლოდ მუხლ)/.test(cleanClusterQuery(question)));
+  const wantsSpecificFollowup = articlesOnly || strictFormat || (hasHistory && !/(მარტო მუხლ|მხოლოდ მუხლ)/.test(cleanClusterQuery(question)));
   if (!wantsSpecificFollowup) {
     try {
       const hotStore = await readHotAnswersStore();
@@ -1625,12 +1662,12 @@ function isGreetingMessage(raw) {
     }
   }
 
-  const relatedTaught = findRelatedTaught(ctxId, question);
+  const relatedTaught = articlesOnly ? [] : findRelatedTaught(ctxId, question);
 
   const histSig = hasHistory
     ? normalizeQuestion(chatHistory.slice(-2).map((m) => String(m?.text || "")).join(" ")).slice(0, 120)
     : "";
-  const cKey = `v11::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
+  const cKey = `v12::${articlesOnly ? "ao1" : "ao0"}::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -1642,19 +1679,23 @@ function isGreetingMessage(raw) {
   const keys = getApiKeys();
 
   // Stage 1 + Stage 2: Two-stage AI Query Understanding + Full 96-Doc Index Search + Jobs DB!
-  const jobExcerpts = findJobExcerpts(question);
-  const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory, adviceContext);
-  const multiItemExcerpts = findMultiItemExcerpts(question, strictFormat);
-  const shouldRunPlanner = strictFormat || conceptExcerpts.length < 2;
+  // When articlesOnly=true (exclusively from the Articles Pop-up), restrict strictly to doc 2 (SSK), doc 3 (ASK), doc 8 (Road Code).
+  const allowedDocs = articlesOnly ? ARTICLE_CODE_DOC_IDS : null;
+  const keepExcerpt = (e) => !allowedDocs || (e && allowedDocs.has(Number(e.docId)));
+  const jobExcerpts = articlesOnly ? [] : findJobExcerpts(question);
+  const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory, adviceContext).filter(keepExcerpt);
+  const multiItemExcerpts = findMultiItemExcerpts(question, strictFormat || articlesOnly).filter(keepExcerpt);
+  const shouldRunPlanner = strictFormat || articlesOnly || conceptExcerpts.length < 2;
   const aiPlan = shouldRunPlanner ? await planSearchWithAI(question, chatHistory, keys, strictFormat) : null;
-  const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan, strictFormat ? 12 : 8, strictFormat) : [];
-  const serverExcerpts = findServerExcerpts((aiPlan && aiPlan.intent) ? `${question} ${aiPlan.intent}` : question);
+  const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan, (strictFormat || articlesOnly) ? 10 : 8, strictFormat, allowedDocs) : [];
+  const serverExcerpts = findServerExcerpts((aiPlan && aiPlan.intent) ? `${question} ${aiPlan.intent}` : question, allowedDocs);
+  const clientExcerpts = (Array.isArray(excerpts) ? excerpts : []).filter(keepExcerpt);
 
   const maxMerged = strictFormat ? 14 : 10;
   const mergedExcerpts = [];
   const seenEx = new Set();
   const pushMerged = (e) => {
-    if (!e || mergedExcerpts.length >= maxMerged) return;
+    if (!e || !keepExcerpt(e) || mergedExcerpts.length >= maxMerged) return;
     const key = `${e.docId || e.docTitle || ""}::${e.chunkId || e.heading || ""}`;
     if (seenEx.has(key)) return;
     seenEx.add(key);
@@ -1666,12 +1707,22 @@ function isGreetingMessage(raw) {
   for (const e of aiPlannedExcerpts) pushMerged(e);
   if (conceptExcerpts.length || aiPlannedExcerpts.length || multiItemExcerpts.length || jobExcerpts.length) {
     for (const e of serverExcerpts) pushMerged(e);
-    for (const e of (Array.isArray(excerpts) ? excerpts : [])) pushMerged(e);
+    for (const e of clientExcerpts) pushMerged(e);
   } else {
-    for (const e of (Array.isArray(excerpts) ? excerpts : [])) pushMerged(e);
+    for (const e of clientExcerpts) pushMerged(e);
     for (const e of serverExcerpts) pushMerged(e);
   }
-  for (const e of expandCrossReferencedSanctions(mergedExcerpts)) pushMerged(e);
+  if (!articlesOnly) {
+    for (const e of expandCrossReferencedSanctions(mergedExcerpts)) pushMerged(e);
+  } else if (mergedExcerpts.some((e) => Number(e.docId) === 2) && !mergedExcerpts.some((e) => e.chunkId === "2_2")) {
+    const idxAll = loadSearchIndex();
+    const docsAll = loadManifestDocs();
+    const c22 = idxAll.find((c) => c.id === "2_2");
+    const d2 = docsAll.find((d) => d.id === 2);
+    if (c22 && d2) {
+      mergedExcerpts.push({ docId: 2, chunkId: "2_2", docTitle: d2.title, docUrl: d2.url, heading: c22.heading, text: c22.text });
+    }
+  }
   const effectiveExcerpts = mergedExcerpts;
   const docLinks = buildDocLinks(
     (aiPlan && aiPlan.intent) || question,
@@ -1686,9 +1737,12 @@ function isGreetingMessage(raw) {
       ok: false,
       notFound: true,
       fallback: true,
+      articlesOnly,
       links: docLinks,
       linkRequested,
-      error: "NG Georgia-ს ბაზაში პასუხი ვერ მოიძებნა",
+      error: articlesOnly
+        ? "ეს ფანჯარა მხოლოდ NG Georgia-ს მუხლებს ეძებს (სსკ, ასკ, საგზაო) — შესაბამისი მუხლი ვერ მოიძებნა."
+        : "NG Georgia-ს ბაზაში პასუხი ვერ მოიძებნა",
     });
   }
 
@@ -1710,7 +1764,8 @@ function isGreetingMessage(raw) {
     chatHistory,
     relatedTaught,
     (aiPlan && aiPlan.intent) || "",
-    strictFormat
+    strictFormat,
+    articlesOnly
   );
   let lastError = "All keys failed";
 
@@ -1795,7 +1850,7 @@ function isGreetingMessage(raw) {
       }
       const result = {
         ...parsed,
-        summary: strictFormat
+        summary: (strictFormat || articlesOnly)
           ? baseSummary
           : (baseSummary ? `${baseSummary}\n\n${ANALYSIS_NOTE}` : baseSummary),
         speech: ANALYSIS_NOTE_SPEECH ? `${baseSpeech} ${ANALYSIS_NOTE_SPEECH}`.trim() : baseSpeech,
@@ -1805,8 +1860,9 @@ function isGreetingMessage(raw) {
         ts: now,
         derived: true,
         strictFormat,
+        articlesOnly,
         taughtRefs: relatedTaught.length,
-        note: strictFormat ? "" : ANALYSIS_NOTE,
+        note: (strictFormat || articlesOnly) ? "" : ANALYSIS_NOTE,
         links: docLinks,
         recommendedTiles,
         linkRequested,

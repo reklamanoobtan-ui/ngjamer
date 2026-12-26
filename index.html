@@ -6997,6 +6997,7 @@
 
       let articlesPipWindow = null;
       let articlesFallbackEl = null;
+      let articlesPopupCleanup = null;
 
       function getArticlesPopupCSS() {
         return `
@@ -7033,6 +7034,28 @@
             font-weight: 900;
             color: #fef08a;
           }
+          .ap-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+          }
+          .ap-head-btn {
+            height: 26px;
+            min-width: 26px;
+            padding: 0 6px;
+            border-radius: 7px;
+            border: 1px solid rgba(255,255,255,0.14);
+            background: rgba(255,255,255,0.05);
+            color: #cbd5e1;
+            cursor: pointer;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+          }
+          .ap-head-btn:hover { border-color: #2ee6d6; color: #fff; background: rgba(46,230,214,0.16); }
+          .ap-head-btn.active { border-color: rgba(250,204,21,0.75); color: #fef08a; background: rgba(250,204,21,0.16); }
           .ap-close {
             width: 26px; height: 26px;
             border-radius: 7px;
@@ -7050,19 +7073,179 @@
             padding: 8px 10px;
             background: rgba(9, 15, 24, 0.92);
             border-bottom: 1px solid rgba(255,255,255,0.08);
+            flex-shrink: 0;
+          }
+          .ap-search-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            width: 100%;
           }
           .ap-search {
-            width: 100%;
-            padding: 7px 10px;
+            flex: 1;
+            min-width: 0;
+            padding: 7px 9px;
             border-radius: 8px;
             border: 1px solid rgba(255,255,255,0.14);
             background: #060b12;
             color: #f8fafc;
             font-family: inherit;
-            font-size: 12.5px;
+            font-size: 12.2px;
             outline: none;
           }
           .ap-search:focus { border-color: #facc15; }
+          .ap-mic-btn, .ap-go-btn {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.16);
+            background: rgba(255,255,255,0.06);
+            color: #f8fafc;
+            cursor: pointer;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+          }
+          .ap-mic-btn:hover { border-color: #facc15; background: rgba(250,204,21,0.18); }
+          .ap-mic-btn.listening {
+            border-color: #ef4444;
+            background: rgba(239,68,68,0.28);
+            color: #fff;
+            box-shadow: 0 0 0 2px rgba(239,68,68,0.35);
+            animation: apPulse 1.1s infinite;
+          }
+          .ap-go-btn {
+            border-color: rgba(250,204,21,0.55);
+            background: rgba(250,204,21,0.16);
+            color: #fef08a;
+            font-size: 12.5px;
+            font-weight: 900;
+          }
+          .ap-go-btn:hover { background: rgba(250,204,21,0.28); color: #fff; }
+          @keyframes apPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.45); }
+            50% { box-shadow: 0 0 0 5px rgba(239,68,68,0); }
+          }
+          .ap-status-bar {
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+            padding: 6px 8px;
+            border-radius: 7px;
+            font-size: 11.4px;
+            font-weight: 700;
+            line-height: 1.3;
+            background: rgba(46,230,214,0.12);
+            border: 1px solid rgba(46,230,214,0.38);
+            color: #99f6e4;
+          }
+          .ap-status-bar.visible { display: flex; }
+          .ap-status-bar.thinking {
+            background: rgba(239,68,68,0.16);
+            border-color: rgba(239,68,68,0.58);
+            color: #fca5a5;
+          }
+          .ap-status-bar.error {
+            background: rgba(239,68,68,0.14);
+            border-color: rgba(239,68,68,0.48);
+            color: #fecaca;
+          }
+          .ap-timer-track {
+            display: none;
+            width: 100%;
+            height: 3px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.12);
+            overflow: hidden;
+          }
+          .ap-timer-track.visible { display: block; }
+          .ap-timer-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #2ee6d6, #facc15);
+            transition: width 0.12s linear;
+          }
+          .ap-ai-card {
+            flex-shrink: 0;
+            border-radius: 10px;
+            border: 1.5px solid rgba(46,230,214,0.68);
+            background: linear-gradient(180deg, rgba(14, 31, 46, 0.98), rgba(10, 20, 32, 0.98));
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(46,230,214,0.12);
+          }
+          .ap-ai-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 8px 10px;
+            background: rgba(46,230,214,0.1);
+            border-bottom: 1px solid rgba(46,230,214,0.22);
+            cursor: pointer;
+          }
+          .ap-ai-title {
+            font-size: 12px;
+            font-weight: 900;
+            color: #5eead4;
+            min-width: 0;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .ap-ai-x {
+            border: 0;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 4px;
+          }
+          .ap-ai-x:hover { color: #fca5a5; }
+          .ap-ai-body {
+            padding: 8px 10px 10px;
+            font-size: 12.2px;
+            line-height: 1.48;
+            color: #f1f5f9;
+          }
+          .ap-ai-card.collapsed .ap-ai-body { display: none; }
+          .ap-ai-sum {
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 6px;
+          }
+          .art-num-hl {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: rgba(250, 204, 21, 0.22);
+            border: 1px solid rgba(250, 204, 21, 0.78);
+            color: #fef08a;
+            font-weight: 900;
+          }
+          .ap-scope-note {
+            font-size: 10.5px;
+            color: #5eead4;
+            opacity: 0.85;
+            margin-top: 5px;
+          }
+          .ap-ask-fallback-btn {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(250,204,21,0.55);
+            background: rgba(250,204,21,0.14);
+            color: #fef08a;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+          }
+          .ap-ask-fallback-btn:hover { background: rgba(250,204,21,0.24); color: #fff; }
           .ap-tabs {
             display: flex;
             gap: 6px;
@@ -7086,13 +7269,17 @@
           }
           .ap-list {
             flex: 1;
+            min-height: 0;
             overflow-y: auto;
-            padding: 8px 9px 10px;
+            padding: 8px 9px 12px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 7px;
           }
+          .ap-list::-webkit-scrollbar { width: 6px; }
+          .ap-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
           .ap-card {
+            flex-shrink: 0;
             border-radius: 10px;
             border: 1px solid rgba(255,255,255,0.11);
             background: rgba(15, 24, 38, 0.92);
@@ -7216,6 +7403,10 @@
       }
 
       function closeWhatArticlesPopup() {
+        if (typeof articlesPopupCleanup === "function") {
+          try { articlesPopupCleanup(); } catch (_) {}
+          articlesPopupCleanup = null;
+        }
         if (articlesPipWindow) {
           try { articlesPipWindow.close(); } catch (_) {}
           articlesPipWindow = null;
@@ -7226,32 +7417,426 @@
         }
       }
 
+      const ARTICLE_POPUP_DOC_TITLES = [
+        "NG შტატის სისხლის სამართლის კოდექსი",
+        "NG შტატის ადმინისტრაციულ სამართალდარღვევათა კოდექსი",
+        "NG შტატის საგზაო კოდექსი"
+      ];
+
+      function normalizeArticlesPopupStt(raw) {
+        return String(raw || "")
+          .replace(/თავმორჩილებლობ\S*/gi, "დაუმორჩილებლობა")
+          .replace(/დავუმორჩილ\S*/gi, "დაუმორჩილებლობა")
+          .replace(/მანქანის\s+გადაცემ\S*/gi, "მანქანის გატაცება")
+          .replace(/არარეგალურ/gi, "არალეგალურ")
+          .replace(/ბუხრებ\S*/gi, "მუხლები")
+          .replace(/ბუხარ\S*/gi, "მუხლი")
+          .replace(/დავიჯერე/gi, "დავიჭირე")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
       function buildWhatArticlesPopupDOM(targetDoc, isFallback, topItemsList) {
         const root = targetDoc.createElement("div");
         root.className = "ap-root";
         root.innerHTML = `
           <div class="ap-head${isFallback ? " draggable" : ""}">
             <div class="ap-brand"><span>📌</span><span>რა მუხლი? — სწრაფი ცნობარი</span></div>
-            <button type="button" class="ap-close" data-ref="close" title="დახურვა">✕</button>
+            <div class="ap-head-actions">
+              <button type="button" class="ap-head-btn active" data-ref="autoSpeak" title="ავტო-გახმოვანება პასუხზე">🔊</button>
+              <button type="button" class="ap-head-btn" data-ref="stopAudio" title="ხმის გაჩერება">⏹</button>
+              <button type="button" class="ap-close" data-ref="close" title="დახურვა">✕</button>
+            </div>
           </div>
           <div class="ap-toolbar">
-            <input type="text" class="ap-search" data-ref="search" placeholder="🔍 მოძებნე (მაგ: თავდასხმა, 289, იარაღი)..." />
+            <form class="ap-search-row" data-ref="searchForm">
+              <input type="text" class="ap-search" data-ref="search" placeholder="🔍 იკითხე ან ჩაწერე მუხლი (მაგ: თავდასხმა, 289)..." />
+              <button type="button" class="ap-mic-btn" data-ref="mic" title="ხმით კითხვა (მხოლოდ მუხლებში)">🎙️</button>
+              <button type="submit" class="ap-go-btn" data-ref="go" title="მოძებნე მხოლოდ მუხლებში">➤</button>
+            </form>
+            <div class="ap-status-bar" data-ref="statusBar">
+              <div data-ref="statusText"></div>
+              <div class="ap-timer-track" data-ref="timerTrack"><div class="ap-timer-fill" data-ref="timerFill"></div></div>
+            </div>
             <div class="ap-tabs">
               <button type="button" class="ap-tab active" data-tab="top">📌 ტოპ (${topItemsList.length})</button>
               <button type="button" class="ap-tab" data-tab="all">📚 ყველა (${NG_ALL_REFERENCE_ARTICLES.length})</button>
             </div>
           </div>
           <div class="ap-list" data-ref="list"></div>
-          <div class="ap-foot">⏱️ სსკ: 1 წელი = 5 წთ OOC · მაქს. 30 წთ (მძიმე 45 წთ)</div>
+          <div class="ap-foot">⚖️ ძებნა შეზღუდულია მხოლოდ მუხლებზე (სსკ · ასკ · საგზაო) · 1წ=5წთ OOC</div>
         `;
 
         const listEl = root.querySelector('[data-ref="list"]');
+        const searchForm = root.querySelector('[data-ref="searchForm"]');
         const searchEl = root.querySelector('[data-ref="search"]');
+        const micBtn = root.querySelector('[data-ref="mic"]');
+        const statusBar = root.querySelector('[data-ref="statusBar"]');
+        const statusText = root.querySelector('[data-ref="statusText"]');
+        const timerTrack = root.querySelector('[data-ref="timerTrack"]');
+        const timerFill = root.querySelector('[data-ref="timerFill"]');
+        const autoSpeakBtn = root.querySelector('[data-ref="autoSpeak"]');
+        const stopAudioBtn = root.querySelector('[data-ref="stopAudio"]');
         const closeBtn = root.querySelector('[data-ref="close"]');
         const tabBtns = Array.from(root.querySelectorAll(".ap-tab"));
         let activeTab = "top";
         let openCardId = null;
+        let popupAutoSpeak = true;
+        let aiResult = null;
+        let aiCardCollapsed = false;
+        let askSeq = 0;
 
+        // Voice state (exclusively for Articles Pop-up)
+        let apRec = null;
+        let apListening = false;
+        let apRecFinal = "";
+        let apSilenceTimer = null;
+        let apCountdownInterval = null;
+        let apSilenceDeadline = 0;
+        let apMediaRec = null;
+        let apMediaStream = null;
+        let apMediaChunks = [];
+        let apMediaMime = "audio/webm";
+        let apMediaResolve = null;
+        const AP_SILENCE_MS = 5000;
+
+        function setStatus(mode, text, showTimer = false) {
+          if (!text) {
+            statusBar.className = "ap-status-bar";
+            statusText.textContent = "";
+            timerTrack.classList.remove("visible");
+            return;
+          }
+          statusBar.className = "ap-status-bar visible" + (mode ? " " + mode : "");
+          statusText.textContent = text;
+          timerTrack.classList.toggle("visible", Boolean(showTimer));
+        }
+
+        function clearMicTimers() {
+          if (apSilenceTimer) { clearTimeout(apSilenceTimer); apSilenceTimer = null; }
+          if (apCountdownInterval) { clearInterval(apCountdownInterval); apCountdownInterval = null; }
+          timerTrack.classList.remove("visible");
+          timerFill.style.width = "100%";
+        }
+
+        function releaseApMediaStream() {
+          if (apMediaStream && typeof apMediaStream.getTracks === "function") {
+            try { apMediaStream.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} }); } catch (_) {}
+          }
+          apMediaStream = null;
+        }
+
+        function stopApMediaRecorderAndGetBlob(discard) {
+          const mr = apMediaRec;
+          apMediaRec = null;
+          if (!mr) {
+            releaseApMediaStream();
+            return Promise.resolve(null);
+          }
+          if (discard) {
+            const r = apMediaResolve;
+            apMediaResolve = null;
+            apMediaChunks = [];
+            try { mr.onstop = null; if (mr.state !== "inactive") mr.stop(); } catch (_) {}
+            releaseApMediaStream();
+            if (r) r(null);
+            return Promise.resolve(null);
+          }
+          return new Promise((resolve) => {
+            let done = false;
+            const finish = (blob) => {
+              if (done) return;
+              done = true;
+              releaseApMediaStream();
+              resolve(blob);
+            };
+            apMediaResolve = finish;
+            try {
+              if (mr.state !== "inactive") mr.stop();
+              else finish(apMediaChunks.length ? new Blob(apMediaChunks, { type: apMediaMime }) : null);
+            } catch (_) {
+              finish(null);
+            }
+            setTimeout(() => finish(null), 700);
+          });
+        }
+
+        async function startApHybridRecorder() {
+          try {
+            if (typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+            const savedId = String(localStorage.getItem("jmr_mic_device_id_v1") || "");
+            const audioConstraint = savedId ? { deviceId: { ideal: savedId } } : true;
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint });
+            if (!apListening) {
+              stream.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} });
+              return;
+            }
+            apMediaStream = stream;
+            const cands = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+            const mime = (typeof window.MediaRecorder.isTypeSupported === "function")
+              ? (cands.find((c) => window.MediaRecorder.isTypeSupported(c)) || "")
+              : "";
+            const mr = mime
+              ? new window.MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 24000 })
+              : new window.MediaRecorder(stream);
+            apMediaRec = mr;
+            apMediaChunks = [];
+            apMediaMime = mr.mimeType || mime || "audio/webm";
+            mr.ondataavailable = (ev) => { if (ev?.data?.size > 0) apMediaChunks.push(ev.data); };
+            mr.onstop = () => {
+              const chunks = apMediaChunks.slice();
+              const resolver = apMediaResolve;
+              apMediaChunks = [];
+              apMediaResolve = null;
+              if (resolver) resolver(chunks.length ? new Blob(chunks, { type: apMediaMime }) : null);
+            };
+            mr.start(250);
+          } catch (_) {
+            releaseApMediaStream();
+          }
+        }
+
+        async function transcribeApBlob(blob) {
+          if (!blob || blob.size < 450) return "";
+          try {
+            const b64 = await new Promise((resolve, reject) => {
+              const fr = new FileReader();
+              fr.onload = () => {
+                const s = String(fr.result || "");
+                const i = s.indexOf(",");
+                resolve(i >= 0 ? s.slice(i + 1) : s);
+              };
+              fr.onerror = reject;
+              fr.readAsDataURL(blob);
+            });
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 5000);
+            const r = await fetch("/api/stt", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ audioBase64: b64, mimeType: blob.type || apMediaMime, lang: "ka" }),
+              signal: ctrl.signal
+            });
+            clearTimeout(t);
+            if (!r.ok) return "";
+            const data = await r.json().catch(() => ({}));
+            return (data && data.ok && data.text) ? String(data.text).trim() : "";
+          } catch (_) {
+            return "";
+          }
+        }
+
+        function armApSilenceTimer() {
+          clearMicTimers();
+          apSilenceDeadline = Date.now() + AP_SILENCE_MS;
+          timerTrack.classList.add("visible");
+          apCountdownInterval = setInterval(() => {
+            if (!apListening) { clearMicTimers(); return; }
+            const rem = Math.max(0, apSilenceDeadline - Date.now());
+            const pct = Math.max(0, Math.min(100, (rem / AP_SILENCE_MS) * 100));
+            timerFill.style.width = `${pct.toFixed(1)}%`;
+            const sec = Math.ceil(rem / 1000);
+            statusText.textContent = `🎙️ გისმენ (მხოლოდ მუხლები)... ${sec} წმ`;
+          }, 120);
+          apSilenceTimer = setTimeout(() => {
+            if (apListening) stopArticlesPopupMic(false);
+          }, AP_SILENCE_MS);
+        }
+
+        async function stopArticlesPopupMic(cancel) {
+          if (!apListening && !apRec && !apMediaRec) return;
+          apListening = false;
+          clearMicTimers();
+          micBtn.classList.remove("listening");
+          micBtn.textContent = "🎙️";
+          const rec = apRec;
+          apRec = null;
+          if (rec) {
+            try { rec.onend = null; rec.onerror = null; rec.onresult = null; cancel ? rec.abort() : rec.stop(); } catch (_) {}
+          }
+          if (cancel) {
+            await stopApMediaRecorderAndGetBlob(true);
+            setStatus("", "");
+            return;
+          }
+          let webText = String(apRecFinal || searchEl.value || "").trim();
+          const blob = await stopApMediaRecorderAndGetBlob(false);
+          if (blob && blob.size >= 450) {
+            setStatus("thinking", "🔴 ხმის გაშიფვრა...");
+            const sttText = await transcribeApBlob(blob);
+            if (sttText) webText = sttText;
+          }
+          const finalQ = normalizeArticlesPopupStt(webText);
+          if (!finalQ) {
+            setStatus("error", "🎙️ ხმა ვერ დაფიქსირდა — სცადე თავიდან");
+            setTimeout(() => { if (!apListening) setStatus("", ""); }, 2400);
+            return;
+          }
+          searchEl.value = finalQ;
+          renderList();
+          runArticlePopupQuery(finalQ, true);
+        }
+
+        function startArticlesPopupMic() {
+          if (apListening) {
+            stopArticlesPopupMic(false);
+            return;
+          }
+          const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!Ctor && !navigator.mediaDevices?.getUserMedia) {
+            setStatus("error", "მიკროფონი ამ ბრაუზერში მიუწვდომელია");
+            return;
+          }
+          stopSpeaking();
+          apListening = true;
+          apRecFinal = "";
+          micBtn.classList.add("listening");
+          micBtn.textContent = "⏹";
+          setStatus("", "🎙️ ისაუბრე (მხოლოდ მუხლებში)... 5 წმ", true);
+          startApHybridRecorder();
+          armApSilenceTimer();
+
+          if (Ctor) {
+            try {
+              const rec = new Ctor();
+              rec.lang = "ka-GE";
+              rec.interimResults = true;
+              rec.continuous = true;
+              rec.onresult = (ev) => {
+                if (!apListening) return;
+                let finalStr = "";
+                let interimStr = "";
+                for (let i = 0; i < ev.results.length; i++) {
+                  const t = ev.results[i][0]?.transcript || "";
+                  if (ev.results[i].isFinal) finalStr += t + " ";
+                  else interimStr += t;
+                }
+                const combined = (finalStr + interimStr).trim();
+                if (combined) {
+                  apRecFinal = combined;
+                  searchEl.value = combined;
+                  renderList();
+                  armApSilenceTimer();
+                }
+              };
+              rec.onerror = (ev) => {
+                if (!apListening) return;
+                if (ev?.error === "not-allowed" || ev?.error === "service-not-allowed") {
+                  stopArticlesPopupMic(true);
+                  setStatus("error", "მიკროფონის უფლება დაბლოკილია ბრაუზერში");
+                }
+              };
+              rec.onend = () => {
+                if (apListening) stopArticlesPopupMic(false);
+              };
+              apRec = rec;
+              rec.start();
+            } catch (_) {
+              // Hybrid MediaRecorder still captures audio cleanly if SpeechRecognition throws
+            }
+          }
+        }
+
+        async function runArticlePopupQuery(rawQuery, fromVoice = false) {
+          const q = normalizeArticlesPopupStt(rawQuery);
+          if (!q) return;
+          const mySeq = ++askSeq;
+          setStatus("thinking", "🔴 ბოტი ახლა ფიქრობს (მხოლოდ მუხლებში)... გთხოვთ დაელოდოთ");
+          try {
+            rpTrack({ type: "search", server: "ng", label: q });
+          } catch (_) {}
+
+          // Local search strictly inside NG SSK / ASK / Road Code ONLY
+          let localArticleExcerpts = [];
+          try {
+            const loc = engine.search(q, { allowedDocTitles: ARTICLE_POPUP_DOC_TITLES, skipAdvice: true });
+            localArticleExcerpts = (loc && Array.isArray(loc.results) ? loc.results : []).slice(0, 6).map((m) => ({
+              docId: m.docId,
+              chunkId: m.id,
+              docTitle: m.docTitle,
+              docUrl: m.docUrl,
+              heading: m.heading,
+              text: m.text
+            }));
+          } catch (_) {}
+
+          try {
+            const resp = await fetch("/api/ask", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                question: q,
+                excerpts: localArticleExcerpts,
+                articlesOnly: true
+              })
+            });
+            if (mySeq !== askSeq) return;
+            const data = await resp.json().catch(() => ({}));
+            if (data && data.ok && data.summary) {
+              aiResult = {
+                query: q,
+                summary: String(data.summary || "").trim(),
+                bullets: Array.isArray(data.bullets) ? data.bullets.filter(Boolean).slice(0, 5) : [],
+                speech: String(data.speech || data.summary || "").trim()
+              };
+              aiCardCollapsed = false;
+              setStatus("", "");
+              renderList();
+              listEl.scrollTop = 0;
+              if (popupAutoSpeak || fromVoice) {
+                speakText(aiResult.speech || aiResult.summary, null);
+              }
+              return;
+            }
+            if (localArticleExcerpts.length) {
+              const top = localArticleExcerpts[0];
+              const simp = engine.simplifyLegalSnippet ? engine.simplifyLegalSnippet(top.text, 240) : String(top.text || "").slice(0, 240);
+              aiResult = {
+                query: q,
+                summary: `${top.docTitle} — ${top.heading}`,
+                bullets: [simp],
+                speech: `${top.heading}. ${simp}`
+              };
+              aiCardCollapsed = false;
+              setStatus("", "");
+              renderList();
+              if (popupAutoSpeak || fromVoice) speakText(aiResult.speech, null);
+              return;
+            }
+            aiResult = {
+              query: q,
+              summary: String(data?.error || "ეს ფანჯარა მხოლოდ NG Georgia-ს მუხლებს ეძებს (სსკ, ასკ, საგზაო) — შესაბამისი მუხლი ვერ მოიძებნა."),
+              bullets: [],
+              speech: "შესაბამისი მუხლი ვერ მოიძებნა. ეს ფანჯარა მხოლოდ მუხლებს ეძებს."
+            };
+            aiCardCollapsed = false;
+            setStatus("", "");
+            renderList();
+            if (popupAutoSpeak || fromVoice) speakText(aiResult.speech, null);
+          } catch (_) {
+            if (mySeq !== askSeq) return;
+            setStatus("error", "მუხლის მოძიება დროებით ვერ მოხერხდა");
+          }
+        }
+
+        articlesPopupCleanup = () => {
+          stopArticlesPopupMic(true);
+        };
+
+        autoSpeakBtn.addEventListener("click", () => {
+          popupAutoSpeak = !popupAutoSpeak;
+          autoSpeakBtn.classList.toggle("active", popupAutoSpeak);
+          autoSpeakBtn.textContent = popupAutoSpeak ? "🔊" : "🔇";
+          autoSpeakBtn.title = popupAutoSpeak ? "ავტო-გახმოვანება: ჩართული" : "ავტო-გახმოვანება: გამორთული";
+        });
+        stopAudioBtn.addEventListener("click", () => stopSpeaking());
+        micBtn.addEventListener("click", startArticlesPopupMic);
+        searchForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const q = (searchEl.value || "").trim();
+          if (!q) return;
+          runArticlePopupQuery(q, false);
+        });
         closeBtn.addEventListener("click", closeWhatArticlesPopup);
 
         function renderList() {
@@ -7263,12 +7848,60 @@
             return hay.includes(q);
           });
           listEl.innerHTML = "";
+
+          if (aiResult) {
+            const aiCard = targetDoc.createElement("div");
+            aiCard.className = "ap-ai-card" + (aiCardCollapsed ? " collapsed" : "");
+            const bulletsHtml = (aiResult.bullets || [])
+              .map((b) => `<div class="ap-det">${formatWithHighlightedArticles(b)}</div>`)
+              .join("");
+            const copyTxt = [aiResult.summary, ...(aiResult.bullets || [])].filter(Boolean).join("\n");
+            aiCard.innerHTML = `
+              <div class="ap-ai-head" data-act="toggleAi">
+                <span class="ap-ai-title">⚖️ ნაპოვნი მუხლი: ${escapeHtml(aiResult.query)}</span>
+                <button type="button" class="ap-ai-x" data-act="closeAi" title="დამალვა">✕</button>
+              </div>
+              <div class="ap-ai-body">
+                <div class="ap-ai-sum">${formatWithHighlightedArticles(aiResult.summary)}</div>
+                ${bulletsHtml}
+                <div class="ap-scope-note">🔒 ძებნა მხოლოდ მუხლებში (სსკ / ასკ / საგზაო)</div>
+                <div class="ap-actions">
+                  <button type="button" class="ap-btn" data-act="aiSpeak">🔊 მოსმენა</button>
+                  <button type="button" class="ap-btn" data-act="aiCopy">📋 კოპირება</button>
+                </div>
+              </div>
+            `;
+            aiCard.querySelector('[data-act="toggleAi"]').addEventListener("click", (ev) => {
+              if (ev.target && ev.target.closest('[data-act="closeAi"]')) return;
+              aiCardCollapsed = !aiCardCollapsed;
+              aiCard.classList.toggle("collapsed", aiCardCollapsed);
+            });
+            aiCard.querySelector('[data-act="closeAi"]').addEventListener("click", () => {
+              aiResult = null;
+              renderList();
+            });
+            aiCard.querySelector('[data-act="aiSpeak"]').addEventListener("click", () => {
+              speakText(aiResult.speech || aiResult.summary, null);
+            });
+            const aiCopyBtn = aiCard.querySelector('[data-act="aiCopy"]');
+            aiCopyBtn.addEventListener("click", () => {
+              const done = () => {
+                aiCopyBtn.textContent = "✅ დაკოპირდა";
+                setTimeout(() => { aiCopyBtn.textContent = "📋 კოპირება"; }, 1500);
+              };
+              try {
+                (targetDoc.defaultView?.navigator || navigator).clipboard.writeText(copyTxt).then(done).catch(() => {});
+              } catch (_) {}
+            });
+            listEl.appendChild(aiCard);
+          }
+
           for (const it of filtered) {
             const card = targetDoc.createElement("div");
             card.className = "ap-card" + (openCardId === it.id ? " open" : "");
             const shortCode = String(it.code || "").replace(/მუხლი\s*/g, "").trim();
             const detailsHtml = (it.details || [])
-              .map((line) => `<div class="ap-det">${escapeHtml(line)}</div>`)
+              .map((line) => `<div class="ap-det">${formatWithHighlightedArticles(line)}</div>`)
               .join("");
             const copyLine = `${it.title} — ${it.code} — ${it.duration}`;
             card.innerHTML = `
@@ -7310,7 +7943,16 @@
             listEl.appendChild(card);
           }
           if (!filtered.length) {
-            listEl.innerHTML = `<div style="color:#94a3b8;font-size:12px;padding:12px;text-align:center;">მუხლი ვერ მოიძებნა</div>`;
+            const emptyWrap = targetDoc.createElement("div");
+            emptyWrap.style.cssText = "color:#94a3b8;font-size:12px;padding:10px 8px;text-align:center;flex-shrink:0;";
+            emptyWrap.innerHTML = `
+              <div>სწრაფ სიაში არ არის — მოძებნე სრულ კოდექსებში:</div>
+              <button type="button" class="ap-ask-fallback-btn" data-act="askFull">⚖️ მოძებნე „${escapeHtml(searchEl.value.trim())}“ (სსკ / ასკ / საგზაო)</button>
+            `;
+            emptyWrap.querySelector('[data-act="askFull"]').addEventListener("click", () => {
+              runArticlePopupQuery(searchEl.value.trim(), false);
+            });
+            listEl.appendChild(emptyWrap);
           }
         }
 
@@ -7344,7 +7986,13 @@
             const built = buildWhatArticlesPopupDOM(win.document, false, items);
             win.document.body.innerHTML = "";
             win.document.body.appendChild(built.root);
-            win.addEventListener("pagehide", () => { articlesPipWindow = null; });
+            win.addEventListener("pagehide", () => {
+              if (typeof articlesPopupCleanup === "function") {
+                try { articlesPopupCleanup(); } catch (_) {}
+                articlesPopupCleanup = null;
+              }
+              articlesPipWindow = null;
+            });
             return;
           } catch (err) {
             console.warn("Articles PiP fallback:", err);
