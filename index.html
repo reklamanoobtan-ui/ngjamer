@@ -1517,10 +1517,110 @@
     }
 
     .modal-body {
+      flex: 1;
+      min-height: 0;
       padding: 18px 22px;
       overflow-y: auto;
       display: grid;
       gap: 12px;
+      align-content: start;
+    }
+
+    .modal-followup {
+      flex-shrink: 0;
+      border-top: 1px solid rgba(46, 230, 214, 0.28);
+      background: linear-gradient(180deg, rgba(10, 20, 28, 0.98), rgba(7, 14, 20, 0.99));
+      padding: 11px 18px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .modal-followup-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-followup-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .modal-followup-thread {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .modal-followup-thread.has-items { display: flex; }
+    .modal-followup-thread.collapsed { display: none; }
+    .modal-followup-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-followup-mic {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .modal-followup-mic:hover {
+      border-color: var(--accent);
+      background: rgba(46, 230, 214, 0.15);
+    }
+    .modal-followup-mic.listening {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.28);
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3);
+    }
+    .modal-followup-mic-bar {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(46, 230, 214, 0.12);
+      border: 1px solid rgba(46, 230, 214, 0.36);
+      color: #99f6e4;
+    }
+    .modal-followup-mic-bar.visible { display: flex; }
+    .modal-followup-mic-bar.error {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .modal-followup-timer {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .modal-followup-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #2ee6d6, #facc15);
+      transition: width 0.12s linear;
     }
 
     .modal-simple-card {
@@ -3240,6 +3340,26 @@
       </div>
 
       <div class="modal-body" id="modalBody"></div>
+
+      <div class="modal-followup" id="modalFollowupBox">
+        <div class="modal-followup-head">
+          <span class="modal-followup-label" id="modalFollowupLabel">💬 ჩაკითხვა ამ წესის გარშემო</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button id="modalFollowupToggleBtn" class="ctrl-btn" type="button" style="display:none;padding:3px 9px;font-size:11.5px;">▾ ჩაკეცვა</button>
+            <button id="modalFollowupClearBtn" class="ctrl-btn" type="button" style="display:none;padding:3px 9px;font-size:11.5px;">🗑️ გასუფთავება</button>
+          </div>
+        </div>
+        <div class="modal-followup-thread" id="modalFollowupThread"></div>
+        <div class="modal-followup-mic-bar" id="modalFollowupMicBar">
+          <span id="modalFollowupMicText"></span>
+          <div class="modal-followup-timer"><div class="modal-followup-timer-fill" id="modalFollowupTimerFill"></div></div>
+        </div>
+        <form class="modal-followup-form" id="modalFollowupForm">
+          <input id="modalFollowupInput" class="followup-input" type="text" placeholder="💬 ჩაეკითხე ამ წესის გარშემო (მაგ: რა აკრძალულია? რამდენი კაცი? რა სასჯელია?)..." />
+          <button id="modalFollowupMicBtn" class="modal-followup-mic" type="button" title="ხმით ჩაკითხვა ამ წესზე">🎙️</button>
+          <button class="followup-send" type="submit">ჩაკითხვა →</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -9188,10 +9308,415 @@
       const modalTabSimple = document.getElementById("modalTabSimple");
       const modalTabOfficial = document.getElementById("modalTabOfficial");
       const modalArticleFilter = document.getElementById("modalArticleFilter");
+      const modalFollowupLabel = document.getElementById("modalFollowupLabel");
+      const modalFollowupThread = document.getElementById("modalFollowupThread");
+      const modalFollowupForm = document.getElementById("modalFollowupForm");
+      const modalFollowupInput = document.getElementById("modalFollowupInput");
+      const modalFollowupMicBtn = document.getElementById("modalFollowupMicBtn");
+      const modalFollowupMicBar = document.getElementById("modalFollowupMicBar");
+      const modalFollowupMicText = document.getElementById("modalFollowupMicText");
+      const modalFollowupTimerFill = document.getElementById("modalFollowupTimerFill");
+      const modalFollowupToggleBtn = document.getElementById("modalFollowupToggleBtn");
+      const modalFollowupClearBtn = document.getElementById("modalFollowupClearBtn");
 
       let currentModalDoc = null;
       let currentModalTab = "simple";
       let currentHighlightChunkId = null;
+      let modalChatDocId = null;
+      let modalChatHistory = [];
+      let modalFollowupCollapsed = false;
+
+      // Modal-scoped voice capture (5s silence auto-stop + hybrid /api/stt)
+      let modalRec = null;
+      let modalListening = false;
+      let modalRecFinal = "";
+      let modalSilenceTimer = null;
+      let modalCountdownInt = null;
+      let modalSilenceDeadline = 0;
+      let modalMediaRec = null;
+      let modalMediaStream = null;
+      let modalMediaChunks = [];
+      let modalMediaMime = "audio/webm";
+      let modalMediaResolve = null;
+
+      function setModalMicStatus(text, isErr = false) {
+        if (!modalFollowupMicBar || !modalFollowupMicText) return;
+        if (!text) {
+          modalFollowupMicBar.className = "modal-followup-mic-bar";
+          modalFollowupMicText.textContent = "";
+          return;
+        }
+        modalFollowupMicBar.className = "modal-followup-mic-bar visible" + (isErr ? " error" : "");
+        modalFollowupMicText.textContent = text;
+      }
+
+      function clearModalMicTimers() {
+        if (modalSilenceTimer) { clearTimeout(modalSilenceTimer); modalSilenceTimer = null; }
+        if (modalCountdownInt) { clearInterval(modalCountdownInt); modalCountdownInt = null; }
+        if (modalFollowupTimerFill) modalFollowupTimerFill.style.width = "100%";
+      }
+
+      function releaseModalMediaStream() {
+        if (modalMediaStream && typeof modalMediaStream.getTracks === "function") {
+          try { modalMediaStream.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} }); } catch (_) {}
+        }
+        modalMediaStream = null;
+      }
+
+      function stopModalMediaRecorder(discard) {
+        const mr = modalMediaRec;
+        modalMediaRec = null;
+        if (!mr) {
+          releaseModalMediaStream();
+          return Promise.resolve(null);
+        }
+        if (discard) {
+          const r = modalMediaResolve;
+          modalMediaResolve = null;
+          modalMediaChunks = [];
+          try { mr.onstop = null; if (mr.state !== "inactive") mr.stop(); } catch (_) {}
+          releaseModalMediaStream();
+          if (r) r(null);
+          return Promise.resolve(null);
+        }
+        return new Promise((resolve) => {
+          let done = false;
+          const finish = (blob) => {
+            if (done) return;
+            done = true;
+            releaseModalMediaStream();
+            resolve(blob);
+          };
+          modalMediaResolve = finish;
+          try {
+            if (mr.state !== "inactive") mr.stop();
+            else finish(modalMediaChunks.length ? new Blob(modalMediaChunks, { type: modalMediaMime }) : null);
+          } catch (_) { finish(null); }
+          setTimeout(() => finish(null), 700);
+        });
+      }
+
+      async function startModalHybridRecorder() {
+        try {
+          if (typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+          const savedId = String(localStorage.getItem("jmr_mic_device_id_v1") || "");
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: savedId ? { deviceId: { ideal: savedId } } : true });
+          if (!modalListening) {
+            stream.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} });
+            return;
+          }
+          modalMediaStream = stream;
+          const cands = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+          const mime = (typeof window.MediaRecorder.isTypeSupported === "function")
+            ? (cands.find((c) => window.MediaRecorder.isTypeSupported(c)) || "")
+            : "";
+          const mr = mime
+            ? new window.MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 24000 })
+            : new window.MediaRecorder(stream);
+          modalMediaRec = mr;
+          modalMediaChunks = [];
+          modalMediaMime = mr.mimeType || mime || "audio/webm";
+          mr.ondataavailable = (ev) => { if (ev?.data?.size > 0) modalMediaChunks.push(ev.data); };
+          mr.onstop = () => {
+            const chunks = modalMediaChunks.slice();
+            const resolver = modalMediaResolve;
+            modalMediaChunks = [];
+            modalMediaResolve = null;
+            if (resolver) resolver(chunks.length ? new Blob(chunks, { type: modalMediaMime }) : null);
+          };
+          mr.start(250);
+        } catch (_) {
+          releaseModalMediaStream();
+        }
+      }
+
+      function armModalSilenceTimer() {
+        clearModalMicTimers();
+        const SILENCE_MS = 5000;
+        modalSilenceDeadline = Date.now() + SILENCE_MS;
+        modalCountdownInt = setInterval(() => {
+          if (!modalListening) { clearModalMicTimers(); return; }
+          const rem = Math.max(0, modalSilenceDeadline - Date.now());
+          if (modalFollowupTimerFill) modalFollowupTimerFill.style.width = `${Math.max(0, Math.min(100, (rem / SILENCE_MS) * 100)).toFixed(1)}%`;
+          setModalMicStatus(`🎙️ გისმენ ამ წესის გარშემო... ${Math.ceil(rem / 1000)} წმ`);
+        }, 120);
+        modalSilenceTimer = setTimeout(() => {
+          if (modalListening) stopModalFollowupMic(false);
+        }, SILENCE_MS);
+      }
+
+      async function stopModalFollowupMic(cancel) {
+        if (!modalListening && !modalRec && !modalMediaRec) return;
+        modalListening = false;
+        clearModalMicTimers();
+        if (modalFollowupMicBtn) {
+          modalFollowupMicBtn.classList.remove("listening");
+          modalFollowupMicBtn.textContent = "🎙️";
+        }
+        const rec = modalRec;
+        modalRec = null;
+        if (rec) {
+          try { rec.onend = null; rec.onerror = null; rec.onresult = null; cancel ? rec.abort() : rec.stop(); } catch (_) {}
+        }
+        if (cancel) {
+          await stopModalMediaRecorder(true);
+          setModalMicStatus("");
+          return;
+        }
+        let text = String(modalRecFinal || (modalFollowupInput ? modalFollowupInput.value : "") || "").trim();
+        const blob = await stopModalMediaRecorder(false);
+        if (blob && blob.size >= 450) {
+          setModalMicStatus("🔴 ხმის გაშიფვრა...");
+          try {
+            const b64 = await new Promise((resolve, reject) => {
+              const fr = new FileReader();
+              fr.onload = () => { const s = String(fr.result || ""); const i = s.indexOf(","); resolve(i >= 0 ? s.slice(i + 1) : s); };
+              fr.onerror = reject;
+              fr.readAsDataURL(blob);
+            });
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 5000);
+            const r = await fetch("/api/stt", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ audioBase64: b64, mimeType: blob.type || modalMediaMime, lang: "ka" }),
+              signal: ctrl.signal
+            });
+            clearTimeout(t);
+            const d = r.ok ? await r.json().catch(() => ({})) : {};
+            if (d && d.ok && d.text) text = String(d.text).trim();
+          } catch (_) {}
+        }
+        setModalMicStatus("");
+        const finalQ = normalizeArticlesPopupStt(text);
+        if (!finalQ) {
+          setModalMicStatus("🎙️ ხმა ვერ დაფიქსირდა — სცადე თავიდან", true);
+          setTimeout(() => { if (!modalListening) setModalMicStatus(""); }, 2400);
+          return;
+        }
+        if (modalFollowupInput) modalFollowupInput.value = "";
+        askModalDocFollowup(finalQ);
+      }
+
+      function startModalFollowupMic() {
+        if (modalListening) {
+          stopModalFollowupMic(false);
+          return;
+        }
+        const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Ctor && !navigator.mediaDevices?.getUserMedia) {
+          setModalMicStatus("მიკროფონი ამ ბრაუზერში მიუწვდომელია", true);
+          return;
+        }
+        stopSpeaking();
+        modalListening = true;
+        modalRecFinal = "";
+        if (modalFollowupMicBtn) {
+          modalFollowupMicBtn.classList.add("listening");
+          modalFollowupMicBtn.textContent = "⏹";
+        }
+        setModalMicStatus("🎙️ ისაუბრე ამ წესის გარშემო... 5 წმ");
+        startModalHybridRecorder();
+        armModalSilenceTimer();
+        if (Ctor) {
+          try {
+            const rec = new Ctor();
+            rec.lang = "ka-GE";
+            rec.interimResults = true;
+            rec.continuous = true;
+            rec.onresult = (ev) => {
+              if (!modalListening) return;
+              let fin = "", inter = "";
+              for (let i = 0; i < ev.results.length; i++) {
+                const t = ev.results[i][0]?.transcript || "";
+                if (ev.results[i].isFinal) fin += t + " ";
+                else inter += t;
+              }
+              const comb = (fin + inter).trim();
+              if (comb) {
+                modalRecFinal = comb;
+                if (modalFollowupInput) modalFollowupInput.value = comb;
+                armModalSilenceTimer();
+              }
+            };
+            rec.onerror = (ev) => {
+              if (!modalListening) return;
+              if (ev?.error === "not-allowed" || ev?.error === "service-not-allowed") {
+                stopModalFollowupMic(true);
+                setModalMicStatus("მიკროფონის უფლება დაბლოკილია ბრაუზერში", true);
+              }
+            };
+            rec.onend = () => { if (modalListening) stopModalFollowupMic(false); };
+            modalRec = rec;
+            rec.start();
+          } catch (_) {}
+        }
+      }
+
+      function syncModalFollowupControls() {
+        if (!modalFollowupThread) return;
+        const hasItems = modalFollowupThread.children.length > 0;
+        modalFollowupThread.classList.toggle("has-items", hasItems);
+        modalFollowupThread.classList.toggle("collapsed", hasItems && modalFollowupCollapsed);
+        if (modalFollowupToggleBtn) {
+          modalFollowupToggleBtn.style.display = hasItems ? "inline-flex" : "none";
+          modalFollowupToggleBtn.textContent = modalFollowupCollapsed ? "▴ გაშლა" : "▾ ჩაკეცვა";
+        }
+        if (modalFollowupClearBtn) {
+          modalFollowupClearBtn.style.display = hasItems ? "inline-flex" : "none";
+        }
+      }
+
+      function resetModalFollowupUI(doc) {
+        stopModalFollowupMic(true);
+        modalChatDocId = doc ? doc.id : null;
+        modalChatHistory = [];
+        modalFollowupCollapsed = false;
+        if (modalFollowupThread) modalFollowupThread.innerHTML = "";
+        if (modalFollowupInput) {
+          modalFollowupInput.value = "";
+          modalFollowupInput.placeholder = doc
+            ? `💬 ჩაეკითხე „${doc.title}“-ის გარშემო (მაგ: რა აკრძალულია? რა ლიმიტებია?)...`
+            : "💬 ჩაეკითხე ამ წესის გარშემო...";
+        }
+        if (modalFollowupLabel) {
+          modalFollowupLabel.textContent = doc
+            ? `💬 ჩაკითხვა ამ წესზე: „${doc.title}“`
+            : "💬 ჩაკითხვა ამ წესის გარშემო";
+        }
+        syncModalFollowupControls();
+      }
+
+      async function askModalDocFollowup(rawQ) {
+        const q = String(rawQ || "").trim();
+        if (!q || !currentModalDoc || !modalFollowupThread) return;
+        const doc = currentModalDoc;
+        const simp = typeof window.getNGSimplifiedDoc === "function" ? window.getNGSimplifiedDoc(doc) : { summary: "", bullets: [] };
+        rpTrack({ type: "followup_ask", server: "ng", label: `${doc.title}: ${q}`.slice(0, 220) });
+
+        modalFollowupCollapsed = false;
+        const turn = document.createElement("div");
+        turn.className = "followup-turn";
+        turn.innerHTML = `<div class="followup-q">❓ ${escapeHtml(q)}</div><div class="followup-a">${THINKING_RED_HTML}</div>`;
+        modalFollowupThread.appendChild(turn);
+        syncModalFollowupControls();
+        modalFollowupThread.scrollTop = modalFollowupThread.scrollHeight;
+        stopSpeaking();
+        scheduleThinkingCue(450);
+
+        // Excerpts strictly from the currently opened document
+        const matchedChunks = findActiveDocMatchingChunks(q, doc.id, 8);
+        const allDocChunks = engine.chunksByDoc.get(doc.id) || [];
+        const excerpts = matchedChunks.slice();
+        const seenCid = new Set(excerpts.map((e) => String(e.chunkId || "")));
+        if (excerpts.length < 4) {
+          for (const ch of allDocChunks) {
+            if (seenCid.has(String(ch.id))) continue;
+            seenCid.add(String(ch.id));
+            excerpts.push({
+              docId: doc.id,
+              chunkId: ch.id,
+              docTitle: doc.title,
+              docUrl: doc.url,
+              heading: ch.heading || "",
+              text: ch.text || ""
+            });
+            if (excerpts.length >= 6) break;
+          }
+        }
+
+        let ai = null;
+        try {
+          const resp = await fetch("/api/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question: q,
+              excerpts: excerpts.slice(0, 10),
+              focusDocId: doc.id,
+              chatHistory: modalChatHistory.slice(-8),
+              adviceContext: {
+                id: `doc_${doc.id}`,
+                title: doc.title,
+                summary: simp.summary || "",
+                bullets: Array.isArray(simp.bullets) ? simp.bullets : []
+              }
+            })
+          });
+          if (resp.ok) ai = await resp.json().catch(() => null);
+        } catch (_) {}
+        stopThinkingCue();
+
+        if (!currentModalDoc || currentModalDoc.id !== doc.id) return;
+
+        let replySummary = "";
+        let replyBullets = [];
+        let replySpeech = "";
+        if (ai && ai.ok && ai.summary) {
+          replySummary = sanitizeAnswerDisplay(ai.summary);
+          replyBullets = normalizeAnswerBullets(ai.bullets || []);
+          replySpeech = sanitizeAnswerDisplay(ai.speech || ai.summary) || replySummary;
+        } else if (ai && ai.error) {
+          replySummary = sanitizeAnswerDisplay(ai.error);
+          replySpeech = replySummary;
+        } else if (matchedChunks.length) {
+          const top = matchedChunks[0];
+          const simpTxt = engine.simplifyLegalSnippet ? engine.simplifyLegalSnippet(top.text, 260) : String(top.text || "").slice(0, 260);
+          replySummary = `${top.heading}: ${simpTxt}`;
+          replySpeech = replySummary;
+        } else {
+          replySummary = `დოკუმენტში „${doc.title}“ ამ კითხვაზე ზუსტი პუნქტი ვერ მოიძებნა — სცადე სხვა ფორმულირებით.`;
+          replySpeech = replySummary;
+        }
+
+        const histSnippet = [replySummary, ...replyBullets.slice(0, 3)].filter(Boolean).join(" | ").slice(0, 460);
+        modalChatHistory.push({ role: "user", text: q });
+        modalChatHistory.push({ role: "assistant", text: histSnippet });
+        if (modalChatHistory.length > 12) modalChatHistory = modalChatHistory.slice(-12);
+
+        lastSpokenText = replySpeech;
+        const bulletsHtml = replyBullets.length
+          ? `<ul class="followup-a-bullets">${replyBullets.map((b) => `<li>${formatWithHighlightedArticles(b)}</li>`).join("")}</ul>`
+          : "";
+        turn.innerHTML = `
+          <div class="followup-q">❓ ${escapeHtml(q)}</div>
+          <div class="followup-a">${formatWithHighlightedArticles(replySummary)}</div>
+          ${bulletsHtml}
+          <div class="followup-meta">
+            <button type="button" class="ctrl-btn" data-act="speak" style="padding:4px 10px;font-size:12px;">🔊 მოსმენა</button>
+          </div>
+        `;
+        const syncTargets = [turn.querySelector(".followup-a"), turn.querySelector(".followup-a-bullets")].filter(Boolean);
+        const sBtn = turn.querySelector('[data-act="speak"]');
+        if (sBtn) sBtn.addEventListener("click", () => { lastSpokenText = replySpeech; speakText(replySpeech, syncTargets); });
+        modalFollowupThread.scrollTop = modalFollowupThread.scrollHeight;
+        if (autoSpeak && replySpeech) speakText(replySpeech, syncTargets);
+      }
+
+      if (modalFollowupForm) {
+        modalFollowupForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          if (!modalFollowupInput) return;
+          const q = modalFollowupInput.value.trim();
+          if (!q) return;
+          modalFollowupInput.value = "";
+          askModalDocFollowup(q);
+        });
+      }
+      if (modalFollowupMicBtn) {
+        modalFollowupMicBtn.addEventListener("click", startModalFollowupMic);
+      }
+      if (modalFollowupToggleBtn) {
+        modalFollowupToggleBtn.addEventListener("click", () => {
+          modalFollowupCollapsed = !modalFollowupCollapsed;
+          syncModalFollowupControls();
+        });
+      }
+      if (modalFollowupClearBtn) {
+        modalFollowupClearBtn.addEventListener("click", () => {
+          resetModalFollowupUI(currentModalDoc);
+        });
+      }
 
       function renderModalContent() {
         if (!currentModalDoc) return;
@@ -9300,6 +9825,10 @@
         modalTitle.textContent = doc.title;
         modalExtLink.href = doc.url;
 
+        if (modalChatDocId !== doc.id) {
+          resetModalFollowupUI(doc);
+        }
+
         renderModalContent();
         docModal.classList.add("open");
         if (!opts.skipHistory) {
@@ -9323,6 +9852,7 @@
       }
 
       function closeDocModal(opts = {}) {
+        stopModalFollowupMic(true);
         docModal.classList.remove("open");
         currentModalDoc = null;
         currentHighlightChunkId = null;

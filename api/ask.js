@@ -1227,7 +1227,7 @@ function resolveProvider(entry) {
   };
 }
 
-function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "", strictFormat = false, articlesOnly = false) {
+function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "", strictFormat = false, articlesOnly = false, focusDocTitle = "") {
   const sys = [
     "შენ ხარ jamer.live-ის ჭკვიანი, მეგობრული GTA 5 RP მენტორი და NG Georgia (ge-gta.com) კანონებისა და წესების ასისტენტი.",
     "შენი მთავარი მისია: აღიქვი მომხმარებელი ისე, თითქოს სრულიად ნულოვანი GTA 5 RP გამოცდილებით შემოდის — დაეხმარე მას RP სამყაროში, ტერმინებსა და NG Georgia-ს წესებში მარტივად გარკვევაში და მიეცი პრაქტიკული რჩევა, როგორ მოიქცეს თამაშში.",
@@ -1275,6 +1275,16 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
       "- `bullets`-ში ჩაწერე მხოლოდ 1–4 მოკლე კონკრეტული ნაწილი/დამამძიმებელი პირობა ან ჯარიმა ამონარიდებიდან — აკრძალულია ‘💡 რჩევა თამაშში’, ზოგადი შესავალი ან სხვა RP წესების ჩარევა.",
       "- თუ კითხვა საერთოდ არ ეხება მუხლს, დანაშაულს, ჯარიმას ან სამართალდარღვევას (ან მოცემულ 3 კოდექსში არ იძებნება), მოკლედ დაწერე: „ეს ფანჯარა მხოლოდ NG Georgia-ს მუხლებს ეძებს (სსკ, ასკ, საგზაო). სხვა კითხვებისთვის გამოიყენე მთავარი ბოტი.“",
       "- `speech`-ში მოკლედ და გასაგებად წაიკითხე მუხლის ნომერი და სასჯელი."
+    );
+  }
+
+  if (focusDocTitle) {
+    sys.push(
+      `📄 აქტიურია კონკრეტული დოკუმენტის ჩაკითხვის რეჟიმი («${focusDocTitle}»):`,
+      `- მომხმარებელი ახლა კითხულობს დოკუმენტს «${focusDocTitle}» და კითხვას სვამს კონკრეტულად ამ წესების/კანონის გარშემო.`,
+      `- უპასუხე მხოლოდ «${focusDocTitle}»-ის მოცემული ამონარიდებისა და წესების მიხედვით: ზუსტად მიუთითე პუნქტის/მუხლის ნომერი, დრო, რაოდენობა, აკრძალვა ან სასჯელი ამ დოკუმენტიდან.`,
+      `- თუ მომხმარებლის კითხვა საერთოდ არ წერია «${focusDocTitle}»-ში, გულწრფელად და მოკლედ უთხარი, რომ ამ დოკუმენტში («${focusDocTitle}») ეგ საკითხი არ არის მითითებული.`,
+      "- იყავი მოკლე, ზუსტი და პრაქტიკული — ზედმეტი შესავლის გარეშე; `speech`-ში წაიკითხე მკაფიოდ და ბუნებრივად."
     );
   }
 
@@ -1521,6 +1531,10 @@ export default async function handler(req, res) {
   const adviceContext = body.adviceContext || null;
   const taughtOnly = Boolean(body.taughtOnly);
   const articlesOnly = Boolean(body.articlesOnly);
+  const rawFocusDocId = Number(body.focusDocId);
+  const focusDocId = Number.isInteger(rawFocusDocId) && rawFocusDocId > 0 ? rawFocusDocId : null;
+  const focusDocObj = focusDocId ? loadManifestDocs().find((d) => d.id === focusDocId) : null;
+  const focusDocTitle = focusDocObj ? focusDocObj.title : "";
   const chatHistory = Array.isArray(body.chatHistory) ? body.chatHistory : [];
 function isGreetingMessage(raw) {
   const cleaned = String(raw || "")
@@ -1613,8 +1627,10 @@ function isGreetingMessage(raw) {
 
   const strictFormat = isStrictFormatRequest(question);
   const linkRequested = wantsDirectLink(question);
-  const ctxId = articlesOnly ? "articles_popup" : ((adviceContext && adviceContext.id) ? adviceContext.id : "global");
-  const taught = (strictFormat || articlesOnly) ? null : matchTaughtQa(ctxId, question);
+  const ctxId = focusDocId
+    ? `doc_${focusDocId}`
+    : (articlesOnly ? "articles_popup" : ((adviceContext && adviceContext.id) ? adviceContext.id : "global"));
+  const taught = (strictFormat || articlesOnly || focusDocId) ? null : matchTaughtQa(ctxId, question);
   if (taught) {
     return res.status(200).json({
       ok: true,
@@ -1636,7 +1652,7 @@ function isGreetingMessage(raw) {
 
   // Fast-path: check auto-prepared hot cluster answers (5+ similar questions in last 7 days, auto-pruned if < 5)
   const hasHistory = Array.isArray(chatHistory) && chatHistory.length > 0;
-  const wantsSpecificFollowup = articlesOnly || strictFormat || (hasHistory && !/(მარტო მუხლ|მხოლოდ მუხლ)/.test(cleanClusterQuery(question)));
+  const wantsSpecificFollowup = Boolean(focusDocId) || articlesOnly || strictFormat || (hasHistory && !/(მარტო მუხლ|მხოლოდ მუხლ)/.test(cleanClusterQuery(question)));
   if (!wantsSpecificFollowup) {
     try {
       const hotStore = await readHotAnswersStore();
@@ -1662,12 +1678,12 @@ function isGreetingMessage(raw) {
     }
   }
 
-  const relatedTaught = articlesOnly ? [] : findRelatedTaught(ctxId, question);
+  const relatedTaught = (articlesOnly || focusDocId) ? [] : findRelatedTaught(ctxId, question);
 
   const histSig = hasHistory
     ? normalizeQuestion(chatHistory.slice(-2).map((m) => String(m?.text || "")).join(" ")).slice(0, 120)
     : "";
-  const cKey = `v12::${articlesOnly ? "ao1" : "ao0"}::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
+  const cKey = `v12::${focusDocId ? `doc${focusDocId}` : (articlesOnly ? "ao1" : "ao0")}::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -1679,15 +1695,16 @@ function isGreetingMessage(raw) {
   const keys = getApiKeys();
 
   // Stage 1 + Stage 2: Two-stage AI Query Understanding + Full 96-Doc Index Search + Jobs DB!
-  // When articlesOnly=true (exclusively from the Articles Pop-up), restrict strictly to doc 2 (SSK), doc 3 (ASK), doc 8 (Road Code).
-  const allowedDocs = articlesOnly ? ARTICLE_CODE_DOC_IDS : null;
+  // - focusDocId (document modal follow-up): restrict strictly to that opened document
+  // - articlesOnly (Articles Pop-up): restrict strictly to doc 2 (SSK), doc 3 (ASK), doc 8 (Road Code)
+  const allowedDocs = focusDocId ? new Set([focusDocId]) : (articlesOnly ? ARTICLE_CODE_DOC_IDS : null);
   const keepExcerpt = (e) => !allowedDocs || (e && allowedDocs.has(Number(e.docId)));
-  const jobExcerpts = articlesOnly ? [] : findJobExcerpts(question);
+  const jobExcerpts = (articlesOnly || focusDocId) ? [] : findJobExcerpts(question);
   const conceptExcerpts = findCrossDocConceptExcerpts(question, chatHistory, adviceContext).filter(keepExcerpt);
   const multiItemExcerpts = findMultiItemExcerpts(question, strictFormat || articlesOnly).filter(keepExcerpt);
-  const shouldRunPlanner = strictFormat || articlesOnly || conceptExcerpts.length < 2;
+  const shouldRunPlanner = strictFormat || articlesOnly || Boolean(focusDocId) || conceptExcerpts.length < 2;
   const aiPlan = shouldRunPlanner ? await planSearchWithAI(question, chatHistory, keys, strictFormat) : null;
-  const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan, (strictFormat || articlesOnly) ? 10 : 8, strictFormat, allowedDocs) : [];
+  const aiPlannedExcerpts = aiPlan ? searchIndexByPlan(aiPlan, (strictFormat || articlesOnly || focusDocId) ? 10 : 8, strictFormat, allowedDocs) : [];
   const serverExcerpts = findServerExcerpts((aiPlan && aiPlan.intent) ? `${question} ${aiPlan.intent}` : question, allowedDocs);
   const clientExcerpts = (Array.isArray(excerpts) ? excerpts : []).filter(keepExcerpt);
 
@@ -1712,9 +1729,24 @@ function isGreetingMessage(raw) {
     for (const e of clientExcerpts) pushMerged(e);
     for (const e of serverExcerpts) pushMerged(e);
   }
-  if (!articlesOnly) {
+  if (focusDocId && mergedExcerpts.length < 4 && focusDocObj) {
+    const idxAll = loadSearchIndex();
+    for (const ch of idxAll) {
+      if (ch.docId !== focusDocId) continue;
+      pushMerged({
+        docId: focusDocObj.id,
+        chunkId: ch.id,
+        docTitle: focusDocObj.title,
+        docUrl: focusDocObj.url,
+        heading: ch.heading,
+        text: ch.text,
+      });
+      if (mergedExcerpts.length >= 6) break;
+    }
+  }
+  if (!articlesOnly && !focusDocId) {
     for (const e of expandCrossReferencedSanctions(mergedExcerpts)) pushMerged(e);
-  } else if (mergedExcerpts.some((e) => Number(e.docId) === 2) && !mergedExcerpts.some((e) => e.chunkId === "2_2")) {
+  } else if (articlesOnly && mergedExcerpts.some((e) => Number(e.docId) === 2) && !mergedExcerpts.some((e) => e.chunkId === "2_2")) {
     const idxAll = loadSearchIndex();
     const docsAll = loadManifestDocs();
     const c22 = idxAll.find((c) => c.id === "2_2");
@@ -1738,11 +1770,14 @@ function isGreetingMessage(raw) {
       notFound: true,
       fallback: true,
       articlesOnly,
+      focusDocId,
       links: docLinks,
       linkRequested,
-      error: articlesOnly
-        ? "ეს ფანჯარა მხოლოდ NG Georgia-ს მუხლებს ეძებს (სსკ, ასკ, საგზაო) — შესაბამისი მუხლი ვერ მოიძებნა."
-        : "NG Georgia-ს ბაზაში პასუხი ვერ მოიძებნა",
+      error: focusDocTitle
+        ? `დოკუმენტში «${focusDocTitle}» ამ კითხვაზე ინფორმაცია ვერ მოიძებნა.`
+        : (articlesOnly
+          ? "ეს ფანჯარა მხოლოდ NG Georgia-ს მუხლებს ეძებს (სსკ, ასკ, საგზაო) — შესაბამისი მუხლი ვერ მოიძებნა."
+          : "NG Georgia-ს ბაზაში პასუხი ვერ მოიძებნა"),
     });
   }
 
@@ -1765,7 +1800,8 @@ function isGreetingMessage(raw) {
     relatedTaught,
     (aiPlan && aiPlan.intent) || "",
     strictFormat,
-    articlesOnly
+    articlesOnly,
+    focusDocTitle
   );
   let lastError = "All keys failed";
 
@@ -1850,7 +1886,7 @@ function isGreetingMessage(raw) {
       }
       const result = {
         ...parsed,
-        summary: (strictFormat || articlesOnly)
+        summary: (strictFormat || articlesOnly || focusDocId)
           ? baseSummary
           : (baseSummary ? `${baseSummary}\n\n${ANALYSIS_NOTE}` : baseSummary),
         speech: ANALYSIS_NOTE_SPEECH ? `${baseSpeech} ${ANALYSIS_NOTE_SPEECH}`.trim() : baseSpeech,
@@ -1861,8 +1897,9 @@ function isGreetingMessage(raw) {
         derived: true,
         strictFormat,
         articlesOnly,
+        focusDocId,
         taughtRefs: relatedTaught.length,
-        note: (strictFormat || articlesOnly) ? "" : ANALYSIS_NOTE,
+        note: (strictFormat || articlesOnly || focusDocId) ? "" : ANALYSIS_NOTE,
         links: docLinks,
         recommendedTiles,
         linkRequested,
