@@ -7246,6 +7246,49 @@
             cursor: pointer;
           }
           .ap-ask-fallback-btn:hover { background: rgba(250,204,21,0.24); color: #fff; }
+          .ap-miranda-fill {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 9px;
+            background: rgba(46,230,214,0.08);
+            border: 1px solid rgba(46,230,214,0.34);
+          }
+          .ap-miranda-fill label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #99f6e4;
+            white-space: nowrap;
+          }
+          .ap-miranda-inp {
+            flex: 1;
+            min-width: 0;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.16);
+            background: #060b12;
+            color: #fef08a;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            outline: none;
+          }
+          .ap-miranda-inp:focus { border-color: #facc15; }
+          .ap-miranda-quote {
+            margin-top: 8px;
+            padding: 9px 10px;
+            border-radius: 8px;
+            background: rgba(250, 204, 21, 0.08);
+            border: 1px solid rgba(250, 204, 21, 0.42);
+            color: #ffffff;
+            font-size: 12.6px;
+            font-weight: 700;
+            line-height: 1.55;
+            user-select: text;
+          }
+          .ap-miranda-quote strong { color: #fef08a; }
           .ap-tabs {
             display: flex;
             gap: 6px;
@@ -7461,6 +7504,7 @@
             <div class="ap-tabs">
               <button type="button" class="ap-tab active" data-tab="top">📌 ტოპ (${topItemsList.length})</button>
               <button type="button" class="ap-tab" data-tab="all">📚 ყველა (${NG_ALL_REFERENCE_ARTICLES.length})</button>
+              <button type="button" class="ap-tab" data-tab="miranda">📜 მირანდა</button>
             </div>
           </div>
           <div class="ap-list" data-ref="list"></div>
@@ -7481,10 +7525,22 @@
         const tabBtns = Array.from(root.querySelectorAll(".ap-tab"));
         let activeTab = "top";
         let openCardId = null;
+        let mirandaOpenId = "miranda_crim";
+        let mirandaArtFill = "";
         let popupAutoSpeak = true;
         let aiResult = null;
         let aiCardCollapsed = false;
         let askSeq = 0;
+
+        function buildCriminalMirandaText(artStr) {
+          const art = String(artStr || "").trim() || "___";
+          return `თქვენ დაკავებული ხართ ${art} მუხლით. გაქვთ უფლება, დუმდეთ და არ მისცეთ ჩვენება საკუთარი თავისა და ახლობლების წინააღმდეგ - ყველაფერი, რასაც იტყვით, შეიძლება გამოყენებულ იქნეს თქვენ წინააღმდეგ სასამართლოში. გაქვთ უფლება, ისარგებლოთ ადვოკატით, მათ შორის უფასო სახელმწიფო ადვოკატით, განახორციელოთ ერთი ზარი სამ წუთამდე ხანგრძლივობით და მიიღოთ სამედიცინო დახმარება. თქვენთვის გასაგებია თქვენი უფლებები?`;
+        }
+
+        function buildAdminMirandaText(artStr) {
+          const art = String(artStr || "").trim() || "___";
+          return `თქვენ დაკავებული ხართ ადმინისტრაციულ სამართალდარღვევათა კოდექსის ${art} მუხლის საფუძველზე. თქვენ გაქვთ დუმილის უფლება და უფლება, არ მისცეთ ჩვენება საკუთარი თავისა და ახლობლების წინააღმდეგ - ყველაფერი, რასაც იტყვით, შეიძლება გამოყენებულ იქნეს თქვენს წინააღმდეგ. თქვენ გაქვთ ადვოკატის, მათ შორის უფასო სახელმწიფო ადვოკატის, სამ წუთამდე ხანგრძლივობის ერთი ზარისა და სამედიცინო დახმარების უფლება. გასაგებია თქვენთვის თქვენი უფლებები?`;
+        }
 
         // Voice state (exclusively for Articles Pop-up)
         let apRec = null;
@@ -7740,6 +7796,19 @@
         async function runArticlePopupQuery(rawQuery, fromVoice = false) {
           const q = normalizeArticlesPopupStt(rawQuery);
           if (!q) return;
+          if (/მირანდ|mirand/i.test(q)) {
+            activeTab = "miranda";
+            mirandaOpenId = "miranda_crim";
+            tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === "miranda"));
+            searchEl.value = "";
+            setStatus("", "");
+            renderList();
+            listEl.scrollTop = 0;
+            if (popupAutoSpeak || fromVoice) {
+              speakText(buildCriminalMirandaText(mirandaArtFill), null);
+            }
+            return;
+          }
           const mySeq = ++askSeq;
           setStatus("thinking", "🔴 ბოტი ახლა ფიქრობს (მხოლოდ მუხლებში)... გთხოვთ დაელოდოთ");
           try {
@@ -7839,8 +7908,124 @@
         });
         closeBtn.addEventListener("click", closeWhatArticlesPopup);
 
+        function renderMirandaTab() {
+          listEl.innerHTML = "";
+          const fillWrap = targetDoc.createElement("div");
+          fillWrap.className = "ap-miranda-fill";
+          fillWrap.innerHTML = `
+            <label for="apMirandaArt">⚖️ მუხლი:</label>
+            <input id="apMirandaArt" type="text" class="ap-miranda-inp" placeholder="მაგ: სსკ 348 (არასავალდებულო)" value="${escapeHtml(mirandaArtFill)}" />
+          `;
+          listEl.appendChild(fillWrap);
+
+          const mirandaCards = [
+            {
+              id: "miranda_crim",
+              icon: "🚓",
+              title: "სისხლის სამართლის მირანდა",
+              pill: "საპრ. 15",
+              getText: () => buildCriminalMirandaText(mirandaArtFill),
+              note: "ოფიციალური რეკომენდებული ნიმუში (NG საპროცესო კოდექსი, მუხლი 15, ნაწ. 2)."
+            },
+            {
+              id: "miranda_admin",
+              icon: "📋",
+              title: "ადმინისტრაციული მირანდა",
+              pill: "ასკ",
+              getText: () => buildAdminMirandaText(mirandaArtFill),
+              note: "ადმინისტრაციული დაკავების/პატიმრობის დროს წასაკითხი ოფიციალური ნიმუში."
+            },
+            {
+              id: "miranda_rules",
+              icon: "⚠️",
+              title: "სავალდებულო წესები (არ დაგავიწყდეს)",
+              pill: "6 პუნქტი",
+              isRules: true,
+              details: [
+                "⏱️ ვადა: პირველ არსებით შეკითხვამდე, არაუგვიანეს წდს-ში მოთავსების მომენტისა.",
+                "📌 6 სავალდებულო პუნქტი: 1) დაკავების მუხლი · 2) დუმილის უფლება (კონსტ. 63) · 3) ნათქვამი გამოიყენება სასამართლოში · 4) ადვოკატი (სახელმწიფო/კერძო, კონსტ. 59) · 5) 1 ზარი (3 წთ-მდე) · 6) გადაუდებელი სამედიცინო დახმარება.",
+                "🔁 ლიმიტი: გამეორება არაუმეტეს 2-ჯერ ერთ დაკავებაზე.",
+                "💬 უხმო მოთამაშე: თუ ხმოვანი კავშირი არ აქვს, სავალდებულოა ტექსტურ ჩატში დუბლირება.",
+                "🚫 შედეგი არწაკითხვისას: დაკავება უკანონოა (დაუყოვნებლივ გათავისუფლება, თუ ორდერი არ არის) და ჩვენება დაუშვებელია."
+              ]
+            }
+          ];
+
+          const quoteEls = new Map();
+          for (const mc of mirandaCards) {
+            const card = targetDoc.createElement("div");
+            card.className = "ap-card" + (mirandaOpenId === mc.id ? " open" : "");
+            if (mc.isRules) {
+              const detHtml = mc.details.map((d) => `<div class="ap-det">${escapeHtml(d)}</div>`).join("");
+              card.innerHTML = `
+                <button type="button" class="ap-row">
+                  <span class="ap-row-title">${mc.icon} ${escapeHtml(mc.title)}</span>
+                  <span class="ap-row-right">
+                    <span class="ap-pill">${escapeHtml(mc.pill)}</span>
+                    <span class="ap-chev">▾</span>
+                  </span>
+                </button>
+                <div class="ap-body">${detHtml}</div>
+              `;
+            } else {
+              card.innerHTML = `
+                <button type="button" class="ap-row">
+                  <span class="ap-row-title">${mc.icon} ${escapeHtml(mc.title)}</span>
+                  <span class="ap-row-right">
+                    <span class="ap-pill">${escapeHtml(mc.pill)}</span>
+                    <span class="ap-chev">▾</span>
+                  </span>
+                </button>
+                <div class="ap-body">
+                  <div class="ap-miranda-quote" data-ref="quote">${escapeHtml(mc.getText())}</div>
+                  <div class="ap-det">${escapeHtml(mc.note)}</div>
+                  <div class="ap-actions">
+                    <button type="button" class="ap-btn" data-act="speak">🔊 მოსმენა</button>
+                    <button type="button" class="ap-btn" data-act="copy">📋 კოპირება ჩატში</button>
+                  </div>
+                </div>
+              `;
+              quoteEls.set(mc.id, { el: card.querySelector('[data-ref="quote"]'), getText: mc.getText });
+              card.querySelector('[data-act="speak"]').addEventListener("click", () => {
+                speakText(mc.getText(), null);
+              });
+              const cBtn = card.querySelector('[data-act="copy"]');
+              cBtn.addEventListener("click", () => {
+                const done = () => {
+                  cBtn.textContent = "✅ დაკოპირდა";
+                  setTimeout(() => { cBtn.textContent = "📋 კოპირება ჩატში"; }, 1500);
+                };
+                try {
+                  (targetDoc.defaultView?.navigator || navigator).clipboard.writeText(mc.getText()).then(done).catch(() => {});
+                } catch (_) {}
+              });
+            }
+            card.querySelector(".ap-row").addEventListener("click", () => {
+              mirandaOpenId = (mirandaOpenId === mc.id) ? null : mc.id;
+              renderMirandaTab();
+            });
+            listEl.appendChild(card);
+          }
+
+          const fillInp = fillWrap.querySelector("#apMirandaArt");
+          fillInp.addEventListener("input", () => {
+            mirandaArtFill = fillInp.value;
+            for (const entry of quoteEls.values()) {
+              if (entry.el) entry.el.textContent = entry.getText();
+            }
+          });
+        }
+
         function renderList() {
           const q = (searchEl.value || "").trim().toLowerCase();
+          if (!q && activeTab === "miranda") {
+            renderMirandaTab();
+            return;
+          }
+          if (q && /მირანდ|mirand/.test(q)) {
+            renderMirandaTab();
+            return;
+          }
           const source = q ? NG_ALL_REFERENCE_ARTICLES : (activeTab === "all" ? NG_ALL_REFERENCE_ARTICLES : topItemsList);
           const filtered = source.filter((it) => {
             if (!q) return true;
