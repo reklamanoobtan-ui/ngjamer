@@ -26,6 +26,14 @@
   ],
   "rewrites": [
     {
+      "source": "/gov",
+      "destination": "/gov.html"
+    },
+    {
+      "source": "/gov/",
+      "destination": "/gov.html"
+    },
+    {
       "source": "/paneloba.html",
       "destination": "/api/admin?view=page"
     },

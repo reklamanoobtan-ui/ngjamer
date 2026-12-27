@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>NG მთავრობის დახურული გზამკვლევი — jamer.live/gov</title>
+  <link rel="icon" type="image/png" href="/assets/ng_logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0e1624;
+      --card: #121c2e;
+      --border: rgba(255, 255, 255, 0.10);
+      --gold: #f5c451;
+      --gold-soft: rgba(245, 196, 81, 0.14);
+      --cyan: #22d3ee;
+      --green: #4ade80;
+      --red: #f87171;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans Georgian', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(245,196,81,0.10), transparent 40%),
+                  radial-gradient(circle at 85% 10%, rgba(34,211,238,0.10), transparent 42%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+    .hero {
+      background: linear-gradient(135deg, rgba(18,28,46,0.96), rgba(11,17,29,0.96));
+      border: 1px solid rgba(245, 196, 81, 0.30);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      margin-bottom: 18px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .badge-priv {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid rgba(245,196,81,0.45);
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 900;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.55;
+      max-width: 780px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.25); transform: translateY(-1px); }
+    .btn-gold { background: rgba(245,196,81,0.16); border-color: rgba(245,196,81,0.55); color: #fde68a; }
+    .btn-cyan { background: rgba(34,211,238,0.14); border-color: rgba(34,211,238,0.48); color: #67e8f9; }
+    .btn-danger { background: rgba(248,113,113,0.16); border-color: rgba(248,113,113,0.5); color: #fca5a5; }
+    .hidden { display: none !important; }
+
+    .search-row {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-row input {
+      flex: 1;
+      min-width: 240px;
+      background: #090f1a;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-row input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245,196,81,0.15); }
+
+    .now-playing {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(34,211,238,0.09);
+      border: 1px solid rgba(34,211,238,0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .now-playing-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: #67e8f9;
+      font-weight: 700;
+    }
+    .now-playing audio { width: 100%; height: 34px; }
+
+    .cat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .cat-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .cat-pill:hover { border-color: rgba(245,196,81,0.45); color: #fff; }
+    .cat-pill.featured { border-color: rgba(245,196,81,0.45); background: rgba(245,196,81,0.09); color: #fde68a; }
+    .cat-pill.active {
+      background: linear-gradient(135deg, rgba(245,196,81,0.24), rgba(34,211,238,0.16));
+      border-color: var(--gold);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(245,196,81,0.16);
+    }
+
+    .sec-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30);
+    }
+    .sec-card.featured {
+      border-color: rgba(245, 196, 81, 0.45);
+      background: linear-gradient(180deg, rgba(245,196,81,0.05), var(--card) 120px);
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #fff;
+    }
+    .sec-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34,211,238,0.12);
+      border: 1px solid rgba(34,211,238,0.35);
+      color: #67e8f9;
+    }
+    .sec-card.featured .sec-badge {
+      background: rgba(245,196,81,0.18);
+      border-color: rgba(245,196,81,0.55);
+      color: #fde68a;
+    }
+    .sec-overview {
+      margin: 0 0 12px;
+      color: #cbd5e1;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .doc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .doc-link {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #93c5fd;
+      text-decoration: none;
+    }
+    .doc-link:hover { border-color: #60a5fa; background: rgba(96,165,250,0.14); }
+
+    .roles-list {
+      display: grid;
+      gap: 12px;
+    }
+    .role-box {
+      background: #0a111d;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 13px;
+      padding: 15px 16px;
+    }
+    .role-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .role-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fef08a;
+      margin: 0;
+    }
+    .role-quota {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+    .block-lbl {
+      font-size: 12.5px;
+      font-weight: 800;
+      margin: 10px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lbl-duties { color: #67e8f9; }
+    .lbl-know { color: #4ade80; }
+    .lbl-ban { color: #fca5a5; }
+    .role-ul {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 5px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .role-ul.ban li { color: #fecaca; }
+
+    .codes-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-top: 18px;
+    }
+    .codes-bar h3 {
+      margin: 0 0 10px;
+      font-size: 14.5px;
+      color: var(--gold);
+    }
+    .codes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .code-chip {
+      background: #0a111d;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 9px;
+      padding: 7px 10px;
+    }
+    .code-chip strong { color: #fde68a; }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 12px 10px 48px; }
+      .hero, .sec-card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="badge-priv">🔒 დახურული ბმული · მხოლოდ მთავრობის წევრებისთვის (მთავარ გვერდზე არ ჩანს)</div>
+          <h1>🏛️ NG შტატის მთავრობის გზამკვლევი</h1>
+          <p class="sub">აირჩიე კონკრეტული სამინისტრო ან უწყება, რომ ეგრევე ნახო რა ევალება, რა უნდა იცოდეს, რა ეკრძალება და რომელი ოფიციალური კანონით ხელმძღვანელობს.</p>
+        </div>
+        <div class="hero-actions">
+          <button id="govCopyLinkBtn" class="btn btn-gold" type="button">📋 ბმულის კოპირება (/gov)</button>
+          <button id="govStopAudioBtn" class="btn btn-danger hidden" type="button">⏹ ხმის გაჩერება</button>
+        </div>
+      </div>
+
+      <div id="govNowPlaying" class="now-playing hidden">
+        <div class="now-playing-head">
+          <span id="govNowPlayingTitle">🔊 იტვირთება ხმა...</span>
+          <span style="font-size:11.5px;color:#cbd5e1;">Microsoft TTS · უფასო ლაივ ხმა</span>
+        </div>
+        <audio id="govAudioPlayer" controls></audio>
+      </div>
+
+      <div class="search-row">
+        <input id="govSearchInput" type="text" placeholder="🔍 მოძებნე სამინისტრო, თანამდებობა ან მოვალეობა (მაგ: პროკურორი, მოადგილე, რეიდი, ლიცენზია, ვეტო)..." />
+      </div>
+    </header>
+
+    <nav id="govCatPills" class="cat-grid" aria-label="სამინისტროების კატეგორიები"></nav>
+    <main id="govContent"></main>
+
+    <section class="codes-bar">
+      <h3>🏷️ სახელმწიფო დოკუმენტების ოფიციალური ინდექსები (doc 11, მუხლი 54)</h3>
+      <div class="codes-grid">
+        <div class="code-chip"><strong>ბრძ</strong> — პრემიერ-მინისტრის ბრძანებულება</div>
+        <div class="code-chip"><strong>მკდ</strong> — მინისტრთა კაბინეტის დადგენილება (მინ. 5 ხმა)</div>
+        <div class="code-chip"><strong>გკრ</strong> — აღმასრულებლის განკარგულება</div>
+        <div class="code-chip"><strong>სბრ</strong> — მინისტრის / ხელმძღვანელის ბრძანება</div>
+        <div class="code-chip"><strong>დდგ / დდგ-რდ</strong> — პროკურორის დადგენილება / რეიდის შეთანხმება</div>
+        <div class="code-chip"><strong>ბრლ / პმთ / მთხ</strong> — საბრალდებო აქტი / მითითება / მოთხოვნა</div>
+        <div class="code-chip"><strong>ქფ / ორდ-რეიდი</strong> — ქეის-ფაილი / რეიდის ორდერი</div>
+        <div class="code-chip"><strong>ორდ-იმუნიტეტი</strong> — იმუნიტეტის მოხსნის ორდერი (მხოლოდ სააპელაციო)</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    let govData = null;
+    let activeCat = "prokuratura";
+    let ttsCtrl = null;
+    let ttsBlobUrl = null;
+
+    function stopGovAudio() {
+      if (ttsCtrl) { try { ttsCtrl.abort(); } catch {} ttsCtrl = null; }
+      const el = $("govAudioPlayer");
+      if (el) { el.pause(); el.currentTime = 0; el.removeAttribute("src"); }
+      if (ttsBlobUrl) { try { URL.revokeObjectURL(ttsBlobUrl); } catch {} ttsBlobUrl = null; }
+      $("govNowPlaying").classList.add("hidden");
+      $("govStopAudioBtn").classList.add("hidden");
+    }
+
+    async function speakGovText(text, label) {
+      stopGovAudio();
+      const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 2400);
+      if (!clean) return;
+      ttsCtrl = new AbortController();
+      $("govNowPlaying").classList.remove("hidden");
+      $("govStopAudioBtn").classList.remove("hidden");
+      $("govNowPlayingTitle").textContent = `⏳ იტვირთება — ${label}...`;
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean, voice: "ka-GE-GiorgiNeural", rate: "+0%" }),
+          signal: ttsCtrl.signal,
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blob = await res.blob();
+        if (ttsCtrl.signal.aborted) return;
+        ttsBlobUrl = URL.createObjectURL(blob);
+        $("govNowPlayingTitle").textContent = `🔊 ${label}`;
+        const el = $("govAudioPlayer");
+        el.src = ttsBlobUrl;
+        el.onended = () => $("govStopAudioBtn").classList.add("hidden");
+        await el.play().catch(() => {});
+      } catch (err) {
+        if (ttsCtrl && ttsCtrl.signal.aborted) return;
+        $("govNowPlayingTitle").textContent = `⚠️ ხმის ჩატვირთვა ვერ მოხერხდა (${label})`;
+      }
+    }
+
+    function buildRoleSpeech(role) {
+      const parts = [role.title.replace(/^[^\p{L}\p{N}]+/u, "")];
+      if (role.duties && role.duties.length) parts.push("მოვალეობები: " + role.duties.join(". "));
+      if (role.mustKnow && role.mustKnow.length) parts.push("რა უნდა იცოდეს: " + role.mustKnow.join(". "));
+      if (role.restrictions && role.restrictions.length) parts.push("შეზღუდვები: " + role.restrictions.join(". "));
+      return parts.join(". ");
+    }
+
+    function renderPills() {
+      const box = $("govCatPills");
+      if (!govData) return;
+      const allBtn = `<button type="button" class="cat-pill ${activeCat === "all" ? "active" : ""}" data-cat="all">📚 ყველა ერთად (${govData.categories.length})</button>`;
+      const pills = govData.categories.map((c) => `
+        <button type="button" class="cat-pill ${c.featured ? "featured" : ""} ${activeCat === c.id ? "active" : ""}" data-cat="${esc(c.id)}">
+          <span>${c.icon || "🏛️"}</span><span>${esc(c.short || c.name)}</span>
+        </button>
+      `).join("");
+      box.innerHTML = pills + allBtn;
+      box.querySelectorAll("[data-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCat = btn.getAttribute("data-cat");
+          if ($("govSearchInput").value.trim()) $("govSearchInput").value = "";
+          history.replaceState(null, "", `#${activeCat}`);
+          renderPills();
+          renderContent();
+        });
+      });
+    }
+
+    function renderContent() {
+      const main = $("govContent");
+      if (!govData) return;
+      const q = $("govSearchInput").value.trim().toLowerCase();
+      let cats = govData.categories;
+      if (q) {
+        cats = cats.filter((c) => {
+          const blob = [
+            c.name, c.overview,
+            ...(c.roles || []).flatMap((r) => [r.title, r.quota, ...(r.duties || []), ...(r.mustKnow || []), ...(r.restrictions || [])])
+          ].join(" ").toLowerCase();
+          return blob.includes(q);
+        });
+      } else if (activeCat !== "all") {
+        cats = cats.filter((c) => c.id === activeCat);
+      }
+
+      if (!cats.length) {
+        main.innerHTML = `<div class="sec-card" style="text-align:center;color:var(--muted);">ამ ძებნით არაფერი მოიძებნა.</div>`;
+        return;
+      }
+
+      main.innerHTML = cats.map((c) => `
+        <article class="sec-card ${c.featured ? "featured" : ""}">
+          <div class="sec-head">
+            <h2 class="sec-title"><span>${c.icon || "🏛️"}</span><span>${esc(c.name)}</span></h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="sec-badge">${esc(c.badge || "")}</span>
+              <button type="button" class="btn btn-cyan" data-speak-cat="${esc(c.id)}">🔊 მიმოხილვა</button>
+            </div>
+          </div>
+          <p class="sec-overview">${esc(c.overview || "")}</p>
+          ${(c.docs && c.docs.length) ? `
+            <div class="doc-links">
+              ${c.docs.map((d) => `<a class="doc-link" href="${esc(d.url)}" target="_blank" rel="noopener">📄 ${esc(d.label)}</a>`).join("")}
+            </div>
+          ` : ""}
+          <div class="roles-list">
+            ${(c.roles || []).map((r, rIdx) => `
+              <div class="role-box">
+                <div class="role-head">
+                  <div>
+                    <h3 class="role-title">${esc(r.title)}</h3>
+                    ${r.quota ? `<div class="role-quota">${esc(r.quota)}</div>` : ""}
+                  </div>
+                  <button type="button" class="btn btn-cyan" data-speak-role="${esc(c.id)}:${rIdx}">🔊 წაკითხვა</button>
+                </div>
+                ${(r.duties && r.duties.length) ? `
+                  <div class="block-lbl lbl-duties">🎯 რას აკეთებს / მთავარი მოვალეობები</div>
+                  <ul class="role-ul">${r.duties.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+                ` : ""}
+                ${(r.mustKnow && r.mustKnow.length) ? `
+                  <div class="block-lbl lbl-know">📚 რა უნდა იცოდეს (სავალდებულო ჩექლისტი)</div>
+                  <ul class="role-ul">${r.mustKnow.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+                ` : ""}
+                ${(r.restrictions && r.restrictions.length) ? `
+                  <div class="block-lbl lbl-ban">⛔ შეზღუდვები / რა ეკრძალება</div>
+                  <ul class="role-ul ban">${r.restrictions.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+                ` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </article>
+      `).join("");
+
+      main.querySelectorAll("[data-speak-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cat = govData.categories.find((x) => x.id === btn.getAttribute("data-speak-cat"));
+          if (cat) speakGovText(`${cat.name}. ${cat.overview}`, cat.name);
+        });
+      });
+      main.querySelectorAll("[data-speak-role]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [cid, rIdx] = btn.getAttribute("data-speak-role").split(":");
+          const cat = govData.categories.find((x) => x.id === cid);
+          const role = cat && cat.roles && cat.roles[Number(rIdx)];
+          if (role) speakGovText(buildRoleSpeech(role), role.title);
+        });
+      });
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("/assets/gov/gov_guide_data.json?v=1");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        govData = await res.json();
+        const hash = (location.hash || "").replace(/^#/, "");
+        if (hash && (hash === "all" || govData.categories.some((c) => c.id === hash))) {
+          activeCat = hash;
+        }
+        renderPills();
+        renderContent();
+      } catch (err) {
+        $("govContent").innerHTML = `<div class="sec-card" style="color:#fca5a5;">მონაცემების ჩატვირთვა ვერ მოხერხდა.</div>`;
+      }
+    }
+
+    $("govSearchInput").addEventListener("input", renderContent);
+    $("govStopAudioBtn").addEventListener("click", stopGovAudio);
+    $("govCopyLinkBtn").addEventListener("click", async () => {
+      const url = `${location.origin}/gov${activeCat && activeCat !== "prokuratura" ? "#" + activeCat : ""}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        $("govCopyLinkBtn").textContent = "✅ დაკოპირდა!";
+        setTimeout(() => { $("govCopyLinkBtn").textContent = "📋 ბმულის კოპირება (/gov)"; }, 1600);
+      } catch {
+        prompt("დააკოპირე ბმული:", url);
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
