@@ -70,6 +70,10 @@
     "api/server-intake.js": {
       "maxDuration": 20
     },
+    "api/ng-laws.js": {
+      "maxDuration": 15,
+      "includeFiles": "{manifest.json,ng_search_index.json,0*/**/*.txt}"
+    },
     "api/ask.js": {
       "maxDuration": 30,
       "includeFiles": "{taught_qa.json,rp_knowledge.json,manifest.json,ng_search_index.json}"
