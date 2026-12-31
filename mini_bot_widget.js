@@ -875,6 +875,12 @@
           line-height: 1.25;
         }
         .mb-ans-link:hover { background: rgba(46,230,214,0.26); }
+        .mb-ans-link.ext {
+          background: rgba(251,191,36,0.16);
+          border-color: rgba(251,191,36,0.5);
+          color: #fef3c7;
+        }
+        .mb-ans-link.ext:hover { background: rgba(251,191,36,0.28); }
         .mb-thread {
           margin-top: 10px;
           padding-top: 9px;
@@ -1137,9 +1143,10 @@
       if (!visible) {
         return { visible: false, title: "", badge: "", summary: "", bullets: [], links: [], turns: [] };
       }
-      const readLinks = (rootEl) => Array.from((rootEl || document).querySelectorAll("a.answer-doc-link")).map((a) => ({
+      const readLinks = (rootEl) => Array.from((rootEl || document).querySelectorAll("a.answer-doc-link, a.answer-ext-link")).map((a) => ({
         label: a.textContent.trim(),
-        href: a.dataset.fullUrl || a.getAttribute("href") || ""
+        href: a.classList.contains("answer-ext-link") ? (a.href || a.getAttribute("href") || "") : (a.dataset.fullUrl || a.getAttribute("href") || ""),
+        isExt: a.classList.contains("answer-ext-link")
       })).filter((l) => l.href);
 
       const titleEl = document.getElementById("answerTitle") || document.getElementById("ansTitle");
@@ -1213,7 +1220,7 @@
           miniRefs.ansLinks.style.display = "flex";
           for (const l of st.links) {
             const a = miniRefs.doc.createElement("a");
-            a.className = "mb-ans-link";
+            a.className = l.isExt ? "mb-ans-link ext" : "mb-ans-link";
             a.href = l.href;
             a.target = "_blank";
             a.rel = "noopener noreferrer";
@@ -1254,7 +1261,7 @@
             linkWrap.className = "mb-turn-links";
             for (const l of turn.links) {
               const a = miniRefs.doc.createElement("a");
-              a.className = "mb-ans-link";
+              a.className = l.isExt ? "mb-ans-link ext" : "mb-ans-link";
               a.href = l.href;
               a.target = "_blank";
               a.rel = "noopener noreferrer";

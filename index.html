@@ -653,13 +653,51 @@
       background: rgba(46, 230, 214, 0.26);
       transform: translateY(-1px);
     }
+    .answer-ext-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.48);
+      color: #fef3c7;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      line-height: 1.25;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .answer-ext-link:hover {
+      background: rgba(251, 191, 36, 0.26);
+      transform: translateY(-1px);
+    }
+    .official-ext-btn {
+      background: rgba(251, 191, 36, 0.15) !important;
+      border-color: rgba(251, 191, 36, 0.5) !important;
+      color: #fef3c7 !important;
+      text-decoration: none;
+    }
+    .official-ext-btn:hover {
+      background: rgba(251, 191, 36, 0.28) !important;
+    }
+    .mini-btn.ext-site-btn {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.46);
+      color: #fef3c7;
+      text-decoration: none;
+    }
+    .mini-btn.ext-site-btn:hover {
+      background: rgba(251, 191, 36, 0.26);
+    }
     .followup-links {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       margin-top: 8px;
     }
-    .followup-links .answer-doc-link {
+    .followup-links .answer-doc-link,
+    .followup-links .answer-ext-link {
       padding: 5px 10px;
       font-size: 12px;
     }
@@ -1761,10 +1799,31 @@
     }
     .article-block-foot {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
       margin-top: 8px;
       padding-top: 6px;
       border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .article-ext-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      background: rgba(251, 191, 36, 0.11);
+      color: #fef3c7;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .article-ext-link:hover {
+      background: rgba(251, 191, 36, 0.24);
     }
     .article-from-here-btn {
       padding: 4px 10px;
@@ -3381,6 +3440,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="speakSummaryBtn" class="ctrl-btn active" type="button">🔊 მოისმინე</button>
           <button id="openTopDocSimpleBtn" class="ctrl-btn" type="button" style="display:none;">📄 სრული დოკუმენტი</button>
+          <a id="openTopOfficialExtBtn" class="ctrl-btn official-ext-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:none;" title="გახსენი ზუსტი წესი NG-ის ოფიციალურ საიტზე">🌐 ge-gta.com ↗</a>
           <button id="closeAnswerBtn" class="ctrl-btn danger" type="button" title="დახურე პასუხი">✕</button>
         </div>
       </div>
@@ -4322,6 +4382,7 @@
       const detailsDrawer = document.getElementById("detailsDrawer");
       const matchList = document.getElementById("matchList");
       const openTopDocSimpleBtn = document.getElementById("openTopDocSimpleBtn");
+      const openTopOfficialExtBtn = document.getElementById("openTopOfficialExtBtn");
       const answerDirectLinksEl = document.getElementById("answerDirectLinks");
       const answerRelatedTilesEl = document.getElementById("answerRelatedTiles");
 
@@ -4333,6 +4394,46 @@
       function siteDocFullUrl(docId, chunkId = null) {
         return `${window.location.origin}${window.location.pathname}${siteDocHash(docId, chunkId)}`;
       }
+      function extractOfficialTextFragment(heading = "", text = "") {
+        const GENERIC_HEADS = /^(ზოგადი|შესავალი|პრეამბულა|ზოგადი დებულებები|დაკავშირებული ოფიციალური წესები)$/i;
+        const cleanPhrase = (raw) => {
+          let s = String(raw || "")
+            .replace(/\(\([\s\S]*?\)\)/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+          if (!s) return "";
+          // Stop at first strong separator if very long
+          if (s.length > 68) {
+            const cut = s.slice(0, 68);
+            const lastSpace = cut.lastIndexOf(" ");
+            s = (lastSpace > 24 ? cut.slice(0, lastSpace) : cut).trim();
+          }
+          s = s.replace(/[:;,(\-–—]+$/g, "").trim();
+          return s.length >= 6 ? s : "";
+        };
+        const h = cleanPhrase(heading);
+        if (h && !GENERIC_HEADS.test(h)) return h;
+        const lines = String(text || "")
+          .split(/\r?\n/)
+          .map((x) => x.trim())
+          .filter((x) => x.length >= 12 && !x.startsWith("=") && !x.startsWith("(("));
+        for (const ln of lines) {
+          const p = cleanPhrase(ln);
+          if (p.length >= 12) return p;
+        }
+        return "";
+      }
+      function buildOfficialDirectUrl(docUrl, heading = "", text = "", docId = null) {
+        let base = String(docUrl || "").trim();
+        if (!base && docId && engine && engine.docById && engine.docById.has(docId)) {
+          base = String(engine.docById.get(docId).url || "").trim();
+        }
+        if (!base) return "";
+        base = base.split("#")[0];
+        const frag = extractOfficialTextFragment(heading, text);
+        if (!frag) return base;
+        return `${base}#:~:text=${encodeURIComponent(frag)}`;
+      }
       function buildAnswerLinks(matches, apiLinks = []) {
         const out = [];
         const seen = new Set();
@@ -4340,14 +4441,17 @@
           const docId = m && m.docId;
           if (!docId || seen.has(docId)) continue;
           seen.add(docId);
+          const docObj = engine && engine.docById ? engine.docById.get(docId) : null;
+          const baseUrl = m.docUrl || (docObj && docObj.url) || "";
           out.push({
             docId: m.docId,
-            chunkId: null,
+            chunkId: m.id || null,
             title: m.docTitle || `დოკუმენტი #${m.docId}`,
             heading: m.heading || "",
-            hash: siteDocHash(m.docId, null),
-            fullUrl: siteDocFullUrl(m.docId, null),
-            officialUrl: m.docUrl || ""
+            text: m.text || "",
+            hash: siteDocHash(m.docId, m.id || null),
+            fullUrl: siteDocFullUrl(m.docId, m.id || null),
+            officialUrl: buildOfficialDirectUrl(baseUrl, m.heading || "", m.text || "", docId)
           });
           if (out.length >= 2) break;
         }
@@ -4356,14 +4460,17 @@
             const docId = l && l.docId;
             if (!docId || seen.has(docId)) continue;
             seen.add(docId);
+            const docObj = engine && engine.docById ? engine.docById.get(docId) : null;
+            const baseUrl = l.officialUrl || (docObj && docObj.url) || "";
             out.push({
               docId,
-              chunkId: null,
+              chunkId: l.chunkId || null,
               title: l.title || `დოკუმენტი #${docId}`,
               heading: l.heading || "",
-              hash: siteDocHash(docId, null),
-              fullUrl: siteDocFullUrl(docId, null),
-              officialUrl: l.officialUrl || ""
+              text: l.text || "",
+              hash: siteDocHash(docId, l.chunkId || null),
+              fullUrl: siteDocFullUrl(docId, l.chunkId || null),
+              officialUrl: buildOfficialDirectUrl(baseUrl, l.heading || "", l.text || "", docId)
             });
             if (out.length >= 2) break;
           }
@@ -4388,6 +4495,22 @@
           a.title = link.heading ? `${link.title} — ${link.heading}` : (link.title || "");
           a.textContent = `🔗 ${link.title}`;
           container.appendChild(a);
+
+          const extHref = link.officialUrl || buildOfficialDirectUrl("", link.heading || "", link.text || "", link.docId);
+          if (extHref) {
+            const extA = document.createElement("a");
+            extA.className = "answer-ext-link";
+            extA.href = extHref;
+            extA.target = "_blank";
+            extA.rel = "noopener noreferrer";
+            extA.title = link.heading
+              ? `გახსენი ზუსტი ადგილი ge-gta.com-ზე — ${link.heading}`
+              : `გახსენი ოფიციალურ საიტზე (ge-gta.com) — ${link.title || ""}`;
+            extA.textContent = links.length > 1
+              ? `🌐 ge-gta.com (${link.title.slice(0, 22)}${link.title.length > 22 ? "…" : ""}) ↗`
+              : "🌐 ოფიციალურ საიტზე (ge-gta.com) ↗";
+            container.appendChild(extA);
+          }
         }
       }
 
@@ -4448,6 +4571,7 @@
           const card = document.createElement("div");
           card.className = "match-card";
           const catLabel = ch.docSubcategory ? `${ch.docCategory} › ${ch.docSubcategory}` : ch.docCategory;
+          const extUrl = buildOfficialDirectUrl(ch.docUrl || "", ch.heading || "", ch.text || "", ch.docId);
           card.innerHTML = `
             <div class="match-top">
               <div>
@@ -4457,6 +4581,7 @@
               <div class="match-actions">
                 <button class="mini-btn listen-chunk-btn" type="button">🔊 ზუსტი მუხლი</button>
                 <button class="mini-btn detail open-doc-btn" type="button">📄 სრული კონკრეტიკა</button>
+                ${extUrl ? `<a class="mini-btn ext-site-btn" href="${escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" title="გახსენი ზუსტად ეს მუხლი ge-gta.com-ზე">🌐 ge-gta.com ↗</a>` : ""}
               </div>
             </div>
             <div class="match-excerpt">${formatExcerpt(ch.text, tokens)}</div>
@@ -5030,6 +5155,21 @@
           openTopDocSimpleBtn.style.display = "inline-flex";
         } else {
           openTopDocSimpleBtn.style.display = "none";
+        }
+        if (openTopOfficialExtBtn) {
+          const topMatch = (matches && matches[0]) || null;
+          const topLink = (links && links[0]) || null;
+          const topExtUrl = topMatch
+            ? buildOfficialDirectUrl(topMatch.docUrl || "", topMatch.heading || "", topMatch.text || "", topMatch.docId)
+            : (topLink
+              ? buildOfficialDirectUrl(topLink.officialUrl || "", topLink.heading || "", topLink.text || "", topLink.docId)
+              : (currentPrimaryDocId ? buildOfficialDirectUrl("", "", "", currentPrimaryDocId) : ""));
+          if (topExtUrl) {
+            openTopOfficialExtBtn.href = topExtUrl;
+            openTopOfficialExtBtn.style.display = "inline-flex";
+          } else {
+            openTopOfficialExtBtn.style.display = "none";
+          }
         }
 
         renderMatches(matches || [], tokens || []);
@@ -7087,6 +7227,7 @@
               <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე</button>
               <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
               <button class="mini-btn detail btn-modal-official" type="button">📖 მუხლები</button>
+              ${doc && doc.url ? `<a class="mini-btn ext-site-btn" href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer" title="გახსენი ოფიციალურ საიტზე ge-gta.com">🌐 ge-gta.com ↗</a>` : ""}
               ${doc && NG_DOC_IMAGES[doc.id] ? '<button class="mini-btn map-btn btn-modal-map" type="button">🗺️ რუკა</button>' : ""}
             </div>
           `;
@@ -8852,6 +8993,7 @@
               <button class="mini-btn ok btn-speak-simple" type="button">🔊 მოისმინე</button>
               <button class="mini-btn btn-modal-simple" type="button">🟢 შინაარსი</button>
               <button class="mini-btn detail btn-modal-official" type="button">📖 მუხლები</button>
+              ${doc && doc.url ? `<a class="mini-btn ext-site-btn" href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer" title="გახსენი ოფიციალურ საიტზე ge-gta.com">🌐 ge-gta.com ↗</a>` : ""}
               ${doc && NG_DOC_IMAGES[doc.id] ? '<button class="mini-btn map-btn btn-modal-map" type="button">🗺️ რუკა</button>' : ""}
             </div>
           `;
@@ -8918,6 +9060,7 @@
             <button class="mini-btn ok btn-exp-speak" type="button">🔊 მოისმინე</button>
             <button class="mini-btn btn-exp-simple" type="button">🟢 შინაარსი</button>
             <button class="mini-btn detail btn-exp-official" type="button">📖 მუხლები</button>
+            ${d.url ? `<a class="mini-btn ext-site-btn" href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" title="გახსენი ოფიციალურ საიტზე ge-gta.com">🌐 ge-gta.com ↗</a>` : ""}
             ${NG_DOC_IMAGES[d.id] ? '<button class="mini-btn map-btn btn-exp-map" type="button">🗺️ რუკა</button>' : ""}
           </div>
         `;
@@ -10087,6 +10230,7 @@
               <button class="details-toggle-btn" id="modalSwitchOfficialBtn" type="button">
                 📖 რთული / ოფიციალური ტექსტის ნახვა (კონკრეტიკა · ${(engine.chunksByDoc.get(doc.id) || []).length} მუხლი)
               </button>
+              ${doc.url ? `<a class="details-toggle-btn official-ext-btn" href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer">🌐 ge-gta.com-ზე ნახვა ↗</a>` : ""}
             </div>
           `;
           card.querySelector("#modalPlaySimpleBtn").addEventListener("click", () => {
@@ -10131,6 +10275,7 @@
             blk.style.borderColor = "var(--accent)";
             scrollTarget = blk;
           }
+          const chExtUrl = buildOfficialDirectUrl(doc.url || "", ch.heading || "", ch.text || "", doc.id);
           blk.innerHTML = `
             <div class="article-block-head">
               <span>${escapeHtml(ch.heading)}</span>
@@ -10138,6 +10283,7 @@
             </div>
             <div class="article-block-text">${escapeHtml(ch.text)}</div>
             <div class="article-block-foot">
+              ${chExtUrl ? `<a class="article-ext-link" href="${escapeHtml(chExtUrl)}" target="_blank" rel="noopener noreferrer" title="გახსენი ზუსტად ეს ადგილი ge-gta.com-ზე">🌐 ge-gta.com-ზე ეს ადგილი ↗</a>` : "<span></span>"}
               <button class="article-from-here-btn" type="button" title="მთლიანის წაკითხვა ამ მუხლიდან ბოლომდე">▶ აქედან</button>
             </div>
           `;
@@ -10188,7 +10334,12 @@
 
         modalMeta.textContent = doc.subcategory ? `${doc.category} › ${doc.subcategory}` : doc.category;
         modalTitle.textContent = doc.title;
-        modalExtLink.href = doc.url;
+        const hlChunk = highlightChunkId
+          ? (engine.chunksByDoc.get(doc.id) || []).find((c) => c.id === highlightChunkId)
+          : null;
+        modalExtLink.href = hlChunk
+          ? buildOfficialDirectUrl(doc.url, hlChunk.heading || "", hlChunk.text || "", doc.id)
+          : (doc.url || "#");
 
         if (modalChatDocId !== doc.id) {
           resetModalFollowupUI(doc);
