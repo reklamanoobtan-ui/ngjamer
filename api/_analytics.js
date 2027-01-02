@@ -8,6 +8,10 @@ const DEFAULT_REPO = "reklamanoobtan-ui/ngjamer";
 const ANALYTICS_BRANCH = "analytics-data";
 const ANALYTICS_FILE = "analytics.json";
 const HOT_ANSWERS_FILE = "hot_answers.json";
+const CHAT_LOGS_FILE = "chat_logs.json";
+const CHAT_LOG_TTL_MS = 24 * 60 * 60 * 1000; // 24-hour retention
+const MAX_CHAT_SESSIONS = 200;
+const MAX_CHAT_TURNS_PER_SESSION = 30;
 const HOT_CLUSTER_THRESHOLD = 5; // >= 5 questions in last 7 days -> auto-create prepared fast answer
 const MAX_HOT_CLUSTERS = 5;      // keep top 5 hottest active prepared answers; prune if < 5 in 7 days
 const MAX_DAYS = 400;
@@ -16,6 +20,7 @@ const MAX_KEYS_PER_BUCKET = 150;
 
 let memStore = { version: 1, updatedAt: null, days: {} };
 let memHotStore = { version: 1, updatedAt: null, items: {}, prunedCount: 0, lastPrunedIds: [] };
+let memChatLogsStore = { version: 1, updatedAt: null, sessions: {} };
 let memHotFetchedAt = 0;
 
 export function getAnalyticsConfig() {
@@ -844,4 +849,180 @@ export function buildAnalyticsReport(store, period = "month", serverFilter = "al
     },
     dailySeries,
   };
+}
+
+// =========================================================================
+// 24-Hour Chat Session Logs (stored by unique CHAT-XXXXXX ID for AI review)
+// =========================================================================
+const CHAT_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function generateChatId() {
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += CHAT_ID_ALPHABET[Math.floor(Math.random() * CHAT_ID_ALPHABET.length)];
+  }
+  return `CHAT-${code}`;
+}
+
+export function normalizeChatId(raw) {
+  const s = String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  if (!s) return "";
+  if (/^CHAT-[A-Z0-9]{4,12}$/.test(s)) return s;
+  if (/^[A-Z0-9]{4,12}$/.test(s)) return `CHAT-${s}`;
+  return "";
+}
+
+function pruneChatLogsStore(store) {
+  if (!store || typeof store !== "object") store = { version: 1, updatedAt: null, sessions: {} };
+  if (!store.sessions || typeof store.sessions !== "object") store.sessions = {};
+  const cutoff = Date.now() - CHAT_LOG_TTL_MS;
+  const kept = [];
+  for (const [id, sess] of Object.entries(store.sessions)) {
+    if (!sess || typeof sess !== "object") continue;
+    const updMs = Date.parse(sess.updatedAt || sess.createdAt || "");
+    if (!Number.isFinite(updMs) || updMs < cutoff) continue;
+    kept.push([id, sess, updMs]);
+  }
+  kept.sort((a, b) => b[2] - a[2]);
+  const nextSessions = {};
+  for (const [id, sess] of kept.slice(0, MAX_CHAT_SESSIONS)) {
+    nextSessions[id] = sess;
+  }
+  return { version: 1, updatedAt: store.updatedAt || new Date().toISOString(), sessions: nextSessions };
+}
+
+async function kvReadChatLogs(cfg) {
+  const r = await fetch(`${cfg.kvUrl.replace(/\/$/, "")}/get/ng_chat_logs_v1`, {
+    headers: { Authorization: `Bearer ${cfg.kvToken}` },
+  });
+  if (!r.ok) return null;
+  const j = await r.json();
+  if (!j || !j.result) return { version: 1, updatedAt: null, sessions: {} };
+  return typeof j.result === "string" ? JSON.parse(j.result) : j.result;
+}
+
+async function kvWriteChatLogs(cfg, store) {
+  await fetch(`${cfg.kvUrl.replace(/\/$/, "")}/set/ng_chat_logs_v1`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${cfg.kvToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify(JSON.stringify(store)),
+  });
+}
+
+async function ghReadChatLogsWithSha(cfg) {
+  const base = `https://api.github.com/repos/${cfg.githubRepo}`;
+  const r = await fetch(`${base}/contents/${CHAT_LOGS_FILE}?ref=${ANALYTICS_BRANCH}`, {
+    headers: ghHeaders(cfg),
+  });
+  if (r.status === 404) return { store: { version: 1, updatedAt: null, sessions: {} }, sha: null };
+  if (!r.ok) throw new Error(`GitHub chat_logs read HTTP ${r.status}`);
+  const j = await r.json();
+  const text = Buffer.from(j.content || "", "base64").toString("utf8");
+  return { store: JSON.parse(text), sha: j.sha };
+}
+
+async function ghWriteChatLogsWithSha(cfg, store, sha, message) {
+  const base = `https://api.github.com/repos/${cfg.githubRepo}`;
+  const body = {
+    message,
+    content: Buffer.from(JSON.stringify(store), "utf8").toString("base64"),
+    branch: ANALYTICS_BRANCH,
+  };
+  if (sha) body.sha = sha;
+  return fetch(`${base}/contents/${CHAT_LOGS_FILE}`, {
+    method: "PUT",
+    headers: ghHeaders(cfg),
+    body: JSON.stringify(body),
+  });
+}
+
+function applyChatTurn(store, chatId, turn) {
+  const cleaned = pruneChatLogsStore(store);
+  const nowIso = new Date().toISOString();
+  const existing = cleaned.sessions[chatId] || {
+    id: chatId,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    turns: [],
+  };
+  const turns = Array.isArray(existing.turns) ? existing.turns.slice(-(MAX_CHAT_TURNS_PER_SESSION - 1)) : [];
+  turns.push({
+    ts: nowIso,
+    q: String(turn.q || "").trim().slice(0, 600),
+    summary: String(turn.summary || "").trim().slice(0, 1200),
+    bullets: Array.isArray(turn.bullets) ? turn.bullets.slice(0, 8).map((b) => String(b || "").slice(0, 320)) : [],
+    model: String(turn.model || "").slice(0, 80),
+    taught: Boolean(turn.taught),
+    docTitle: String(turn.docTitle || "").slice(0, 140),
+    links: Array.isArray(turn.links) ? turn.links.slice(0, 4).map((l) => String(l || "").slice(0, 160)) : [],
+  });
+  cleaned.sessions[chatId] = {
+    id: chatId,
+    createdAt: existing.createdAt || nowIso,
+    updatedAt: nowIso,
+    turns,
+  };
+  cleaned.updatedAt = nowIso;
+  return pruneChatLogsStore(cleaned);
+}
+
+export async function readChatLogsStore(cfg = getAnalyticsConfig()) {
+  if (cfg.kvUrl && cfg.kvToken) {
+    try {
+      const s = await kvReadChatLogs(cfg);
+      if (s) {
+        const pruned = pruneChatLogsStore(s);
+        memChatLogsStore = pruned;
+        return { store: pruned, backend: "kv" };
+      }
+    } catch {}
+  }
+  if (cfg.githubToken) {
+    try {
+      const { store } = await ghReadChatLogsWithSha(cfg);
+      const pruned = pruneChatLogsStore(store);
+      memChatLogsStore = pruned;
+      return { store: pruned, backend: "github-branch" };
+    } catch {}
+  }
+  memChatLogsStore = pruneChatLogsStore(memChatLogsStore);
+  return { store: memChatLogsStore, backend: "memory" };
+}
+
+export async function getChatLogById(rawId, cfg = getAnalyticsConfig()) {
+  const id = normalizeChatId(rawId);
+  if (!id) return null;
+  const { store } = await readChatLogsStore(cfg);
+  return (store.sessions && store.sessions[id]) || null;
+}
+
+export async function appendChatLogTurn(rawId, turn, cfg = getAnalyticsConfig()) {
+  const chatId = normalizeChatId(rawId) || generateChatId();
+  if (!turn || !String(turn.q || "").trim()) return { ok: false, chatId };
+  if (cfg.kvUrl && cfg.kvToken) {
+    try {
+      const cur = (await kvReadChatLogs(cfg)) || { version: 1, updatedAt: null, sessions: {} };
+      const next = applyChatTurn(cur, chatId, turn);
+      await kvWriteChatLogs(cfg, next);
+      memChatLogsStore = next;
+      return { ok: true, chatId, backend: "kv" };
+    } catch {}
+  }
+  if (cfg.githubToken) {
+    try {
+      await ghEnsureBranch(cfg);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { store, sha } = await ghReadChatLogsWithSha(cfg);
+        const next = applyChatTurn(store, chatId, turn);
+        const putRes = await ghWriteChatLogsWithSha(cfg, next, sha, `chatlog: ${chatId}`);
+        if (putRes.ok) {
+          memChatLogsStore = next;
+          return { ok: true, chatId, backend: "github-branch" };
+        }
+        if (putRes.status !== 409 && putRes.status !== 422) break;
+      }
+    } catch {}
+  }
+  memChatLogsStore = applyChatTurn(memChatLogsStore, chatId, turn);
+  return { ok: true, chatId, backend: "memory" };
 }

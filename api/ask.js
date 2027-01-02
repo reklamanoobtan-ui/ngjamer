@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { readHotAnswersStore, matchHotPreparedAnswer, cleanClusterQuery } from "./_analytics.js";
+import { readHotAnswersStore, matchHotPreparedAnswer, cleanClusterQuery, appendChatLogTurn, normalizeChatId, generateChatId } from "./_analytics.js";
 
 const MAX_CACHE = 500;
 const answerCache = new Map(); // cacheKey -> { summary, bullets, speech, model, ts }
@@ -1662,6 +1662,22 @@ export default async function handler(req, res) {
   const focusDocObj = focusDocId ? loadManifestDocs().find((d) => d.id === focusDocId) : null;
   const focusDocTitle = focusDocObj ? focusDocObj.title : "";
   const chatHistory = Array.isArray(body.chatHistory) ? body.chatHistory : [];
+  const chatId = normalizeChatId(body.chatId) || generateChatId();
+  const saveChatLog = async (payload) => {
+    if (!question || taughtOnly) return;
+    try {
+      const p = appendChatLogTurn(chatId, {
+        q: question,
+        summary: payload?.summary || "",
+        bullets: Array.isArray(payload?.bullets) ? payload.bullets : [],
+        model: payload?.model || "",
+        taught: Boolean(payload?.taught),
+        docTitle: payload?.docTitle || "",
+        links: Array.isArray(payload?.links) ? payload.links.map((l) => l.title || l.url || "") : [],
+      });
+      await Promise.race([p, new Promise((resolve) => setTimeout(resolve, 2600))]);
+    } catch {}
+  };
 function isGreetingMessage(raw) {
   const cleaned = String(raw || "")
     .toLowerCase()
@@ -1758,8 +1774,9 @@ function isGreetingMessage(raw) {
     : (articlesOnly ? "articles_popup" : ((adviceContext && adviceContext.id) ? adviceContext.id : "global"));
   const taught = (strictFormat || articlesOnly || focusDocId) ? null : matchTaughtQa(ctxId, question);
   if (taught) {
-    return res.status(200).json({
+    const outPayload = {
       ok: true,
+      chatId,
       summary: taught.summary,
       bullets: Array.isArray(taught.bullets) ? taught.bullets : [],
       speech: taught.speech || taught.summary,
@@ -1770,7 +1787,9 @@ function isGreetingMessage(raw) {
       cached: true,
       provider: "admin-taught",
       model: "taught_qa",
-    });
+    };
+    await saveChatLog(outPayload);
+    return res.status(200).json(outPayload);
   }
   if (taughtOnly) {
     return res.status(200).json({ ok: false, taught: false });
@@ -1784,8 +1803,9 @@ function isGreetingMessage(raw) {
       const hotStore = await readHotAnswersStore();
       const hotHit = matchHotPreparedAnswer(question, hotStore, "ng");
       if (hotHit && (!excerpts || !excerpts.length || hotHit.shortMode || /(პოლიციელი ვარ|დავიჭირე|სსკ|მირანდ)/.test(cleanClusterQuery(question)))) {
-        return res.status(200).json({
+        const hotPayload = {
           ok: true,
+          chatId,
           summary: hotHit.summary,
           bullets: Array.isArray(hotHit.bullets) ? hotHit.bullets : [],
           speech: hotHit.speech || hotHit.summary,
@@ -1797,7 +1817,9 @@ function isGreetingMessage(raw) {
           cached: true,
           provider: "hot-cluster-prepared",
           model: "prepared_fast_answer",
-        });
+        };
+        await saveChatLog(hotPayload);
+        return res.status(200).json(hotPayload);
       }
     } catch {
       // Fall through to grounded AI
@@ -1813,9 +1835,10 @@ function isGreetingMessage(raw) {
   const cKey = `v13::${focusDocId ? `doc${focusDocId}` : (articlesOnly ? "ao1" : "ao0")}::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
-    const out = { ok: true, ...cached, cached: true };
+    const out = { ok: true, chatId, ...cached, cached: true };
     if (!Array.isArray(out.links)) out.links = buildDocLinks(question, excerpts, out.docTitle || "");
     out.linkRequested = linkRequested;
+    await saveChatLog(out);
     return res.status(200).json(out);
   }
 
@@ -2033,7 +2056,9 @@ function isGreetingMessage(raw) {
         linkRequested,
       };
       cacheSet(cKey, result);
-      return res.status(200).json({ ok: true, ...result, cached: false });
+      const finalOut = { ok: true, chatId, ...result, cached: false };
+      await saveChatLog(finalOut);
+      return res.status(200).json(finalOut);
     } catch (err) {
       lastError = `Key #${i + 1}: ${err?.message || "request error"}`;
     }

@@ -609,6 +609,63 @@
     }
     .assistant-form { display: grid; gap: 10px; }
     .assistant-actions-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .voice-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+    }
+    .voice-bar select {
+      width: auto;
+      min-width: 140px;
+      padding: 5px 9px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+    .btn-mic {
+      background: linear-gradient(135deg, #0891b2, #0e7490);
+      border-color: rgba(34, 211, 238, 0.5);
+      color: #ecfeff;
+    }
+    .btn-mic:hover { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+    .btn-mic.listening {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-color: rgba(252, 165, 165, 0.85);
+      color: #fff;
+      animation: micPulse 1.15s infinite;
+    }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 11px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .btn-voice-on {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
+    .assistant-msg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .msg-speak-btn {
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.32);
+      color: #67e8f9;
+      border-radius: 7px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .msg-speak-btn:hover { background: rgba(34, 211, 238, 0.24); }
   </style>
 </head>
 <body>
@@ -683,27 +740,51 @@
               </select>
             </div>
           </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
             <button id="runTestAiBtn" class="btn btn-primary" type="button">🚀 AI ტესტის გაშვება</button>
+            <button id="testAiMicBtn" class="btn btn-mic" type="button">🎙️ ხმით კითხვა</button>
+            <button id="testAiSpeakBtn" class="btn btn-sm hidden" type="button">🔊 მოისმინე პასუხი</button>
+            <button id="testAiStopVoiceBtn" class="btn btn-sm btn-danger hidden" type="button">⏹ ხმის გაჩერება</button>
             <button id="promoteTestAiBtn" class="btn btn-gold hidden" type="button">🎓 ამ პასუხის სწავლება ბოტისთვის</button>
             <button id="correctTestAiChatBtn" class="btn hidden" type="button" style="border-color:rgba(34,211,238,0.45); color:#67e8f9;">✏️ შეუსწორე AI ჩათში</button>
+            <span id="testAiVoiceStatus" style="font-size:12.5px; color:#67e8f9;"></span>
           </div>
           <div id="testAiOutput" class="card hidden" style="margin-top:14px; background:#090f17;"></div>
         </div>
 
         <div class="card" id="inlineTrainerCard">
-          <h2>💬 პირდაპირი საუბარი ჩემს AI-სთან (ბაზის გასწორება ლაივში)</h2>
+          <h2>💬 პირდაპირი საუბარი ჩემს AI-სთან (ვოისი &amp; ბაზის გასწორება ლაივში)</h2>
           <p style="font-size:13px; color:var(--muted); margin-top:0;">
-            ესაუბრე პირდაპირ ჩაშენებულ AI-ს (`deepseek-v4.1-flash-1214`): დაუსვი სატესტო კითხვა, ან შეუსწორე (მაგ: „არა, 1v2 ტრასაზე PG არის და დემორგანი 30-120 წუთია — გადახედე და გადაასწორე შენს ბაზაში“). AI თვითონ გადაამოწმებს და განაახლებს `taught_qa.json`, `rp_knowledge.json` ან `advice_data.js`-ს (GitHub → Vercel).
+            ესაუბრე ხმით ან ტექსტით პირდაპირ ჩაშენებულ AI-ს (`deepseek-v4.1-flash-1214`): დაუსვი სატესტო კითხვა, ჩაეკითხე ვოისით, ან შეუსწორე („არა, 1v2 ტრასაზე PG არის და დემორგანი 30-120 წუთია — გადახედე და გადაასწორე ბაზაში“). AI თვითონ გაგცემს ხმოვან პასუხს და განაახლებს ბაზას (`taught_qa.json`, `rp_knowledge.json`, `advice_data.js`).
           </p>
+          <div class="voice-bar">
+            <button id="inlineCoachMicBtn" class="btn btn-sm btn-mic" type="button">🎙️ ვოისით საუბარი</button>
+            <button id="inlineCoachLoopBtn" class="btn btn-sm" type="button" title="პასუხის დასრულებისთანავე ავტომატურად ჩართავს მიკროფონს ჩაკითხვისთვის">🔁 უწყვეტი დიალოგი: გამორთულია</button>
+            <button id="inlineCoachAutoSpeakBtn" class="btn btn-sm btn-voice-on" type="button">🔊 ავტო-ხმა: ჩართულია</button>
+            <select id="adminVoiceSelect" title="AI-ს ხმა">
+              <option value="ka-GE-GiorgiNeural">🗣️ Giorgi (მამაკაცი)</option>
+              <option value="ka-GE-EkaNeural">🗣️ Eka (ქალი)</option>
+            </select>
+            <button id="inlineCoachStopVoiceBtn" class="btn btn-sm btn-danger hidden" type="button">⏹ გაჩერება</button>
+            <span id="inlineCoachVoiceState" style="font-size:12px; color:#67e8f9;"></span>
+          </div>
+          <div class="voice-bar" style="border-color:rgba(245,158,11,0.28); background:rgba(15,23,42,0.7);">
+            <span style="font-size:12px; color:#fcd34d; font-weight:700;">🆔 24სთ ჩათის ლოგი:</span>
+            <select id="chatLogSelect" style="min-width:220px; max-width:360px;">
+              <option value="">— აირჩიე ბოლო 24სთ ჩათის ID —</option>
+            </select>
+            <input id="chatLogIdInput" type="text" placeholder="ან ჩაწერე CHAT-XXXXXX" style="width:170px; padding:5px 9px; font-size:12.5px;" />
+            <button id="loadChatLogBtn" class="btn btn-sm btn-gold" type="button">🔍 ჩატვირთვა AI-სთვის</button>
+            <button id="refreshChatLogsBtn" class="btn btn-sm" type="button" title="ლოგების განახლება">🔄</button>
+          </div>
           <div class="assistant-chat" id="inlineCoachChat" style="max-height:360px;">
             <div class="assistant-msg assistant-msg-bot">
               <div class="assistant-msg-role">🤖 ჩემი AI ბოტი</div>
-              <div class="assistant-msg-text">მზად ვარ! მკითხე რამე გასატესტად ან მითხარი რა შევასწორო ჩემს ბაზაში (ნასწავლი Q&A, RP წესები ან „რა ვქნა?“ სიტუაციები) — გადავხედავ და პირდაპირ გადავასწორებ.</div>
+              <div class="assistant-msg-text">მზად ვარ! დააჭირე „🎙️ ვოისით საუბარს“ ან მომწერე — მკითხე რამე გასატესტად, ჩამეკითხე ან მითხარი რა შევასწორო ჩემს ბაზაში და პირდაპირ გადავასწორებ.</div>
             </div>
           </div>
           <form id="inlineCoachForm" class="assistant-form">
-            <textarea id="inlineCoachInput" placeholder="დაწერე კითხვა ან შესწორება: მაგ. „არა, გეტოში 23:00-05:00 PG დაშვებულია — გადაასწორე შენს ბაზაში“..." style="min-height:74px;"></textarea>
+            <textarea id="inlineCoachInput" placeholder="ისაუბრე ვოისით ან დაწერე კითხვა / შესწორება: მაგ. „არა, გეტოში 23:00-05:00 PG დაშვებულია — გადაასწორე შენს ბაზაში“..." style="min-height:74px;"></textarea>
             <div class="assistant-actions-row">
               <button id="inlineCoachSendBtn" class="btn btn-primary" type="submit">🚀 გაგზავნა</button>
               <button id="inlineCoachClearBtn" class="btn btn-sm" type="button">🧹 გასუფთავება</button>
@@ -716,14 +797,21 @@
       <!-- TAB: AI ADMIN ASSISTANT -->
       <section id="tab-assistant" class="panel">
         <div class="card">
-          <h2>🤖 AI ადმინ ასისტენტი — უთხარი და თვითონ გააკეთებს</h2>
+          <h2>🤖 AI ადმინ ასისტენტი — ვოისით და ტექსტით</h2>
           <p style="font-size:13px; color:var(--muted); margin-top:0;">
-            მიუწერე ბუნებრივი ქართულით, რა უნდა გააკეთოს: მაგ. „ასწავლე ბოტს, რომ კითხვაზე ... უპასუხოს ...“, „გადაასწორე RP წესებში PG-ზე ...“, „შეცვალე სიტუაცია ...“, „განაახლე მარტივი ახსნა დოკუმენტისთვის ...“. ასისტენტი პირდაპირ შეინახავს ცვლილებებს (`taught_qa.json`, `rp_knowledge.json`, `advice_data.js` → GitHub → Vercel).
+            უთხარი ვოისით ან მიუწერე ბუნებრივი ქართულით, რა უნდა გააკეთოს: მაგ. „ასწავლე ბოტს, რომ კითხვაზე ... უპასუხოს ...“, „გადაასწორე RP წესებში PG-ზე ...“, „შეცვალე სიტუაცია ...“. ასისტენტი ხმამაღლა გიპასუხებს და პირდაპირ შეინახავს ცვლილებებს (`taught_qa.json`, `rp_knowledge.json`, `advice_data.js` → GitHub → Vercel).
           </p>
+          <div class="voice-bar">
+            <button id="assistantMicBtn" class="btn btn-sm btn-mic" type="button">🎙️ ვოისით საუბარი</button>
+            <button id="assistantLoopBtn" class="btn btn-sm" type="button" title="პასუხის დასრულებისთანავე ავტომატურად ჩართავს მიკროფონს ჩაკითხვისთვის">🔁 უწყვეტი დიალოგი: გამორთულია</button>
+            <button id="assistantAutoSpeakBtn" class="btn btn-sm btn-voice-on" type="button">🔊 ავტო-ხმა: ჩართულია</button>
+            <button id="assistantStopVoiceBtn" class="btn btn-sm btn-danger hidden" type="button">⏹ გაჩერება</button>
+            <span id="assistantVoiceState" style="font-size:12px; color:#67e8f9;"></span>
+          </div>
           <div class="assistant-chat" id="assistantChat">
             <div class="assistant-msg assistant-msg-bot">
               <div class="assistant-msg-role">🤖 ასისტენტი</div>
-              <div class="assistant-msg-text">გამარჯობა! დამიწერე რა უნდა შევცვალო ან ასწავლო ბოტს — მაგალითად: „ასწავლე ბოტს, რომ კითხვაზე «რამდენი წუთია 1 წელი ციხეში?» უპასუხოს: 1 წელი = 5 წუთი...“</div>
+              <div class="assistant-msg-text">გამარჯობა! დააჭირე „🎙️ ვოისით საუბარს“ ან დამიწერე რა უნდა შევცვალო ან ასწავლო ბოტს.</div>
             </div>
           </div>
           <form id="assistantForm" class="assistant-form">
@@ -1315,6 +1403,441 @@
         return { status: r.status, data };
       }
 
+      // ===== UNIFIED ADMIN VOICE ENGINE (Hybrid Georgian STT + Live Microsoft TTS + Continuous Loop) =====
+      const AdminVoice = (() => {
+        let serverSttAvailable = null;
+        let autoSpeak = localStorage.getItem("ng_admin_auto_speak") !== "0";
+        let continuousLoop = false;
+        let selectedVoice = localStorage.getItem("ng_admin_voice") || "ka-GE-GiorgiNeural";
+        let activeAudio = null;
+        let activeAudioUrl = null;
+        let ttsAbort = null;
+        let listening = false;
+        let activeSession = null;
+        let sr = null;
+        let mediaStream = null;
+        let mediaRec = null;
+        let mediaChunks = [];
+        let mediaMime = "audio/webm";
+        let mediaResolve = null;
+        let srFinalText = "";
+        let srInterimText = "";
+        let silenceTimer = null;
+
+        async function checkServerStt() {
+          if (serverSttAvailable !== null) return serverSttAvailable;
+          try {
+            const r = await fetch("/api/stt");
+            const d = r.ok ? await r.json().catch(() => ({})) : {};
+            serverSttAvailable = Boolean(d && d.configured);
+          } catch {
+            serverSttAvailable = false;
+          }
+          return serverSttAvailable;
+        }
+        checkServerStt();
+
+        function cleanTextForSpeech(text) {
+          return String(text || "")
+            .replace(/https?:\/\/\S+/g, "")
+            .replace(/[`*_#<>]/g, "")
+            .replace(/💾[\s\S]*$/m, "")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 2200);
+        }
+
+        function setStopButtonsVisible(show) {
+          ["inlineCoachStopVoiceBtn", "assistantStopVoiceBtn", "testAiStopVoiceBtn"].forEach((id) => {
+            const el = $(id);
+            if (el) el.classList.toggle("hidden", !show);
+          });
+        }
+
+        function syncToggleUi() {
+          ["inlineCoachAutoSpeakBtn", "assistantAutoSpeakBtn"].forEach((id) => {
+            const b = $(id);
+            if (!b) return;
+            b.classList.toggle("btn-voice-on", autoSpeak);
+            b.textContent = autoSpeak ? "🔊 ავტო-ხმა: ჩართულია" : "🔇 ავტო-ხმა: გამორთულია";
+          });
+          ["inlineCoachLoopBtn", "assistantLoopBtn"].forEach((id) => {
+            const b = $(id);
+            if (!b) return;
+            b.classList.toggle("btn-voice-on", continuousLoop);
+            b.textContent = continuousLoop ? "🔁 უწყვეტი დიალოგი: ჩართულია" : "🔁 უწყვეტი დიალოგი: გამორთულია";
+          });
+          const sel = $("adminVoiceSelect");
+          if (sel && sel.value !== selectedVoice) sel.value = selectedVoice;
+        }
+
+        function stopSpeaking() {
+          if (ttsAbort) {
+            try { ttsAbort.abort(); } catch {}
+            ttsAbort = null;
+          }
+          if (activeAudio) {
+            try { activeAudio.onended = null; activeAudio.onerror = null; activeAudio.pause(); activeAudio.src = ""; } catch {}
+            activeAudio = null;
+          }
+          if (activeAudioUrl) {
+            try { URL.revokeObjectURL(activeAudioUrl); } catch {}
+            activeAudioUrl = null;
+          }
+          setStopButtonsVisible(false);
+        }
+
+        async function speak(text, opts = {}) {
+          const clean = cleanTextForSpeech(text);
+          if (!clean) {
+            if (typeof opts.onDone === "function") opts.onDone();
+            return;
+          }
+          stopSpeaking();
+          const ctrl = new AbortController();
+          ttsAbort = ctrl;
+          setStopButtonsVisible(true);
+          if (opts.statusEl) opts.statusEl.textContent = "🔊 AI საუბრობს...";
+          try {
+            const r = await fetch("/api/tts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: clean, voice: selectedVoice, rate: "+6%" }),
+              signal: ctrl.signal,
+            });
+            if (!r.ok || ctrl.signal.aborted) {
+              setStopButtonsVisible(false);
+              if (opts.statusEl) opts.statusEl.textContent = "";
+              return;
+            }
+            const blob = await r.blob();
+            if (ctrl.signal.aborted) return;
+            const url = URL.createObjectURL(blob);
+            activeAudioUrl = url;
+            const audio = new Audio(url);
+            activeAudio = audio;
+            audio.onended = () => {
+              stopSpeaking();
+              if (opts.statusEl) opts.statusEl.textContent = "";
+              if (typeof opts.onDone === "function") opts.onDone();
+            };
+            audio.onerror = () => {
+              stopSpeaking();
+              if (opts.statusEl) opts.statusEl.textContent = "";
+            };
+            await audio.play().catch(() => {
+              stopSpeaking();
+              if (opts.statusEl) opts.statusEl.textContent = "";
+            });
+          } catch {
+            if (!ctrl.signal.aborted) setStopButtonsVisible(false);
+            if (opts.statusEl) opts.statusEl.textContent = "";
+          }
+        }
+
+        function releaseMediaStream() {
+          if (mediaStream) {
+            mediaStream.getTracks().forEach((tr) => { try { tr.stop(); } catch {} });
+            mediaStream = null;
+          }
+        }
+
+        function stopMediaRecorder(discard) {
+          const mr = mediaRec;
+          mediaRec = null;
+          if (!mr) {
+            releaseMediaStream();
+            return Promise.resolve(null);
+          }
+          if (discard) {
+            const res = mediaResolve;
+            mediaResolve = null;
+            mediaChunks = [];
+            try { mr.onstop = null; if (mr.state !== "inactive") mr.stop(); } catch {}
+            releaseMediaStream();
+            if (res) res(null);
+            return Promise.resolve(null);
+          }
+          return new Promise((resolve) => {
+            let settled = false;
+            const finish = (blob) => {
+              if (settled) return;
+              settled = true;
+              releaseMediaStream();
+              resolve(blob);
+            };
+            mediaResolve = finish;
+            const guard = setTimeout(() => finish(mediaChunks.length ? new Blob(mediaChunks, { type: mediaMime }) : null), 1500);
+            const orig = mr.onstop;
+            mr.onstop = () => {
+              clearTimeout(guard);
+              if (typeof orig === "function") orig();
+            };
+            try {
+              if (mr.state !== "inactive") mr.stop();
+              else { clearTimeout(guard); finish(null); }
+            } catch {
+              clearTimeout(guard);
+              finish(null);
+            }
+          });
+        }
+
+        async function startHybridMediaRecorder() {
+          try {
+            if (typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+            const savedId = String(localStorage.getItem("jmr_mic_device_id_v1") || "");
+            const audioConstraint = savedId ? { deviceId: { ideal: savedId } } : true;
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint });
+            if (!listening) {
+              stream.getTracks().forEach((tr) => { try { tr.stop(); } catch {} });
+              return;
+            }
+            mediaStream = stream;
+            const cands = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+            const mime = (typeof window.MediaRecorder.isTypeSupported === "function")
+              ? (cands.find((c) => window.MediaRecorder.isTypeSupported(c)) || "")
+              : "";
+            const mr = mime
+              ? new window.MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 24000 })
+              : new window.MediaRecorder(stream);
+            mediaRec = mr;
+            mediaChunks = [];
+            mediaMime = mr.mimeType || mime || "audio/webm";
+            mr.ondataavailable = (ev) => { if (ev?.data?.size > 0) mediaChunks.push(ev.data); };
+            mr.onstop = () => {
+              const chunks = mediaChunks.slice();
+              const resolver = mediaResolve;
+              mediaChunks = [];
+              mediaResolve = null;
+              if (resolver) resolver(chunks.length ? new Blob(chunks, { type: mediaMime }) : null);
+            };
+            mr.start(250);
+          } catch {
+            releaseMediaStream();
+          }
+        }
+
+        function resetMicBtn(sess) {
+          if (!sess || !sess.micBtn) return;
+          sess.micBtn.classList.remove("listening");
+          sess.micBtn.textContent = sess.idleLabel || "🎙️ ვოისით საუბარი";
+        }
+
+        function armSilenceStop(ms = 2400) {
+          clearTimeout(silenceTimer);
+          silenceTimer = setTimeout(() => {
+            if (listening) stopListening(false);
+          }, ms);
+        }
+
+        async function stopListening(cancel = false) {
+          clearTimeout(silenceTimer);
+          if (!listening) return;
+          listening = false;
+          const sess = activeSession;
+          activeSession = null;
+          resetMicBtn(sess);
+          if (sr) {
+            try { sr.onend = null; sr.onerror = null; sr.onresult = null; sr.stop(); } catch {}
+            sr = null;
+          }
+          if (cancel) {
+            await stopMediaRecorder(true);
+            if (sess?.statusEl) sess.statusEl.textContent = "";
+            return;
+          }
+          let finalText = (srFinalText + " " + srInterimText).trim() || (sess?.inputEl?.value || "").trim();
+          const blob = await stopMediaRecorder(false);
+          const useServerStt = await checkServerStt();
+          if (useServerStt && blob && blob.size >= 450) {
+            if (sess?.statusEl) sess.statusEl.textContent = "⏳ ვოისის გაშიფვრა...";
+            try {
+              const b64 = await new Promise((resolve, reject) => {
+                const fr = new FileReader();
+                fr.onload = () => {
+                  const s = String(fr.result || "");
+                  const i = s.indexOf(",");
+                  resolve(i >= 0 ? s.slice(i + 1) : s);
+                };
+                fr.onerror = reject;
+                fr.readAsDataURL(blob);
+              });
+              const ctrl = new AbortController();
+              const t = setTimeout(() => ctrl.abort(), 7000);
+              const r = await fetch("/api/stt", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ audioBase64: b64, mimeType: blob.type || mediaMime, lang: "ka" }),
+                signal: ctrl.signal,
+              });
+              clearTimeout(t);
+              const d = r.ok ? await r.json().catch(() => ({})) : {};
+              if (d && d.ok && d.text && String(d.text).trim()) {
+                finalText = String(d.text).trim();
+              }
+            } catch {}
+          }
+          if (sess?.statusEl) sess.statusEl.textContent = "";
+          if (!finalText) {
+            toast("🎙️ ხმა ვერ დაფიქსირდა — სცადე თავიდან", true);
+            return;
+          }
+          if (sess?.inputEl) sess.inputEl.value = finalText;
+          if (typeof sess?.onTranscript === "function") sess.onTranscript(finalText);
+        }
+
+        function startListening(sess) {
+          if (listening) {
+            const sameBtn = activeSession && activeSession.micBtn === sess.micBtn;
+            stopListening(false);
+            if (sameBtn) return;
+          }
+          const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!Ctor && !navigator.mediaDevices?.getUserMedia) {
+            toast("მიკროფონი ამ ბრაუზერში მიუწვდომელია", true);
+            return;
+          }
+          stopSpeaking();
+          listening = true;
+          activeSession = sess;
+          srFinalText = "";
+          srInterimText = "";
+          if (sess.micBtn) {
+            sess.micBtn.classList.add("listening");
+            sess.micBtn.textContent = "⏹ დასრულება & გაგზავნა";
+          }
+          if (sess.statusEl) sess.statusEl.textContent = "🔴 გისმენ — ისაუბრე ქართულად...";
+          startHybridMediaRecorder();
+          armSilenceStop(9000);
+          if (Ctor) {
+            try {
+              const rec = new Ctor();
+              sr = rec;
+              rec.lang = "ka-GE";
+              rec.interimResults = true;
+              rec.continuous = true;
+              rec.onresult = (ev) => {
+                let fin = "";
+                let inter = "";
+                for (let i = 0; i < ev.results.length; i++) {
+                  const res = ev.results[i];
+                  if (res.isFinal) fin += res[0].transcript + " ";
+                  else inter += res[0].transcript + " ";
+                }
+                srFinalText = fin.trim();
+                srInterimText = inter.trim();
+                const preview = (srFinalText + " " + srInterimText).trim();
+                if (preview && sess.inputEl) sess.inputEl.value = preview;
+                if (preview) armSilenceStop(2200);
+              };
+              rec.onerror = (ev) => {
+                if (ev?.error === "not-allowed") {
+                  toast("მიკროფონზე წვდომა აკრძალულია — დაუშვი ბრაუზერში", true);
+                  stopListening(true);
+                }
+              };
+              rec.onend = () => {
+                if (listening && (srFinalText || srInterimText)) {
+                  stopListening(false);
+                }
+              };
+              rec.start();
+            } catch {}
+          }
+        }
+
+        function attachControls() {
+          syncToggleUi();
+          $("adminVoiceSelect")?.addEventListener("change", (e) => {
+            selectedVoice = e.target.value || "ka-GE-GiorgiNeural";
+            localStorage.setItem("ng_admin_voice", selectedVoice);
+            toast("🗣️ ხმა შეიცვალა: " + (selectedVoice.includes("Eka") ? "Eka" : "Giorgi"));
+          });
+          ["inlineCoachAutoSpeakBtn", "assistantAutoSpeakBtn"].forEach((id) => {
+            $(id)?.addEventListener("click", () => {
+              autoSpeak = !autoSpeak;
+              localStorage.setItem("ng_admin_auto_speak", autoSpeak ? "1" : "0");
+              if (!autoSpeak) stopSpeaking();
+              syncToggleUi();
+            });
+          });
+          ["inlineCoachLoopBtn", "assistantLoopBtn"].forEach((id) => {
+            $(id)?.addEventListener("click", () => {
+              continuousLoop = !continuousLoop;
+              if (continuousLoop && !autoSpeak) {
+                autoSpeak = true;
+                localStorage.setItem("ng_admin_auto_speak", "1");
+              }
+              syncToggleUi();
+              toast(continuousLoop ? "🔁 უწყვეტი დიალოგი ჩართულია — პასუხის მერე მიკროფონი ავტომატურად გაიხსნება" : "🔁 უწყვეტი დიალოგი გამოირთო");
+            });
+          });
+          ["inlineCoachStopVoiceBtn", "assistantStopVoiceBtn", "testAiStopVoiceBtn"].forEach((id) => {
+            $(id)?.addEventListener("click", () => {
+              continuousLoop = false;
+              syncToggleUi();
+              stopSpeaking();
+              stopListening(true);
+            });
+          });
+        }
+
+        return {
+          attachControls,
+          startListening,
+          stopListening,
+          speak,
+          stopSpeaking,
+          isAutoSpeak: () => autoSpeak,
+          isLoop: () => continuousLoop,
+        };
+      })();
+      AdminVoice.attachControls();
+
+      // 24h Chat Logs loader & AI Review trigger
+      async function loadChatLogsDropdown() {
+        const sel = $("chatLogSelect");
+        if (!sel) return;
+        const { data } = await api("list_chat_logs");
+        if (!data || !data.ok) return;
+        const items = data.items || [];
+        sel.innerHTML = `<option value="">— ბოლო 24სთ ჩათები (${items.length}) —</option>` +
+          items.map((it) => {
+            const hrs = Math.floor((it.expiresInMin || 0) / 60);
+            const mins = (it.expiresInMin || 0) % 60;
+            const label = `${it.id} (${it.turnsCount} ნაბიჯი · დარჩა ${hrs}სთ ${mins}წთ) — ${String(it.firstQuestion || "").slice(0, 48)}`;
+            return `<option value="${escapeHtml(it.id)}">${escapeHtml(label)}</option>`;
+          }).join("");
+      }
+      $("refreshChatLogsBtn")?.addEventListener("click", async () => {
+        await loadChatLogsDropdown();
+        toast("🔄 24სთ ჩათის ლოგები განახლდა");
+      });
+      $("chatLogSelect")?.addEventListener("change", () => {
+        const v = $("chatLogSelect").value;
+        if (v && $("chatLogIdInput")) $("chatLogIdInput").value = v;
+      });
+      $("loadChatLogBtn")?.addEventListener("click", async () => {
+        const rawId = ($("chatLogIdInput")?.value || $("chatLogSelect")?.value || "").trim();
+        if (!rawId) return toast("აირჩიე ან ჩაწერე ჩათის ID (მაგ: CHAT-XXXXXX)", true);
+        const { data } = await api("get_chat_log", { qs: `id=${encodeURIComponent(rawId)}` });
+        if (!data || !data.ok || !data.session) {
+          return toast((data && data.error) || "ჩათი ვერ მოიძებნა", true);
+        }
+        const s = data.session;
+        const lines = (s.turns || []).map((t, i) => `[${i + 1}] მომხმარებელი: ${t.q}\n    ბოტი: ${String(t.summary || "").slice(0, 260)}`).join("\n\n");
+        const preview = `🆔 ჩაიტვირთა ჩათის ლოგი ${s.id} (${(s.turns || []).length} ნაბიჯი):\n\n${lines}\n\nმითხარი ვოისით ან ტექსტით რა შევასწორო ან როგორ გავაუმჯობესო ამ საუბრის სტრუქტურა!`;
+        appendInlineCoachMessage("assistant", preview);
+        inlineCoachHistory.push({ role: "assistant", content: `ჩაიტვირთა 24სთ ჩათის ლოგი ${s.id}.` });
+        const inp = $("inlineCoachInput");
+        if (inp) {
+          inp.value = `გადახედე ჩათს ${s.id} — გააანალიზე საუბრის სტრუქტურა და მითხარი რა უნდა გავაუმჯობესოთ ბაზაში.`;
+          inp.focus();
+        }
+        toast(`✅ ჩათი ${s.id} ჩაიტვირთა AI-სთვის!`);
+      });
+
       // AI Admin Assistant chat
       const assistantHistory = [];
       function assistantWelcomeHtml() {
@@ -1325,13 +1848,25 @@
         if (!chat) return;
         const wrap = document.createElement("div");
         wrap.className = "assistant-msg " + (role === "user" ? "assistant-msg-user" : "assistant-msg-bot");
+        const headEl = document.createElement("div");
+        headEl.className = "assistant-msg-head";
         const roleEl = document.createElement("div");
         roleEl.className = "assistant-msg-role";
+        roleEl.style.marginBottom = "0";
         roleEl.textContent = role === "user" ? "👤 შენ" : "🤖 ასისტენტი";
+        headEl.appendChild(roleEl);
+        if (role !== "user" && text) {
+          const spBtn = document.createElement("button");
+          spBtn.type = "button";
+          spBtn.className = "msg-speak-btn";
+          spBtn.textContent = "🔊 წაიკითხე";
+          spBtn.addEventListener("click", () => AdminVoice.speak(text, { statusEl: $("assistantVoiceState") }));
+          headEl.appendChild(spBtn);
+        }
         const textEl = document.createElement("div");
         textEl.className = "assistant-msg-text";
         textEl.textContent = text || "";
-        wrap.appendChild(roleEl);
+        wrap.appendChild(headEl);
         wrap.appendChild(textEl);
         if (role !== "user" && Array.isArray(results) && results.length) {
           const list = document.createElement("div");
@@ -1348,11 +1883,22 @@
         chat.scrollTop = chat.scrollHeight;
       }
       $("assistantClearBtn")?.addEventListener("click", () => {
+        AdminVoice.stopSpeaking();
         assistantHistory.length = 0;
         const chat = $("assistantChat");
         if (chat) chat.innerHTML = assistantWelcomeHtml();
         toast("🧹 ჩათი გასუფთავდა");
       });
+      function startAssistantVoiceTurn() {
+        AdminVoice.startListening({
+          micBtn: $("assistantMicBtn"),
+          idleLabel: "🎙️ ვოისით საუბარი",
+          statusEl: $("assistantVoiceState"),
+          inputEl: $("assistantInput"),
+          onTranscript: () => $("assistantForm")?.requestSubmit(),
+        });
+      }
+      $("assistantMicBtn")?.addEventListener("click", startAssistantVoiceTurn);
       $("assistantForm")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const input = $("assistantInput");
@@ -1388,6 +1934,16 @@
             } else if ((data.results || []).some((r) => r && !r.ok)) {
               toast("ზოგიერთი მოქმედება ვერ შესრულდა", true);
             }
+            if (AdminVoice.isAutoSpeak()) {
+              AdminVoice.speak(replyText, {
+                statusEl: $("assistantVoiceState"),
+                onDone: () => {
+                  if (AdminVoice.isLoop() && $("tab-assistant")?.classList.contains("active")) {
+                    setTimeout(startAssistantVoiceTurn, 350);
+                  }
+                },
+              });
+            }
           }
         } catch (err) {
           appendAssistantMessage("assistant", "⚠️ კავშირის შეცდომა: " + (err?.message || ""));
@@ -1401,20 +1957,32 @@
       // Inline Direct AI Coach Chat inside Overview/Test tab (shares backend action=assistant)
       const inlineCoachHistory = [];
       function inlineCoachWelcomeHtml() {
-        return `<div class="assistant-msg assistant-msg-bot"><div class="assistant-msg-role">🤖 ჩემი AI ბოტი</div><div class="assistant-msg-text">მზად ვარ! მკითხე რამე გასატესტად ან მითხარი რა შევასწორო ჩემს ბაზაში (ნასწავლი Q&A, RP წესები ან „რა ვქნა?“ სიტუაციები) — გადავხედავ და პირდაპირ გადავასწორებ.</div></div>`;
+        return `<div class="assistant-msg assistant-msg-bot"><div class="assistant-msg-role">🤖 ჩემი AI ბოტი</div><div class="assistant-msg-text">მზად ვარ! დააჭირე „🎙️ ვოისით საუბარს“ ან მომწერე — მკითხე რამე გასატესტად, ჩამეკითხე ან მითხარი რა შევასწორო ჩემს ბაზაში და პირდაპირ გადავასწორებ.</div></div>`;
       }
       function appendInlineCoachMessage(role, text, results) {
         const chat = $("inlineCoachChat");
         if (!chat) return;
         const wrap = document.createElement("div");
         wrap.className = "assistant-msg " + (role === "user" ? "assistant-msg-user" : "assistant-msg-bot");
+        const headEl = document.createElement("div");
+        headEl.className = "assistant-msg-head";
         const roleEl = document.createElement("div");
         roleEl.className = "assistant-msg-role";
+        roleEl.style.marginBottom = "0";
         roleEl.textContent = role === "user" ? "👤 შენ" : "🤖 ჩემი AI ბოტი";
+        headEl.appendChild(roleEl);
+        if (role !== "user" && text) {
+          const spBtn = document.createElement("button");
+          spBtn.type = "button";
+          spBtn.className = "msg-speak-btn";
+          spBtn.textContent = "🔊 წაიკითხე";
+          spBtn.addEventListener("click", () => AdminVoice.speak(text, { statusEl: $("inlineCoachVoiceState") }));
+          headEl.appendChild(spBtn);
+        }
         const textEl = document.createElement("div");
         textEl.className = "assistant-msg-text";
         textEl.textContent = text || "";
-        wrap.appendChild(roleEl);
+        wrap.appendChild(headEl);
         wrap.appendChild(textEl);
         if (role !== "user" && Array.isArray(results) && results.length) {
           const list = document.createElement("div");
@@ -1430,7 +1998,18 @@
         chat.appendChild(wrap);
         chat.scrollTop = chat.scrollHeight;
       }
+      function startInlineCoachVoiceTurn() {
+        AdminVoice.startListening({
+          micBtn: $("inlineCoachMicBtn"),
+          idleLabel: "🎙️ ვოისით საუბარი",
+          statusEl: $("inlineCoachVoiceState"),
+          inputEl: $("inlineCoachInput"),
+          onTranscript: () => $("inlineCoachForm")?.requestSubmit(),
+        });
+      }
+      $("inlineCoachMicBtn")?.addEventListener("click", startInlineCoachVoiceTurn);
       $("inlineCoachClearBtn")?.addEventListener("click", () => {
+        AdminVoice.stopSpeaking();
         inlineCoachHistory.length = 0;
         const chat = $("inlineCoachChat");
         if (chat) chat.innerHTML = inlineCoachWelcomeHtml();
@@ -1474,6 +2053,16 @@
             if (data.committed) {
               toast("✅ AI-მ ბაზა განაახლა და შეინახა!");
               loadAllData();
+            }
+            if (AdminVoice.isAutoSpeak()) {
+              AdminVoice.speak(replyText, {
+                statusEl: $("inlineCoachVoiceState"),
+                onDone: () => {
+                  if (AdminVoice.isLoop() && $("tab-overview")?.classList.contains("active")) {
+                    setTimeout(startInlineCoachVoiceTurn, 350);
+                  }
+                },
+              });
             }
           }
         } catch (err) {
@@ -1615,6 +2204,7 @@
           renderPendingLists();
         }
         loadAnalytics();
+        loadChatLogsDropdown();
         if (isAdmin) loadIntake();
       }
 
@@ -1703,6 +2293,25 @@
         out.querySelector(".sp").textContent = data.speech || data.summary || "";
         $("promoteTestAiBtn").classList.remove("hidden");
         $("correctTestAiChatBtn")?.classList.remove("hidden");
+        $("testAiSpeakBtn")?.classList.remove("hidden");
+        if (AdminVoice.isAutoSpeak()) {
+          AdminVoice.speak(data.speech || data.summary || "", { statusEl: $("testAiVoiceStatus") });
+        }
+      });
+
+      $("testAiMicBtn")?.addEventListener("click", () => {
+        AdminVoice.startListening({
+          micBtn: $("testAiMicBtn"),
+          idleLabel: "🎙️ ხმით კითხვა",
+          statusEl: $("testAiVoiceStatus"),
+          inputEl: $("testAiQuestion"),
+          onTranscript: () => $("runTestAiBtn")?.click(),
+        });
+      });
+
+      $("testAiSpeakBtn")?.addEventListener("click", () => {
+        if (!lastTestAi) return;
+        AdminVoice.speak(lastTestAi.speech || lastTestAi.summary || "", { statusEl: $("testAiVoiceStatus") });
       });
 
       $("correctTestAiChatBtn")?.addEventListener("click", () => {

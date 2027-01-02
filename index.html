@@ -803,6 +803,39 @@
       border: 1px solid rgba(46, 230, 214, 0.24);
     }
     .advice-followup-box.visible { display: block; }
+    .chat-id-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(46, 230, 214, 0.16);
+    }
+    .chat-id-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(46, 230, 214, 0.34);
+      color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .chat-id-badge:hover {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: rgba(46, 230, 214, 0.65);
+    }
+    .chat-id-badge.copied {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.65);
+      color: #6ee7b7;
+    }
     .followup-label {
       font-size: 12.5px;
       font-weight: 700;
@@ -3464,11 +3497,17 @@
             type="text"
             id="followupInput"
             class="followup-input"
-            placeholder="დაუწერე დამატებითი კითხვა (მაგ: და თუ არ უპასუხა? რა მუხლია?)"
+            placeholder="დაუწერე ან ვოისით ჩაეკითხე (მაგ: და თუ არ უპასუხა? რა მუხლია?)"
             autocomplete="off"
           />
+          <button type="button" id="followupMicBtn" class="followup-btn" style="background:linear-gradient(135deg,#0891b2,#0e7490);color:#ecfeff;padding:0 13px;" title="ვოისით ჩაკითხვა">🎙️</button>
           <button type="submit" id="followupAskBtn" class="followup-btn">ჩაკითხე</button>
         </form>
+        <div class="chat-id-footer" id="chatIdFooter" style="display:none;">
+          <button type="button" id="chatIdBadgeBtn" class="chat-id-badge" title="დააკლიკე საუბრის ID-ის დასაკოპირებლად (ლოგი ინახება 24 საათი)">
+            🆔 <span id="chatIdValue">—</span> · 📋
+          </button>
+        </div>
       </div>
 
       <div class="details-toggle-row" id="detailsToggleRow">
@@ -5125,14 +5164,20 @@
         renderAnswerRelatedTiles(relIds, relatedTilesLabel || "შესაბამისი განყოფილებები");
 
         const seedQuestion = String(question || lastUserQuestion || "").trim();
-        activeAdviceContext = advicePlaybook ? { ...advicePlaybook, chatHistory: [] } : {
+        const activeCid = (currentChatSessionId && (!activeAdviceContext || currentChatSessionId !== activeAdviceContext.chatId))
+          ? currentChatSessionId
+          : generateChatSessionId();
+        currentChatSessionId = activeCid;
+        activeAdviceContext = advicePlaybook ? { ...advicePlaybook, chatHistory: [], chatId: activeCid } : {
           id: "general_chat",
           title: title || "ზოგადი კითხვა",
           summary: cleanSummary,
           bullets: cleanBullets,
           boostDocs: (matches || []).slice(0, 3).map((m) => m.docTitle).filter(Boolean),
-          chatHistory: []
+          chatHistory: [],
+          chatId: activeCid
         };
+        renderChatIdBadge(activeCid);
         activeAdviceContext.originalExcerpts = (matches || []).slice(0, 4).map((m) => ({
           docId: m.docId || null,
           chunkId: m.id || null,
@@ -5974,14 +6019,51 @@
         return lat > 40 && ka < 10;
       }
 
-      async function askGroundedAI(question, matches, adviceContext, taughtOnly = false, chatHistory = []) {
+      let currentChatSessionId = "";
+      function generateChatSessionId() {
+        const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let out = "";
+        for (let i = 0; i < 6; i++) out += abc[Math.floor(Math.random() * abc.length)];
+        return `CHAT-${out}`;
+      }
+      function renderChatIdBadge(id) {
+        const footer = document.getElementById("chatIdFooter");
+        const valEl = document.getElementById("chatIdValue");
+        const btn = document.getElementById("chatIdBadgeBtn");
+        if (!footer || !valEl || !id) return;
+        valEl.textContent = id;
+        footer.style.display = "flex";
+        if (btn && !btn.dataset.boundCopy) {
+          btn.dataset.boundCopy = "1";
+          btn.addEventListener("click", () => {
+            const cur = (document.getElementById("chatIdValue")?.textContent || "").trim();
+            if (!cur || cur === "—") return;
+            navigator.clipboard?.writeText(cur).catch(() => {});
+            btn.classList.add("copied");
+            btn.innerHTML = `✅ დაკოპირდა: <span id="chatIdValue">${cur}</span>`;
+            setTimeout(() => {
+              btn.classList.remove("copied");
+              btn.innerHTML = `🆔 <span id="chatIdValue">${cur}</span> · 📋`;
+            }, 1800);
+          });
+        }
+      }
+
+      async function askGroundedAI(question, matches, adviceContext, taughtOnly = false, chatHistory = [], explicitChatId = "") {
         const ctxId = (adviceContext && adviceContext.id) ? adviceContext.id : "global";
         const hasChatHistory = Array.isArray(chatHistory) && chatHistory.length > 0;
+        let sessionChatId = explicitChatId || (adviceContext && adviceContext.chatId) || "";
+        if (!sessionChatId) {
+          sessionChatId = hasChatHistory && currentChatSessionId ? currentChatSessionId : generateChatSessionId();
+        }
+        currentChatSessionId = sessionChatId;
+        renderChatIdBadge(sessionChatId);
         if (!taughtOnly && !hasChatHistory) {
           const cached = findCachedAiAnswer(ctxId, question);
           if (cached && !looksLikeAiReasoning(cached.summary)) {
             return {
               ok: true,
+              chatId: sessionChatId,
               ...cached,
               summary: sanitizeAiText(cached.summary),
               bullets: (cached.bullets || []).map(sanitizeAiText).filter((b) => b && !looksLikeAiReasoning(b)),
@@ -6002,6 +6084,7 @@
 
         const body = JSON.stringify({
           question,
+          chatId: sessionChatId,
           excerpts,
           taughtOnly,
           chatHistory: Array.isArray(chatHistory) ? chatHistory.slice(-8).map((m) => ({ role: m.role, text: String(m.text || "").slice(0, 500) })) : [],
@@ -6108,7 +6191,10 @@
           for (const e of origExcerpts.slice(0, 3)) pushExcerpt(e);
         }
 
-        const ai = await askGroundedAI(q, combinedExcerpts.slice(0, 10), pbForAi, false, pb.chatHistory.slice(-8));
+        if (!pb.chatId) pb.chatId = currentChatSessionId || generateChatSessionId();
+        currentChatSessionId = pb.chatId;
+        renderChatIdBadge(pb.chatId);
+        const ai = await askGroundedAI(q, combinedExcerpts.slice(0, 10), pbForAi, false, pb.chatHistory.slice(-8), pb.chatId);
         stopThinkingCue();
         const aiLinks = (ai && Array.isArray(ai.links) && ai.links.length) ? ai.links : [];
         const replyLinks = aiLinks.length
@@ -6181,6 +6267,143 @@
           answerAdviceFollowup(q);
         });
       }
+      // Voice follow-up ("ვოისით ჩაკითხვა") inside main answer chat box
+      (function initMainFollowupVoice() {
+        const micBtn = document.getElementById("followupMicBtn");
+        if (!micBtn || !followupInput) return;
+        let listening = false;
+        let sr = null;
+        let mediaStream = null;
+        let mediaRec = null;
+        let mediaChunks = [];
+        let mediaMime = "audio/webm";
+        let mediaResolve = null;
+        let finalTxt = "";
+        let interimTxt = "";
+        let silTimer = null;
+
+        const releaseStream = () => {
+          if (mediaStream) {
+            mediaStream.getTracks().forEach((tr) => { try { tr.stop(); } catch {} });
+            mediaStream = null;
+          }
+        };
+        const stopRec = (discard) => {
+          const mr = mediaRec;
+          mediaRec = null;
+          if (!mr) { releaseStream(); return Promise.resolve(null); }
+          if (discard) {
+            const r = mediaResolve; mediaResolve = null; mediaChunks = [];
+            try { mr.onstop = null; if (mr.state !== "inactive") mr.stop(); } catch {}
+            releaseStream();
+            if (r) r(null);
+            return Promise.resolve(null);
+          }
+          return new Promise((resolve) => {
+            let done = false;
+            const fin = (b) => { if (done) return; done = true; releaseStream(); resolve(b); };
+            mediaResolve = fin;
+            const g = setTimeout(() => fin(mediaChunks.length ? new Blob(mediaChunks, { type: mediaMime }) : null), 1500);
+            const orig = mr.onstop;
+            mr.onstop = () => { clearTimeout(g); if (typeof orig === "function") orig(); };
+            try { if (mr.state !== "inactive") mr.stop(); else { clearTimeout(g); fin(null); } } catch { clearTimeout(g); fin(null); }
+          });
+        };
+        const finishVoice = async (cancel) => {
+          clearTimeout(silTimer);
+          if (!listening) return;
+          listening = false;
+          micBtn.textContent = "🎙️";
+          micBtn.style.background = "linear-gradient(135deg,#0891b2,#0e7490)";
+          if (sr) { try { sr.onend = null; sr.onerror = null; sr.onresult = null; sr.stop(); } catch {} sr = null; }
+          if (cancel) { await stopRec(true); return; }
+          let q = (finalTxt + " " + interimTxt).trim() || followupInput.value.trim();
+          const blob = await stopRec(false);
+          if (blob && blob.size >= 450) {
+            try {
+              const b64 = await new Promise((res, rej) => {
+                const fr = new FileReader();
+                fr.onload = () => { const s = String(fr.result || ""); const i = s.indexOf(","); res(i >= 0 ? s.slice(i + 1) : s); };
+                fr.onerror = rej;
+                fr.readAsDataURL(blob);
+              });
+              const ctrl = new AbortController();
+              const t = setTimeout(() => ctrl.abort(), 5500);
+              const r = await fetch("/api/stt", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ audioBase64: b64, mimeType: blob.type || mediaMime, lang: "ka" }),
+                signal: ctrl.signal
+              });
+              clearTimeout(t);
+              const d = r.ok ? await r.json().catch(() => ({})) : {};
+              if (d && d.ok && d.text && String(d.text).trim()) q = String(d.text).trim();
+            } catch {}
+          }
+          if (!q) return;
+          followupInput.value = "";
+          answerAdviceFollowup(q);
+        };
+        micBtn.addEventListener("click", async () => {
+          if (listening) { finishVoice(false); return; }
+          const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!Ctor && !navigator.mediaDevices?.getUserMedia) return;
+          stopSpeaking();
+          listening = true;
+          finalTxt = "";
+          interimTxt = "";
+          micBtn.textContent = "⏹";
+          micBtn.style.background = "linear-gradient(135deg,#ef4444,#dc2626)";
+          silTimer = setTimeout(() => { if (listening) finishVoice(false); }, 8500);
+          try {
+            if (typeof window.MediaRecorder !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+              const savedId = String(localStorage.getItem("jmr_mic_device_id_v1") || "");
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: savedId ? { deviceId: { ideal: savedId } } : true });
+              if (!listening) { stream.getTracks().forEach((tr) => { try { tr.stop(); } catch {} }); }
+              else {
+                mediaStream = stream;
+                const cands = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+                const mime = (typeof window.MediaRecorder.isTypeSupported === "function") ? (cands.find((c) => window.MediaRecorder.isTypeSupported(c)) || "") : "";
+                const mr = mime ? new window.MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 24000 }) : new window.MediaRecorder(stream);
+                mediaRec = mr; mediaChunks = []; mediaMime = mr.mimeType || mime || "audio/webm";
+                mr.ondataavailable = (ev) => { if (ev?.data?.size > 0) mediaChunks.push(ev.data); };
+                mr.onstop = () => {
+                  const ch = mediaChunks.slice(); const r = mediaResolve; mediaChunks = []; mediaResolve = null;
+                  if (r) r(ch.length ? new Blob(ch, { type: mediaMime }) : null);
+                };
+                mr.start(250);
+              }
+            }
+          } catch { releaseStream(); }
+          if (Ctor) {
+            try {
+              const rec = new Ctor();
+              sr = rec;
+              rec.lang = "ka-GE";
+              rec.interimResults = true;
+              rec.continuous = true;
+              rec.onresult = (ev) => {
+                let f = "", im = "";
+                for (let i = 0; i < ev.results.length; i++) {
+                  if (ev.results[i].isFinal) f += ev.results[i][0].transcript + " ";
+                  else im += ev.results[i][0].transcript + " ";
+                }
+                finalTxt = f.trim();
+                interimTxt = im.trim();
+                const prev = (finalTxt + " " + interimTxt).trim();
+                if (prev) {
+                  followupInput.value = prev;
+                  clearTimeout(silTimer);
+                  silTimer = setTimeout(() => { if (listening) finishVoice(false); }, 2200);
+                }
+              };
+              rec.onerror = (ev) => { if (ev?.error === "not-allowed") finishVoice(true); };
+              rec.onend = () => { if (listening && (finalTxt || interimTxt)) finishVoice(false); };
+              rec.start();
+            } catch {}
+          }
+        });
+      })();
 
       // =========================================================
       // 5. NG Georgia 6-Tile Navigation + Focused Section Views

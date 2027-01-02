@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { readAnalyticsStore, buildAnalyticsReport, resetAnalyticsStore, syncHotAnswersStore } from "./_analytics.js";
+import { readAnalyticsStore, buildAnalyticsReport, resetAnalyticsStore, syncHotAnswersStore, readChatLogsStore, getChatLogById, normalizeChatId } from "./_analytics.js";
 import {
   BUILTIN_SERVERS,
   generateIntakeKey,
@@ -974,6 +974,41 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, backend: out.backend, message: "🧹 სტატისტიკა განულდა" });
     }
 
+    if (action === "list_chat_logs") {
+      if (!canTeach(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა არ გაქვს" });
+      const { store, backend } = await readChatLogsStore();
+      const nowMs = Date.now();
+      const ttlMs = 24 * 60 * 60 * 1000;
+      const items = Object.values(store.sessions || {})
+        .map((s) => {
+          const turns = Array.isArray(s.turns) ? s.turns : [];
+          const updMs = Date.parse(s.updatedAt || s.createdAt || "") || nowMs;
+          const expiresInMin = Math.max(0, Math.round((updMs + ttlMs - nowMs) / 60000));
+          return {
+            id: s.id,
+            createdAt: s.createdAt || "",
+            updatedAt: s.updatedAt || "",
+            turnsCount: turns.length,
+            firstQuestion: turns[0] ? String(turns[0].q || "").slice(0, 120) : "",
+            lastQuestion: turns.length ? String(turns[turns.length - 1].q || "").slice(0, 120) : "",
+            expiresInMin,
+          };
+        })
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+        .slice(0, 60);
+      return res.status(200).json({ ok: true, backend, items });
+    }
+
+    if (action === "get_chat_log") {
+      if (!canTeach(currentRole)) return res.status(403).json({ ok: false, error: "წვდომა არ გაქვს" });
+      const rawId = String(query.id || body.id || "").trim();
+      const id = normalizeChatId(rawId);
+      if (!id) return res.status(400).json({ ok: false, error: "არასწორი ჩათის ID" });
+      const session = await getChatLogById(id);
+      if (!session) return res.status(404).json({ ok: false, error: `ჩათი ${id} ვერ მოიძებნა (ან 24 საათზე ძველია)` });
+      return res.status(200).json({ ok: true, session });
+    }
+
     if (action === "intake_list") {
       if (!canManageUsers(currentRole)) return res.status(403).json({ ok: false, error: "მხოლოდ ადმინის წვდომა" });
       const { store, backend } = await readIntakeStore();
@@ -1521,14 +1556,51 @@ export default async function handler(req, res) {
       if (!message) return res.status(400).json({ ok: false, error: "დაწერე ბრძანება ან კითხვა" });
       const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
 
-      const [taughtRaw, advRaw, simpRaw, lawsRaw, manRaw, rpRaw] = await Promise.all([
+      const [taughtRaw, advRaw, simpRaw, lawsRaw, manRaw, rpRaw, chatLogsRes] = await Promise.all([
         readRepoText("taught_qa.json", cfg, req),
         readRepoText("advice_data.js", cfg, req),
         readRepoText("simplified_data.js", cfg, req),
         readRepoText("laws_data.js", cfg, req),
         readRepoText("manifest.json", cfg, req),
         readRepoText("rp_knowledge.json", cfg, req),
+        readChatLogsStore().catch(() => ({ store: { sessions: {} } })),
       ]);
+      const chatSessionsObj = (chatLogsRes && chatLogsRes.store && chatLogsRes.store.sessions) || {};
+      const chatSessionsSorted = Object.values(chatSessionsObj)
+        .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+      const mentionedChatIds = [];
+      const addChatId = (raw) => {
+        const cid = normalizeChatId(raw);
+        if (cid && !mentionedChatIds.includes(cid)) mentionedChatIds.push(cid);
+      };
+      if (body.chatLogId) addChatId(body.chatLogId);
+      const scanSrc = [message, ...history.slice(-4).map((h) => String(h?.content || ""))].join(" ");
+      for (const m of scanSrc.matchAll(/\bCHAT[-_\s]?([A-Z0-9]{4,12})\b/gi)) {
+        addChatId(`CHAT-${m[1]}`);
+      }
+      if (!mentionedChatIds.length && /(ბოლო\s*ჩათ|უკანასკნელ[ია]?\s*(?:ჩათ|საუბარ)|ბოლო\s*საუბარ)/i.test(message) && chatSessionsSorted[0]) {
+        mentionedChatIds.push(chatSessionsSorted[0].id);
+      }
+      const inspectedChatBlocks = [];
+      for (const cid of mentionedChatIds.slice(0, 2)) {
+        const sess = chatSessionsObj[cid];
+        if (!sess) {
+          inspectedChatBlocks.push(`ჩათი ${cid}: ვერ მოიძებნა (ან 24 საათის ვადა გაუვიდა).`);
+          continue;
+        }
+        const turnsText = (sess.turns || [])
+          .map((t, idx) => {
+            const b = Array.isArray(t.bullets) && t.bullets.length ? `\n    პუნქტები: ${t.bullets.join(" | ")}` : "";
+            return `  [${idx + 1}] მომხმარებელი: ${t.q}\n    ბოტი (${t.model || "ai"}): ${t.summary}${b}`;
+          })
+          .join("\n");
+        inspectedChatBlocks.push(`ჩათის ლოგი ${sess.id} (განახლდა: ${sess.updatedAt}, სულ ${(sess.turns || []).length} ნაბიჯი):\n${turnsText}`);
+      }
+      const recentChatIdsCompact = chatSessionsSorted.slice(0, 10).map((s) => ({
+        id: s.id,
+        turns: (s.turns || []).length,
+        firstQ: s.turns && s.turns[0] ? String(s.turns[0].q || "").slice(0, 70) : "",
+      }));
       const taughtStore = taughtRaw ? JSON.parse(taughtRaw) : { version: 1, items: [] };
       if (!Array.isArray(taughtStore.items)) taughtStore.items = [];
       const rpStore = rpRaw ? JSON.parse(rpRaw) : { version: 1, items: [] };
@@ -1609,8 +1681,11 @@ export default async function handler(req, res) {
         "- update_simplified და upsert_rp_rule/delete_rp_rule მხოლოდ ლიდერს/ადმინს შეუძლია (update_simplified მხოლოდ ადმინს); თუ მომხმარებელს არ აქვს უფლება — უთხარი.",
         "- boostDocs/docTitle/sourceDoc-ში გამოიყენე მხოლოდ ქვემოთ მოცემული დოკუმენტების ზუსტი სათაურები.",
         "- ფაქტები (ციფრები, ვადები, ჯარიმები) ნუ გამოიგონებ: დაეყრდენი ამონარიდებს ან ადმინის მიერ მოცემულ ინფორმაციას. თუ საკმარისი ინფორმაცია არ არის — reply-ში ჰკითხე დაზუსტება და actions: [] დატოვე.",
-        "- reply იყოს მოკლე, ბუნებრივი ქართული; არ ჩაწერო JSON ან ტექნიკური დეტალები.",
+        "- თუ ადმინი გაჩვენებს ჩათის ID-ს (მაგ: CHAT-7X4K2P) ან გეუბნება „გადახედე ამ საუბარს და გააუმჯობესე“ — ყურადღებით გააანალიზე მოცემული ჩათის ყველა კითხვა და ჩაკითხვა, გამოავლინე სად აცდა ბოტი ან სად შეიძლება პასუხის სტრუქტურის/ლოგიკის გაუმჯობესება, და თუ გთხოვა გამოსწორება, პირდაპირ განაახლე `rp_knowledge.json`, `taught_qa.json` ან `advice_data.js`!",
+        "- reply იყოს მოკლე, ბუნებრივი ქართული (ხმამაღლა წასაკითხადაც კომფორტული); არ ჩაწერო JSON ან ტექნიკური დეტალები.",
         canDirect ? "- მომხმარებელს აქვს პირდაპირი გამოქვეყნების უფლება — ცვლილებები მაშინვე შეინახება ბაზაში." : "- მომხმარებელს არ აქვს პირდაპირი გამოქვეყნების უფლება — teach_qa/upsert_advice გაიგზავნება დასადასტურებლად.",
+        inspectedChatBlocks.length ? "🔍 მოთხოვნილი 24სთ ჩათის ლოგ(ებ)ი გასაანალიზებლად:\n" + inspectedChatBlocks.join("\n\n") : "",
+        recentChatIdsCompact.length ? "ბოლო 24 საათის აქტიური ჩათების ID-ები:\n" + JSON.stringify(recentChatIdsCompact) : "",
         "არსებული RP სიტუაციური ცოდნა (`rp_knowledge.json`):\n" + JSON.stringify(rpCompact),
         "არსებული ნასწავლი Q&A (id, question, aliases, docTitle, summary):\n" + JSON.stringify(taughtCompact),
         "არსებული „რა ვქნა?“ სიტუაციები (id, title, role, desc):\n" + JSON.stringify(adviceCompact),
