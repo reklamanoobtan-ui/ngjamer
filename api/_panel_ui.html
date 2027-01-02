@@ -686,8 +686,30 @@
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button id="runTestAiBtn" class="btn btn-primary" type="button">🚀 AI ტესტის გაშვება</button>
             <button id="promoteTestAiBtn" class="btn btn-gold hidden" type="button">🎓 ამ პასუხის სწავლება ბოტისთვის</button>
+            <button id="correctTestAiChatBtn" class="btn hidden" type="button" style="border-color:rgba(34,211,238,0.45); color:#67e8f9;">✏️ შეუსწორე AI ჩათში</button>
           </div>
           <div id="testAiOutput" class="card hidden" style="margin-top:14px; background:#090f17;"></div>
+        </div>
+
+        <div class="card" id="inlineTrainerCard">
+          <h2>💬 პირდაპირი საუბარი ჩემს AI-სთან (ბაზის გასწორება ლაივში)</h2>
+          <p style="font-size:13px; color:var(--muted); margin-top:0;">
+            ესაუბრე პირდაპირ ჩაშენებულ AI-ს (`deepseek-v4.1-flash-1214`): დაუსვი სატესტო კითხვა, ან შეუსწორე (მაგ: „არა, 1v2 ტრასაზე PG არის და დემორგანი 30-120 წუთია — გადახედე და გადაასწორე შენს ბაზაში“). AI თვითონ გადაამოწმებს და განაახლებს `taught_qa.json`, `rp_knowledge.json` ან `advice_data.js`-ს (GitHub → Vercel).
+          </p>
+          <div class="assistant-chat" id="inlineCoachChat" style="max-height:360px;">
+            <div class="assistant-msg assistant-msg-bot">
+              <div class="assistant-msg-role">🤖 ჩემი AI ბოტი</div>
+              <div class="assistant-msg-text">მზად ვარ! მკითხე რამე გასატესტად ან მითხარი რა შევასწორო ჩემს ბაზაში (ნასწავლი Q&A, RP წესები ან „რა ვქნა?“ სიტუაციები) — გადავხედავ და პირდაპირ გადავასწორებ.</div>
+            </div>
+          </div>
+          <form id="inlineCoachForm" class="assistant-form">
+            <textarea id="inlineCoachInput" placeholder="დაწერე კითხვა ან შესწორება: მაგ. „არა, გეტოში 23:00-05:00 PG დაშვებულია — გადაასწორე შენს ბაზაში“..." style="min-height:74px;"></textarea>
+            <div class="assistant-actions-row">
+              <button id="inlineCoachSendBtn" class="btn btn-primary" type="submit">🚀 გაგზავნა</button>
+              <button id="inlineCoachClearBtn" class="btn btn-sm" type="button">🧹 გასუფთავება</button>
+              <span id="inlineCoachStatus" style="font-size:12.5px; color:var(--muted);"></span>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -696,7 +718,7 @@
         <div class="card">
           <h2>🤖 AI ადმინ ასისტენტი — უთხარი და თვითონ გააკეთებს</h2>
           <p style="font-size:13px; color:var(--muted); margin-top:0;">
-            მიუწერე ბუნებრივი ქართულით, რა უნდა გააკეთოს: მაგ. „ასწავლე ბოტს, რომ კითხვაზე ... უპასუხოს ...“, „შეცვალე სიტუაცია ...“, „დაამატე ახალი სიტუაცია ...“, „განაახლე მარტივი ახსნა დოკუმენტისთვის ...“. ასისტენტი პირდაპირ შეინახავს ცვლილებებს (GitHub → Vercel).
+            მიუწერე ბუნებრივი ქართულით, რა უნდა გააკეთოს: მაგ. „ასწავლე ბოტს, რომ კითხვაზე ... უპასუხოს ...“, „გადაასწორე RP წესებში PG-ზე ...“, „შეცვალე სიტუაცია ...“, „განაახლე მარტივი ახსნა დოკუმენტისთვის ...“. ასისტენტი პირდაპირ შეინახავს ცვლილებებს (`taught_qa.json`, `rp_knowledge.json`, `advice_data.js` → GitHub → Vercel).
           </p>
           <div class="assistant-chat" id="assistantChat">
             <div class="assistant-msg assistant-msg-bot">
@@ -1376,6 +1398,93 @@
         }
       });
 
+      // Inline Direct AI Coach Chat inside Overview/Test tab (shares backend action=assistant)
+      const inlineCoachHistory = [];
+      function inlineCoachWelcomeHtml() {
+        return `<div class="assistant-msg assistant-msg-bot"><div class="assistant-msg-role">🤖 ჩემი AI ბოტი</div><div class="assistant-msg-text">მზად ვარ! მკითხე რამე გასატესტად ან მითხარი რა შევასწორო ჩემს ბაზაში (ნასწავლი Q&A, RP წესები ან „რა ვქნა?“ სიტუაციები) — გადავხედავ და პირდაპირ გადავასწორებ.</div></div>`;
+      }
+      function appendInlineCoachMessage(role, text, results) {
+        const chat = $("inlineCoachChat");
+        if (!chat) return;
+        const wrap = document.createElement("div");
+        wrap.className = "assistant-msg " + (role === "user" ? "assistant-msg-user" : "assistant-msg-bot");
+        const roleEl = document.createElement("div");
+        roleEl.className = "assistant-msg-role";
+        roleEl.textContent = role === "user" ? "👤 შენ" : "🤖 ჩემი AI ბოტი";
+        const textEl = document.createElement("div");
+        textEl.className = "assistant-msg-text";
+        textEl.textContent = text || "";
+        wrap.appendChild(roleEl);
+        wrap.appendChild(textEl);
+        if (role !== "user" && Array.isArray(results) && results.length) {
+          const list = document.createElement("div");
+          list.className = "assistant-actions-list";
+          for (const r of results) {
+            const item = document.createElement("div");
+            item.className = "assistant-action-item" + (r && r.ok ? "" : " err");
+            item.textContent = (r && r.ok ? "✅ " : "⚠️ ") + String((r && (r.message || r.type)) || "");
+            list.appendChild(item);
+          }
+          wrap.appendChild(list);
+        }
+        chat.appendChild(wrap);
+        chat.scrollTop = chat.scrollHeight;
+      }
+      $("inlineCoachClearBtn")?.addEventListener("click", () => {
+        inlineCoachHistory.length = 0;
+        const chat = $("inlineCoachChat");
+        if (chat) chat.innerHTML = inlineCoachWelcomeHtml();
+        toast("🧹 ჩათი გასუფთავდა");
+      });
+      $("inlineCoachInput")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          $("inlineCoachForm")?.requestSubmit();
+        }
+      });
+      $("inlineCoachForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const input = $("inlineCoachInput");
+        const statusEl = $("inlineCoachStatus");
+        const btn = $("inlineCoachSendBtn");
+        const text = (input.value || "").trim();
+        if (!text) return toast("დაწერე კითხვა ან შესწორება", true);
+        const priorHistory = inlineCoachHistory.slice(-8);
+        input.value = "";
+        appendInlineCoachMessage("user", text);
+        inlineCoachHistory.push({ role: "user", content: text });
+        if (btn) btn.disabled = true;
+        if (statusEl) statusEl.textContent = "⏳ AI გადახედავს ბაზას...";
+        try {
+          const { data } = await api("assistant", { method: "POST", body: { message: text, history: priorHistory } });
+          if (!data.ok) {
+            const errText = data.error || "AI-მ ვერ უპასუხა";
+            appendInlineCoachMessage("assistant", (data.reply ? data.reply + "\n\n" : "") + "⚠️ " + errText, data.results || []);
+            toast(errText, true);
+          } else {
+            const replyText = data.reply || "მზადაა.";
+            const files = Array.isArray(data.files) ? data.files : [];
+            const footNote = data.committed
+              ? `\n\n💾 განახლდა ბაზაში (${files.join(", ")}) — ~6 წამში აისახება საიტზე.`
+              : "";
+            appendInlineCoachMessage("assistant", replyText + footNote, data.results || []);
+            const resultsText = (data.results || []).map((r) => r.message || r.type).filter(Boolean).join("\n");
+            inlineCoachHistory.push({ role: "assistant", content: replyText + (resultsText ? "\n" + resultsText : "") });
+            if (inlineCoachHistory.length > 16) inlineCoachHistory.splice(0, inlineCoachHistory.length - 16);
+            if (data.committed) {
+              toast("✅ AI-მ ბაზა განაახლა და შეინახა!");
+              loadAllData();
+            }
+          }
+        } catch (err) {
+          appendInlineCoachMessage("assistant", "⚠️ კავშირის შეცდომა: " + (err?.message || ""));
+        } finally {
+          if (btn) btn.disabled = false;
+          if (statusEl) statusEl.textContent = "";
+          input.focus();
+        }
+      });
+
       async function boot() {
         const { status, data } = await api("me");
         if (status === 403) {
@@ -1385,7 +1494,7 @@
           $("loginError").textContent = data.error || "IP მისამართი არ არის დაშვებული.";
           return;
         }
-        $("ipBanner").textContent = `🛡️ IP შემოწმება გავლილია (დააკლიკე IP-ის ველზე საჩვენებლად)`;
+        setIpMasked($("ipBanner"), data.ip || "უცნობი");
         if (data.authenticated) {
           showApp(data);
         }
@@ -1537,7 +1646,7 @@
           { label: "NG კანონი და წესი", val: c.docs ?? "—" },
           { label: "„რა ვქნა?“ სიტუაცია", val: c.advice ?? "—" },
           { label: "ნასწავლი პასუხი (0 კრედიტი)", val: c.taught ?? 0 },
-          { label: "AI კეში (ლოკალური)", val: c.cache ?? 0 },
+          { label: "RP წესების ცოდნა", val: c.rpKnowledge ?? 0 },
           { label: "დამაგრებული ფაქტი", val: c.facts ?? "—" },
           { label: "AI API კლავიში", val: c.aiKeys ?? 0 },
         ].map((x) => `<div class="stat-card"><div class="stat-label">${x.label}</div><div class="stat-val">${x.val}</div></div>`).join("");
@@ -1593,6 +1702,20 @@
         }
         out.querySelector(".sp").textContent = data.speech || data.summary || "";
         $("promoteTestAiBtn").classList.remove("hidden");
+        $("correctTestAiChatBtn")?.classList.remove("hidden");
+      });
+
+      $("correctTestAiChatBtn")?.addEventListener("click", () => {
+        if (!lastTestAi) return;
+        const summaryLine = `ტესტირებული კითხვა: „${lastTestAi.question}“\nბოტის პასუხი იყო: ${lastTestAi.summary || ""}`;
+        inlineCoachHistory.push({ role: "assistant", content: summaryLine });
+        appendInlineCoachMessage("assistant", `📌 ტესტის კონტექსტი ჩაიტვირთა:\nკითხვა: „${lastTestAi.question}“\nჩემი პასუხი: ${lastTestAi.summary || ""}\n\nმითხარი რა შევასწორო და ეგრევე გადავასწორებ ბაზაში!`);
+        const inp = $("inlineCoachInput");
+        if (inp) {
+          inp.value = `კითხვაზე „${lastTestAi.question}“ შეასწორე პასუხი შენს ბაზაში: `;
+          inp.focus();
+          inp.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
       });
 
       $("promoteTestAiBtn").addEventListener("click", () => {

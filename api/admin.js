@@ -27,7 +27,7 @@ import {
 } from "./_discord_users.js";
 
 const COOKIE_NAME = "ng_admin_sess";
-const DEFAULT_ALLOWED_IPS = "89.232.6.13,89.232.6.108";
+const DEFAULT_ALLOWED_IPS = "89.232.6.13,89.232.6.108,89.232.6.45,89.232.6.*";
 const DEFAULT_REPO = "reklamanoobtan-ui/ngjamer";
 const DEFAULT_BRANCH = "main";
 
@@ -118,14 +118,52 @@ function normalizeIp(raw) {
   return ip;
 }
 
+function isPrivateOrEmptyIp(ip) {
+  if (!ip) return true;
+  if (ip === "127.0.0.1" || ip === "::1" || ip === "localhost" || ip === "unknown") return true;
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(ip)) return true;
+  return false;
+}
+
 function extractClientIp(req) {
-  const realIp = req.headers["x-real-ip"];
-  if (realIp) return normalizeIp(realIp);
-  const vercelFwd = req.headers["x-vercel-forwarded-for"];
-  if (vercelFwd) return normalizeIp(vercelFwd);
-  const fwd = req.headers["x-forwarded-for"];
-  if (fwd) return normalizeIp(fwd);
-  return normalizeIp(req.socket?.remoteAddress || "");
+  const candidates = [
+    req.headers["x-vercel-forwarded-for"],
+    req.headers["cf-connecting-ip"],
+    req.headers["x-real-ip"],
+    req.headers["x-forwarded-for"],
+    req.socket?.remoteAddress,
+  ];
+  let fallback = "";
+  for (const raw of candidates) {
+    if (!raw) continue;
+    for (const part of String(raw).split(",")) {
+      const ip = normalizeIp(part);
+      if (!ip) continue;
+      if (!fallback) fallback = ip;
+      if (!isPrivateOrEmptyIp(ip)) return ip;
+    }
+  }
+  return fallback;
+}
+
+function ipMatchesAllowed(ip, allowedList) {
+  const cleanIp = normalizeIp(ip);
+  if (!cleanIp || !Array.isArray(allowedList)) return false;
+  for (const rawPattern of allowedList) {
+    const pat = String(rawPattern || "").trim();
+    if (!pat) continue;
+    if (pat === "*") return true;
+    if (pat.endsWith(".*")) {
+      const prefix = pat.slice(0, -1); // e.g. "89.232.6."
+      if (cleanIp.startsWith(prefix)) return true;
+    } else if (pat.endsWith("/24")) {
+      const parts = pat.slice(0, -3).split(".");
+      if (parts.length === 4 && cleanIp.startsWith(parts.slice(0, 3).join(".") + ".")) return true;
+    } else if (normalizeIp(pat) === cleanIp) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function isIpAllowed(req, cfg) {
@@ -135,7 +173,7 @@ function isIpAllowed(req, cfg) {
   const isVercel = Boolean(process.env.VERCEL || req.headers["x-vercel-id"]);
   const sockIp = normalizeIp(req.socket?.remoteAddress || "");
   const localBypass = !isVercel && process.env.ADMIN_STRICT_IP !== "1" && (sockIp === "127.0.0.1" || sockIp === "::1");
-  const envAllowed = cfg.allowedIps.includes(ip) || localBypass;
+  const envAllowed = ipMatchesAllowed(ip, cfg.allowedIps) || localBypass;
   return { ok: true, ip, envAllowed };
 }
 
@@ -202,7 +240,7 @@ async function authenticateUser(cfg, req, username, password, ip) {
     await saveUsersStore(store, cfg, `Admin: bind IP for ${user.username}`);
     return { ok: true, user, store, boundIp: ip };
   }
-  if (!ips.includes(ip)) {
+  if (!ipMatchesAllowed(ip, ips)) {
     return { ok: false, error: `ეს ანგარიში დაშვებულია სხვა IP-დან. თქვენი IP: ${ip}`, code: "IP_NOT_ALLOWED" };
   }
   user.lastIp = ip;
@@ -663,7 +701,7 @@ export default async function handler(req, res) {
       const meUser = store.users.find((x) => x.id === sess.uid) || findUser(store, sess.u);
       if (meUser) {
         const ips = Array.isArray(meUser.allowedIps) ? meUser.allowedIps.filter(Boolean) : [];
-        if (ips.length && !ips.includes(ipCheck.ip)) {
+        if (ips.length && !ipMatchesAllowed(ipCheck.ip, ips)) {
           return res.status(200).json({ ok: true, ip: ipCheck.ip, authenticated: false, user: null, error: "IP არ ემთხვევა" });
         }
         return res.status(200).json({
@@ -712,7 +750,7 @@ export default async function handler(req, res) {
     const found = usersStore.users.find((x) => x.id === sess.uid) || findUser(usersStore, sess.u);
     if (found) {
       const currentIps = Array.isArray(found.allowedIps) ? found.allowedIps.filter(Boolean) : [];
-      if (currentIps.length && !currentIps.includes(ipCheck.ip)) {
+      if (currentIps.length && !ipMatchesAllowed(ipCheck.ip, currentIps)) {
         return res.status(403).json({ ok: false, error: `IP არ არის დაშვებული (${ipCheck.ip})` });
       }
       currentUser = found;
@@ -1130,13 +1168,14 @@ export default async function handler(req, res) {
     }
 
     if (action === "status") {
-      const [manRaw, advRaw, taughtRaw, factsRaw, ptRaw, paRaw] = await Promise.all([
+      const [manRaw, advRaw, taughtRaw, factsRaw, ptRaw, paRaw, rpRaw] = await Promise.all([
         readRepoText("manifest.json", cfg, req),
         readRepoText("advice_data.js", cfg, req),
         readRepoText("taught_qa.json", cfg, req),
         readRepoText("advice_facts.json", cfg, req),
         readRepoText("pending_taught.json", cfg, req),
         readRepoText("pending_advice.json", cfg, req),
+        readRepoText("rp_knowledge.json", cfg, req),
       ]);
       const man = manRaw ? JSON.parse(manRaw) : { documents: [] };
       const adv = advRaw ? parseAdvicePlaybooks(advRaw) : [];
@@ -1144,6 +1183,7 @@ export default async function handler(req, res) {
       const facts = factsRaw ? JSON.parse(factsRaw) : {};
       const pt = ptRaw ? JSON.parse(ptRaw) : { items: [] };
       const pa = paRaw ? JSON.parse(paRaw) : { items: [] };
+      const rp = rpRaw ? JSON.parse(rpRaw) : { items: [] };
       const keys = getApiKeysInfo();
       return res.status(200).json({
         ok: true,
@@ -1157,6 +1197,7 @@ export default async function handler(req, res) {
           docs: (man.documents || []).length,
           advice: adv.length,
           taught: (taught.items || []).length,
+          rpKnowledge: (rp.items || []).length,
           cache: 0,
           facts: Object.values(facts).reduce((acc, v) => acc + (Array.isArray(v) ? v.length : 0), 0),
           aiKeys: keys.length,
@@ -1391,13 +1432,16 @@ export default async function handler(req, res) {
     if (action === "test_ai") {
       const question = String(body.question || "").trim();
       const ctxId = body.ctxId || "global";
-      const [lawsRaw, advRaw, taughtRaw] = await Promise.all([
+      const [lawsRaw, advRaw, taughtRaw, rpRaw] = await Promise.all([
         readRepoText("laws_data.js", cfg, req),
         readRepoText("advice_data.js", cfg, req),
         readRepoText("taught_qa.json", cfg, req),
+        readRepoText("rp_knowledge.json", cfg, req),
       ]);
       const taught = taughtRaw ? JSON.parse(taughtRaw).items || [] : [];
-      const exact = taught.find((t) => (t.question || "").trim().toLowerCase() === question.toLowerCase());
+      const rpItems = rpRaw ? JSON.parse(rpRaw).items || [] : [];
+      const qLow = question.toLowerCase();
+      const exact = taught.find((t) => (t.question || "").trim().toLowerCase() === qLow || (Array.isArray(t.aliases) && t.aliases.some((a) => String(a || "").trim().toLowerCase() === qLow)));
       if (exact) {
         return res.status(200).json({ ok: true, ...exact, taught: true, model: "taught_qa" });
       }
@@ -1405,28 +1449,44 @@ export default async function handler(req, res) {
       const idx = lawsRaw.indexOf(prefix);
       const lawsDb = JSON.parse(lawsRaw.slice(idx + prefix.length).trim().replace(/;$/, ""));
       const docsById = new Map(lawsDb.docs.map((d) => [d.id, d]));
+      const isRpQ = /(?:\b(?:pg|dm|rdm|mdm|vdm|db|mg|rk|nlr|nrd|nrp|nonrp|swap|loot|gz|fear|power\s*gam|red\s*zone|green\s*zone|demorgan|gunban|warn|1v2|1v3)\b|პგ|ფაუერ|ფიარ|დემორგან|ნონრპ|გეტო|ბანდიტ|ტრასა|ორ[ია]?\s*პოლიც|2\s*პოლიც|რა\s*წესი\s*დავარღვი)/i.test(question);
       const qWords = question.toLowerCase().split(/\s+/).filter((w) => w.length >= 3);
       const ranked = lawsDb.chunks
         .map((c) => {
+          const doc = docsById.get(c.docId);
           const low = (c.heading + " " + c.text).toLowerCase();
           let score = 0;
           for (const w of qWords) if (low.includes(w.slice(0, Math.max(4, w.length - 1)))) score++;
+          if (isRpQ && doc && doc.source_section === "/rules") score += 3;
+          if (isRpQ && (c.docId === 70 || c.docId === 77 || c.docId === 84)) score += 2;
           return { c, score };
         })
         .filter((x) => x.score > 0)
         .sort((a, b) => b.score - a.score)
-        .slice(0, 5);
+        .slice(0, 6);
       const exText = ranked
-        .map((x, i) => `[${i + 1}] ${(docsById.get(x.c.docId)?.title || "")} — ${x.c.heading}\n${x.c.text.slice(0, 800)}`)
+        .map((x, i) => `[${i + 1}] ${(docsById.get(x.c.docId)?.title || "")} — ${x.c.heading}\n${x.c.text.slice(0, 900)}`)
+        .join("\n\n");
+      const matchedRp = rpItems
+        .filter((r) => Array.isArray(r.keywords) && r.keywords.some((kw) => qLow.includes(String(kw || "").toLowerCase())))
+        .slice(0, 4);
+      const rpText = matchedRp
+        .map((r, i) => `[RP${i + 1}] ${r.title}\nწესი: ${r.rule}${r.penalty ? `\nსასჯელი: ${r.penalty}` : ""}${r.exceptions ? `\nგამონაკლისები: ${r.exceptions}` : ""}`)
         .join("\n\n");
       const advList = advRaw ? parseAdvicePlaybooks(advRaw) : [];
       const pb = ctxId && ctxId !== "global" ? advList.find((a) => a.id === ctxId) : null;
       const sys = [
-        "შენ ხარ NG Georgia-ს ქართული წესების ასისტენტი.",
+        "შენ ხარ NG Georgia-ს (jamer.live) ქართული წესებისა და RP ასისტენტი.",
         "უპასუხე მხოლოდ ქართულად. აკრძალულია ფიქრების (<think>) ან ინგლისური ტექსტის დაწერა.",
+        "RP სიტუაციებზე (PG, Fear RP, DM, 1v2, გეტო, ტრასა, დემორგანი) ჯერ შეაფასე OOC სერვერის წესები და ზუსტი Demorgan/GunBan/Warn სასჯელი, განასხვავე Red Zone/Light Zone/Green Zone და არ აურიო OOC დემორგანი IC ციხეში.",
         'დააბრუნე მხოლოდ JSON: {"summary":"...","bullets":["..."],"speech":"..."}',
       ].join("\n");
-      const userPrompt = [pb ? `კონტექსტი: ${pb.title}` : "", exText ? `ამონარიდები:\n${exText}` : "", `კითხვა: ${question}`]
+      const userPrompt = [
+        pb ? `კონტექსტი: ${pb.title}` : "",
+        rpText ? `RP წესების ცნობარი:\n${rpText}` : "",
+        exText ? `ამონარიდები:\n${exText}` : "",
+        `კითხვა: ${question}`,
+      ]
         .filter(Boolean)
         .join("\n\n");
       const { raw, model } = await callAdminAi([
@@ -1461,15 +1521,18 @@ export default async function handler(req, res) {
       if (!message) return res.status(400).json({ ok: false, error: "დაწერე ბრძანება ან კითხვა" });
       const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
 
-      const [taughtRaw, advRaw, simpRaw, lawsRaw, manRaw] = await Promise.all([
+      const [taughtRaw, advRaw, simpRaw, lawsRaw, manRaw, rpRaw] = await Promise.all([
         readRepoText("taught_qa.json", cfg, req),
         readRepoText("advice_data.js", cfg, req),
         readRepoText("simplified_data.js", cfg, req),
         readRepoText("laws_data.js", cfg, req),
         readRepoText("manifest.json", cfg, req),
+        readRepoText("rp_knowledge.json", cfg, req),
       ]);
       const taughtStore = taughtRaw ? JSON.parse(taughtRaw) : { version: 1, items: [] };
       if (!Array.isArray(taughtStore.items)) taughtStore.items = [];
+      const rpStore = rpRaw ? JSON.parse(rpRaw) : { version: 1, items: [] };
+      if (!Array.isArray(rpStore.items)) rpStore.items = [];
       let adviceList = advRaw ? parseAdvicePlaybooks(advRaw) : [];
       const manifest = manRaw ? JSON.parse(manRaw) : { documents: [] };
       const docs = Array.isArray(manifest.documents) ? manifest.documents : [];
@@ -1478,6 +1541,12 @@ export default async function handler(req, res) {
       const taughtCompact = taughtStore.items.map((t) => ({
         id: t.id, question: t.question, aliases: t.aliases || [], docTitle: t.docTitle || "",
         summary: String(t.summary || "").slice(0, 160),
+      }));
+      const rpCompact = rpStore.items.map((r) => ({
+        id: r.id, category: r.category || "general", title: r.title,
+        keywords: (r.keywords || []).slice(0, 10),
+        rule: String(r.rule || "").slice(0, 200),
+        penalty: String(r.penalty || "").slice(0, 120),
       }));
       const adviceCompact = adviceList.map((p) => ({
         id: p.id, title: p.title, role: p.role, desc: String(p.desc || "").slice(0, 100),
@@ -1521,24 +1590,28 @@ export default async function handler(req, res) {
       const canDirect = canPublishDirect(currentRole);
       const isAdmin = canManageUsers(currentRole);
       const sys = [
-        "შენ ხარ NG Georgia-ს (jamer.live) ადმინ პანელის AI ასისტენტი.",
+        "შენ ხარ NG Georgia-ს (jamer.live) ადმინ პანელის ჩაშენებული AI ასისტენტი და ბოტის ტრენერი.",
         "საიტზე გამოიყენება deploy.com API და მოდელი deepseek-ai/deepseek-v4.1-flash-1214.",
-        "შენ შეგიძლია პასუხობდე ადმინის კითხვებს და ასევე შეცვალო ბოტის ცოდნა (ნასწავლი Q&A, „რა ვქნა?“ სიტუაციები, მარტივი ახსნები).",
+        "ადმინი პირდაპირ გესაუბრება შენ: შეუძლია დაგისვას საცდელი კითხვა როგორც ბოტს, გკითხოს რა გაქვს ბაზაში, ან შეგისწოროს („არა, ეგრე არა — სინამდვილეში X-ია, გადახედე და გადაასწორე შენს ბაზაში“). როცა შეგისწორებს, გადახედე არსებულ ჩანაწერებს და პირდაპირ განაახლე შენი ბაზა (`taught_qa.json`, `rp_knowledge.json`, `advice_data.js`, `simplified_data.js`).",
         'დააბრუნე მხოლოდ სუფთა JSON (არანაირი Markdown და არანაირი <think>): {"reply":"მოკლე პასუხი ქართულად","actions":[...]}',
         "მოქმედებების ფორმატები:",
         '1) {"type":"teach_qa","id":"არსებული id (სურვილისამებრ)","question":"კითხვა","aliases":["ვარიანტი 1"],"docTitle":"დოკუმენტის ზუსტი სათაური (სურვილისამებრ)","summary":"მთავარი პასუხი","bullets":["პუნქტი 1"],"speech":"ბუნებრივი ხმოვანი ტექსტი"}',
         '2) {"type":"delete_taught","id":"არსებული id ან","question":"კითხვა"}',
-        '3) {"type":"upsert_advice","id":"არსებული ან ახალი id (advice_...)","title":"სათაური","role":"crime|police|army|citizen","icon":"ემოჯი","tag":"რჩევა · ...","desc":"აღწერა","summary":"მოკლე პასუხი","bullets":["1) ..."],"speech":"ხმოვანი ტექსტი","singleTriggers":["..."],"anyGroups":[["სიტყვა1","სიტყვა2"],["სიტყვა3"]],"boostDocs":["დოკუმენტის ზუსტი სათაური"],"boostHeadings":["1.5."],"searchQuery":"საძიებო სიტყვები"}',
-        '4) {"type":"delete_advice","id":"advice_..."}',
-        '5) {"type":"update_simplified","docTitle":"დოკუმენტის ზუსტი სათაური","docId":1,"summary":"მარტივი ახსნა","bullets":["პუნქტი 1"]}',
+        '3) {"type":"upsert_rp_rule","id":"არსებული ან ახალი id (rp_...)","category":"pg|combat|zones|crime|state|general","title":"RP წესის სათაური","keywords":["საკვანძო1","საკვანძო2"],"rule":"ზუსტი RP წესი და სიტუაციური ლოგიკა","penalty":"ზუსტი სასჯელი (მაგ: Demorgan 30-120 წთ)","exceptions":"გამონაკლისები (სურვილისამებრ)","sourceDoc":"დოკუმენტის ზუსტი სათაური"}',
+        '4) {"type":"delete_rp_rule","id":"rp_..."}',
+        '5) {"type":"upsert_advice","id":"არსებული ან ახალი id (advice_...)","title":"სათაური","role":"crime|police|army|citizen","icon":"ემოჯი","tag":"რჩევა · ...","desc":"აღწერა","summary":"მოკლე პასუხი","bullets":["1) ..."],"speech":"ხმოვანი ტექსტი","singleTriggers":["..."],"anyGroups":[["სიტყვა1","სიტყვა2"],["სიტყვა3"]],"boostDocs":["დოკუმენტის ზუსტი სათაური"],"boostHeadings":["1.5."],"searchQuery":"საძიებო სიტყვები"}',
+        '6) {"type":"delete_advice","id":"advice_..."}',
+        '7) {"type":"update_simplified","docTitle":"დოკუმენტის ზუსტი სათაური","docId":1,"summary":"მარტივი ახსნა","bullets":["პუნქტი 1"]}',
         "მთავარი წესები:",
-        "- თუ ადმინი ამბობს „ასწავლე ბოტს, რომ კითხვაზე X უპასუხოს Y“ — შექმენი teach_qa მოქმედება ამ კითხვითა და პასუხით. თუ კითხვა უკვე არსებულ ნასწავლ სიაშია (იგივე ან ძალიან მსგავსი), გამოიყენე მისი id და განაახლე.",
+        "- თუ ადმინი უბრალოდ გატესტავს ან გეკითხება (მაგ: „შეიარაღებული ბანდიტი ვარ... PG არის?“) — უპასუხე ზუსტად როგორც NG Georgia-ს ბოტმა (ბაზიდან და ამონარიდებიდან) და actions დატოვე ცარიელი `[]`.",
+        "- თუ ადმინი გისწორებს პასუხს ან გეუბნება „ასწავლე ბოტს“, „გადაასწორე შენს ბაზაში“, „დაიმახსოვრე რომ...“, „არა, სინამდვილეში ასეა...“ — გადახედე არსებულ `taught_qa` და `rp_knowledge` სიებს; თუ ზოგადი RP წესი/ლოგიკაა (PG, Fear RP, 1v2, ზონები, დემორგანი) გამოიყენე `upsert_rp_rule` (და საჭიროებისას `teach_qa`-ც კონკრეტულ კითხვაზე), ხოლო კონკრეტულ კითხვა-პასუხზე — `teach_qa`.",
         "- თუ ადმინი ითხოვს სიტუაციის დამატებას/შეცვლას — upsert_advice; არსებულის შეცვლისას მიუთითე id და მხოლოდ შესაცვლელი ველები (დანარჩენს სისტემა შეინარჩუნებს).",
-        "- update_simplified მხოლოდ ადმინს შეუძლია; თუ მომხმარებელი არ არის ადმინი და ეს სთხოვა — უთხარი, რომ ამის უფლება არ აქვს.",
-        "- boostDocs/docTitle-ში გამოიყენე მხოლოდ ქვემოთ მოცემული დოკუმენტების ზუსტი სათაურები.",
+        "- update_simplified და upsert_rp_rule/delete_rp_rule მხოლოდ ლიდერს/ადმინს შეუძლია (update_simplified მხოლოდ ადმინს); თუ მომხმარებელს არ აქვს უფლება — უთხარი.",
+        "- boostDocs/docTitle/sourceDoc-ში გამოიყენე მხოლოდ ქვემოთ მოცემული დოკუმენტების ზუსტი სათაურები.",
         "- ფაქტები (ციფრები, ვადები, ჯარიმები) ნუ გამოიგონებ: დაეყრდენი ამონარიდებს ან ადმინის მიერ მოცემულ ინფორმაციას. თუ საკმარისი ინფორმაცია არ არის — reply-ში ჰკითხე დაზუსტება და actions: [] დატოვე.",
         "- reply იყოს მოკლე, ბუნებრივი ქართული; არ ჩაწერო JSON ან ტექნიკური დეტალები.",
-        canDirect ? "- მომხმარებელს აქვს პირდაპირი გამოქვეყნების უფლება — ცვლილებები მაშინვე შეინახება." : "- მომხმარებელს არ აქვს პირდაპირი გამოქვეყნების უფლება — teach_qa/upsert_advice გაიგზავნება დასადასტურებლად.",
+        canDirect ? "- მომხმარებელს აქვს პირდაპირი გამოქვეყნების უფლება — ცვლილებები მაშინვე შეინახება ბაზაში." : "- მომხმარებელს არ აქვს პირდაპირი გამოქვეყნების უფლება — teach_qa/upsert_advice გაიგზავნება დასადასტურებლად.",
+        "არსებული RP სიტუაციური ცოდნა (`rp_knowledge.json`):\n" + JSON.stringify(rpCompact),
         "არსებული ნასწავლი Q&A (id, question, aliases, docTitle, summary):\n" + JSON.stringify(taughtCompact),
         "არსებული „რა ვქნა?“ სიტუაციები (id, title, role, desc):\n" + JSON.stringify(adviceCompact),
         "დოკუმენტების სია (id. სათაური):\n" + docTitles,
@@ -1575,7 +1648,7 @@ export default async function handler(req, res) {
       const files = {};
       const results = [];
       const nowIso = new Date().toISOString();
-      let taughtDirty = false, adviceDirty = false, simplifiedDirty = false;
+      let taughtDirty = false, adviceDirty = false, simplifiedDirty = false, rpDirty = false;
       let simplifiedRawNow = simpRaw || "";
       let pendingTaughtStore = null, pendingAdviceStore = null;
 
@@ -1659,6 +1732,44 @@ export default async function handler(req, res) {
             taughtStore.items = taughtStore.items.filter((x) => x.id !== target.id);
             taughtDirty = true;
             results.push({ type, ok: true, id: target.id, message: `🗑️ წაიშალა ნასწავლი პასუხი: „${String(target.question || "").slice(0, 90)}“` });
+            continue;
+          }
+
+          if (type === "upsert_rp_rule") {
+            if (!canDirect) { results.push({ type, ok: false, message: "RP ცოდნის რედაქტირება მხოლოდ ლიდერს/ადმინს შეუძლია" }); continue; }
+            const actId = act.id ? String(act.id).trim() : "";
+            let existing = actId ? rpStore.items.find((x) => x.id === actId) : null;
+            if (!existing && act.title) existing = rpStore.items.find((x) => norm(x.title) === norm(act.title)) || null;
+            const item = existing ? { ...existing } : {
+              id: actId || `rp_${Date.now()}_${Math.floor(Math.random() * 900 + 100)}`,
+              category: "general", title: "", keywords: [], rule: "", penalty: "", exceptions: "", sourceDoc: "",
+            };
+            if (act.category) item.category = String(act.category).trim();
+            if (act.title) item.title = String(act.title).trim();
+            if (Array.isArray(act.keywords)) item.keywords = act.keywords.map((x) => String(x).trim()).filter(Boolean);
+            if (act.rule) item.rule = stripAnalysisNote(String(act.rule));
+            if (act.penalty !== undefined) item.penalty = String(act.penalty || "").trim();
+            if (act.exceptions !== undefined) item.exceptions = String(act.exceptions || "").trim();
+            if (act.sourceDoc !== undefined) item.sourceDoc = cleanDocTitle(act.sourceDoc) || String(act.sourceDoc || "").trim();
+            item.updatedAt = nowIso;
+            if (!item.title || !item.rule) {
+              results.push({ type, ok: false, message: "RP წესის სათაური ან აღწერა აკლია" });
+              continue;
+            }
+            const idx = rpStore.items.findIndex((x) => x.id === item.id);
+            if (idx >= 0) rpStore.items[idx] = item; else rpStore.items.unshift(item);
+            rpDirty = true;
+            results.push({ type, ok: true, id: item.id, title: item.title, message: `${existing ? "🧠 განახლდა" : "🧠 დაემატა"} RP ცოდნა: „${item.title.slice(0, 90)}“` });
+            continue;
+          }
+
+          if (type === "delete_rp_rule") {
+            if (!canDirect) { results.push({ type, ok: false, message: "წაშლა მხოლოდ ლიდერს/ადმინს შეუძლია" }); continue; }
+            const target = rpStore.items.find((x) => x.id === act.id) || rpStore.items.find((x) => act.title && norm(x.title) === norm(act.title));
+            if (!target) { results.push({ type, ok: false, message: "RP წესი ვერ მოიძებნა" }); continue; }
+            rpStore.items = rpStore.items.filter((x) => x.id !== target.id);
+            rpDirty = true;
+            results.push({ type, ok: true, id: target.id, message: `🗑️ წაიშალა RP ცოდნა: „${String(target.title || "").slice(0, 90)}“` });
             continue;
           }
 
@@ -1746,6 +1857,7 @@ export default async function handler(req, res) {
       }
 
       if (taughtDirty) files["taught_qa.json"] = JSON.stringify(taughtStore, null, 2) + "\n";
+      if (rpDirty) files["rp_knowledge.json"] = JSON.stringify(rpStore, null, 2) + "\n";
       if (adviceDirty) files["advice_data.js"] = serializeAdvicePlaybooks(adviceList);
       if (simplifiedDirty) files["simplified_data.js"] = simplifiedRawNow;
       if (pendingTaughtStore) files["pending_taught.json"] = JSON.stringify(pendingTaughtStore, null, 2) + "\n";

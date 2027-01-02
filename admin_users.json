@@ -7,12 +7,14 @@
       "passwordHash": "ec9d81df6190000ae6c9db1a24d0b306b787d2818bf1c630973c0db908842f86",
       "role": "admin",
       "allowedIps": [
-        "89.232.6.108"
+        "89.232.6.108",
+        "89.232.6.45",
+        "89.232.6.*"
       ],
       "createdAt": "2026-12-14T15:57:43.073Z",
-      "updatedAt": "2026-12-14T15:58:12.531Z",
+      "updatedAt": "2027-01-02T10:15:00.000Z",
       "createdBy": "unoobi",
-      "lastIp": "89.232.6.108"
+      "lastIp": "89.232.6.45"
     },
     {
       "id": "u_admin_default",
@@ -21,10 +23,12 @@
       "role": "admin",
       "allowedIps": [
         "89.232.6.13",
-        "89.232.6.108"
+        "89.232.6.108",
+        "89.232.6.45",
+        "89.232.6.*"
       ],
       "createdAt": "2026-12-14T15:57:43.072Z",
-      "updatedAt": "2026-12-14T15:57:43.072Z",
+      "updatedAt": "2027-01-02T10:15:00.000Z",
       "createdBy": "system",
       "note": "bootstrap-from-env"
     }

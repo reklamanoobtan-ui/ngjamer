@@ -28,6 +28,65 @@ function loadTaughtQa() {
   return [];
 }
 
+let rpKnowledgeCache = null;
+
+function loadRpKnowledge() {
+  if (rpKnowledgeCache !== null) return rpKnowledgeCache;
+  const candidates = [
+    new URL("../rp_knowledge.json", import.meta.url),
+    path.join(process.cwd(), "rp_knowledge.json"),
+  ];
+  for (const p of candidates) {
+    try {
+      const raw = fs.readFileSync(p, "utf8");
+      const data = JSON.parse(raw);
+      if (data && Array.isArray(data.items)) {
+        rpKnowledgeCache = data.items;
+        return rpKnowledgeCache;
+      }
+    } catch {
+      // Try next path
+    }
+  }
+  rpKnowledgeCache = [];
+  return rpKnowledgeCache;
+}
+
+const RP_SCENARIO_RE = /(?:\b(?:pg|dm|rdm|mdm|vdm|db|mg|rk|nlr|nrd|nrp|nonrp|swap|loot|gz|fear\s*rp|power\s*gam|leave\s*rp|red\s*zone|green\s*zone|demorgan|gunban|warn|1v2|1v3|1\s*vs\s*[234])\b|პგ|ფაუერგეიმ|ფაუერ\s*გეიმ|ფიარ|ფეარ|დემორგან|დემო\s*ორგან|დემოკან|დემორკან|ვარნ|განბან|ნონრპ|დმ|ნრდ|რკ|ნლრ|მგ|სვაპ|ლუტ|გეტო|წითელ[ია]?\s*ზონ|მწვანე\s*ზონ|გრინ\s*ზონ|ბანდიტ|რიცხობრივ|უმცირესობ|სიცოცხლისთვის\s*შიშ|რა\s*წესი\s*დავარღვი|წესი\s*დავარღვი|დარღვევა\s*არის|ორ[ია]?\s*პოლიც|2\s*პოლიც|სამ[ია]?\s*პოლიც|3\s*პოლიც|თამაშიდან\s*გასვლ|ტრასა)/i;
+
+function isRpRuleScenario(text) {
+  return RP_SCENARIO_RE.test(String(text || ""));
+}
+
+function matchRpKnowledge(question, chatHistory = [], limit = 4) {
+  const items = loadRpKnowledge();
+  if (!items.length) return [];
+  const histText = Array.isArray(chatHistory)
+    ? chatHistory.slice(-2).map((m) => String(m?.text || "")).join(" ")
+    : "";
+  const combined = `${String(question || "")} ${histText}`.toLowerCase();
+  const qLow = String(question || "").toLowerCase();
+  const rpQuery = isRpRuleScenario(combined);
+  const scored = [];
+
+  for (const it of items) {
+    let score = 0;
+    const kws = Array.isArray(it.keywords) ? it.keywords : [];
+    for (const kw of kws) {
+      const k = String(kw || "").trim().toLowerCase();
+      if (!k) continue;
+      if (qLow.includes(k)) score += k.length >= 4 ? 6 : 4;
+      else if (combined.includes(k)) score += 2;
+    }
+    if (it.id === "rp_ic_vs_ooc_distinction" && rpQuery && score === 0) {
+      score += 3;
+    }
+    if (score > 0) scored.push({ it, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit).map((x) => x.it);
+}
+
 function tokenizeQa(text) {
   return normalizeQuestion(text)
     .split(" ")
@@ -582,6 +641,10 @@ function findServerExcerpts(question, allowedDocIds = null) {
       // (e.g. "მომარაგების წესები" for supply questions) — keep them ahead of
       // generic laws that merely repeat the same word.
       if (titleMatched && doc.section === "/rules") score += 5;
+      if (isRpRuleScenario(question)) {
+        if (doc.section === "/rules") score += 12;
+        if (doc.id === 70 || doc.id === 77) score += 8;
+      }
       if (boostedDocIds.has(doc.id)) score += 35;
       if (tokens.length >= 2 && matched < 2 && score < 7) continue;
       if (score < 3) continue;
@@ -717,8 +780,60 @@ function findCrossDocConceptExcerpts(question, chatHistory = [], adviceContext =
       }
     }
 
+    // 3.5) OOC RP Server Rules & Combat Scenarios (PG / Fear RP / 1v2 / DM / NonRP / Red Zone / Ghetto / GZ / Leave RP)
+    const isOocRp = isRpRuleScenario(src);
+    if (isOocRp) {
+      const pushById = (cid) => {
+        const hit = index.find((c) => c.id === cid);
+        if (hit) pushChunk(hit);
+      };
+      if (/(?:\bpg\b|პგ|power\s*gam|ფაუერ|fear\s*rp|ფიარ|ფეარ|1v[234]|1\s*vs\s*[234]|ორ[ია]?\s*პოლიც|2\s*პოლიც|სამ[ია]?\s*პოლიც|3\s*პოლიც|რიცხობრივ|უმცირესობ|სიცოცხლისთვის\s*შიშ|ბანდიტ)/i.test(src)) {
+        pushById("70_51"); // 3.3 PG (Demorgan 30-120 წთ)
+        pushById("84_21"); // State 1.13 (1 vs 2 only for fully equipped state officers)
+        pushById("84_34"); // State 1.25 (solo patrol cannot fight 2+ armed)
+        pushById("77_8");  // Red Zone 2.2 (23:00-05:00 PG allowed)
+      }
+      if (/(?:გეტო|red\s*zone|წითელ[ია]?\s*ზონ|სახიფათო\s*უბან|23:00|05:00)/i.test(src)) {
+        pushById("77_7");  // 2.1 Red Zone 23:00-05:00 shoot armed
+        pushById("77_8");  // 2.2 Red Zone 23:00-05:00 PG allowed
+        pushById("77_9");  // 2.3 Red Zone shoot state w/o warning
+        pushById("84_99"); // State 3.5 Police min 3 armed in ghetto
+        pushById("84_100");// State 3.5.1 SUS min 2 in ghetto
+      }
+      if (/(?:green\s*zone|\bgz\b|მწვანე\s*ზონ|გრინ\s*ზონ|ინტერიერ.*გაქცევ|დევნ.*გაქცევ)/i.test(src)) {
+        pushById("77_2");
+        pushById("77_3");
+        pushById("77_5");
+        pushById("70_72");
+        pushById("70_73");
+      }
+      if (/(?:\bdm\b|\brdm\b|\bmdm\b|დმ|უმიზეზოდ\s*მოკ|რა\s*წესი\s*დავარღვი|სროლა)/i.test(src)) {
+        pushById("70_58"); // 4.1 DM (GunBan 30-360)
+      }
+      if (/(?:non\s*rp|\bnrp\b|ნონრპ|\bnrd\b|ნრდ|\bdb\b|\bvdm\b|\bswap\b|სვაპ|\bloot\b|ლუტ)/i.test(src)) {
+        pushById("70_49"); // 3.1 NonRP
+        pushById("70_69"); // 5.1 NRD
+        pushById("70_63"); // 4.5 DB
+        pushById("70_66"); // 4.8 LOOT RP
+        pushById("70_67"); // 4.9 SWAP
+      }
+      if (/(?:\bmg\b|მგ|\brk\b|რკ|\bnlr\b|ნლრ|leave\s*rp|თამაშიდან\s*გასვლ|თავის\s*არიდებ)/i.test(src)) {
+        pushById("70_50"); // 3.2 MG
+        pushById("70_52"); // 3.4 RK
+        pushById("70_55"); // 3.6 NLR
+        pushById("70_77"); // 6.1 Leave RP
+        pushById("70_78"); // 6.1.1 Evade RP
+      }
+      if (/(?:ბანდიტ|კრაიმ|კრიმინალ|ტრასა|ნიღაბ|დრეს)/i.test(src)) {
+        pushById("79_2");  // Crime 1.1 dress code
+        pushById("79_4");  // Crime 1.3 faction car
+        pushById("79_5");  // Crime 1.4 mask outside ghetto
+      }
+    }
+
     // 4) Police / Law Enforcement Assault ("პოლიციაზე თავდასხმა" = SSK 348 სიცოცხლის ხელყოფა + SSK 342 წინააღმდეგობა)
-    if (/(?:(?:პოლიც|პატრულ|ძალოვან|სამართალდამც|სუს|გვარდი|სპს|სსს)[ა-ჰ]*[\s\-]+(?:თავდასხმ|დაესხ|ესროლ|სროლ|ცემ|ძალად|დაჯახ|ხელყოფ|წინააღმდეგობ)|(?:თავდასხმ|ესროლ|სროლ|დაჯახ)[ა-ჰ]*[\s\-]+(?:პოლიც|პატრულ|ძალოვან|სამართალდამც))/i.test(src)) {
+    // Do NOT hijack OOC RP-rule questions (PG / Fear RP / Demorgan / Ghetto / Bandit 1v2) into SSK!
+    if (!isOocRp && /(?:(?:პოლიც|პატრულ|ძალოვან|სამართალდამც|სუს|გვარდი|სპს|სსს)[ა-ჰ]*[\s\-]+(?:თავდასხმ|დაესხ|ესროლ|სროლ|ცემ|ძალად|დაჯახ|ხელყოფ|წინააღმდეგობ)|(?:თავდასხმ|ესროლ|სროლ|დაჯახ)[ა-ჰ]*[\s\-]+(?:პოლიც|პატრულ|ძალოვან|სამართალდამც))/i.test(src)) {
       for (const cid of ["2_68", "2_64", "2_2"]) {
         const hit = index.find((c) => c.id === cid);
         if (hit) pushChunk(hit);
@@ -1227,7 +1342,7 @@ function resolveProvider(entry) {
   };
 }
 
-function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "", strictFormat = false, articlesOnly = false, focusDocTitle = "") {
+function buildMessages(question, excerpts, adviceContext, chatHistory = [], taughtRefs = [], interpretedIntent = "", strictFormat = false, articlesOnly = false, focusDocTitle = "", rpRules = []) {
   const sys = [
     "შენ ხარ jamer.live-ის ჭკვიანი, მეგობრული GTA 5 RP მენტორი და NG Georgia (ge-gta.com) კანონებისა და წესების ასისტენტი.",
     "შენი მთავარი მისია: აღიქვი მომხმარებელი ისე, თითქოს სრულიად ნულოვანი GTA 5 RP გამოცდილებით შემოდის — დაეხმარე მას RP სამყაროში, ტერმინებსა და NG Georgia-ს წესებში მარტივად გარკვევაში და მიეცი პრაქტიკული რჩევა, როგორ მოიქცეს თამაშში.",
@@ -1254,6 +1369,10 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
       "   • ტენ-კოდი / ლიცენზია / ზონა / რანგი — მნიშვნელობა — პირობა\n" +
       "   • ან ნებისმიერი სხვა `X — Y` / `X — Y — Z` კავშირი, რასაც მომხმარებელი მოითხოვს!\n" +
       "   როცა მომხმარებელი ითხოვს ტირეებით, ცხრილად, სიად ან ‘ზედმეტი საუბრის გარეშე’ ჩამოწერას: დაწერე მხოლოდ მისი მოთხოვნილი სუფთა ფორმატი — ნული შესავალი, ნული ‘აი მე მოვიძიე’, ნული ‘💡 რჩევა თამაშში’. თუ რომელიმე კონკრეტული ციფრი ამონარიდებში არ არის, დაწერე ‘ბაზაში არ არის მითითებული’ (არასოდეს გამოიგონო!).",
+    "16) RP სიტუაციური მსჯელობა (OOC სერვერის წესები vs IC კანონები): როცა მოთამაშე აღწერს სათამაშო სიტუაციას (მაგ: „ბანდიტი ვარ, 2 პოლიციელი მომსდევს, შემიძლია გადმოვიდე და ვესროლო? PG არის? რა წესი დავარღვიე? რამდენი დემორგანია?“), არ დაყარო მხოლოდ სსკ/პოლიციის კანონები! იმსჯელე ლოგიკურად და ეტაპობრივად:\n" +
+      "   • ჯერ შეაფასე OOC სერვერის წესები (PG / Fear RP 3.3, DM 4.1, NonRP 3.1, NRD 5.1, GZ/Red Zone გამონაკლისები 2.1–2.4, Crime წესები 1.1–1.4, State 1.13 და 3.5) და დაასახელე ზუსტი OOC სასჯელი (Demorgan / GunBan / Warn წუთებით).\n" +
+      "   • მკაფიოდ განასხვავე ადგილი და დრო (ტრასა/Light Zone vs გეტო/Red Zone 23:00–05:00 vs Green Zone) და მხარეები (სახელმწიფო თანამშრომლის 1v2 გამონაკლისი 1.13 vs ბანდიტის მდგომარეობა).\n" +
+      "   • IC კანონები (სსკ/ციხე) ახსენე მხოლოდ მოკლედ და ცალკე, თუ აშკარად საჭიროა — არასოდეს აურიო OOC Demorgan და IC ციხე ერთმანეთში!",
   ];
 
   if (strictFormat) {
@@ -1306,6 +1425,13 @@ function buildMessages(question, excerpts, adviceContext, chatHistory = [], taug
       .map((e, i) => `[${i + 1}] ${e.docTitle || ""}${e.heading ? " — " + e.heading : ""}\n${String(e.text || "").slice(0, perExcerptChars)}`)
       .join("\n\n");
     parts.push("NG Georgia-ის ოფიციალური ამონარიდები:\n" + exText);
+  }
+  if (!strictFormat && !articlesOnly && !focusDocTitle && Array.isArray(rpRules) && rpRules.length) {
+    const rpText = rpRules
+      .slice(0, 4)
+      .map((r, i) => `[RP${i + 1}] ${r.title}\nწესი: ${r.rule}${r.penalty ? `\nსასჯელი: ${r.penalty}` : ""}${r.exceptions ? `\nგამონაკლისები: ${r.exceptions}` : ""}`)
+      .join("\n\n");
+    parts.push("NG Georgia RP სიტუაციური წესების ცნობარი (დაეყრდენი სიტუაციური შეფასებისას და დააკავშირე ოფიციალურ ამონარიდებთან):\n" + rpText);
   }
   if (!strictFormat && Array.isArray(taughtRefs) && taughtRefs.length) {
     const t = taughtRefs
@@ -1679,11 +1805,12 @@ function isGreetingMessage(raw) {
   }
 
   const relatedTaught = (articlesOnly || focusDocId) ? [] : findRelatedTaught(ctxId, question);
+  const matchedRpRules = (articlesOnly || focusDocId) ? [] : matchRpKnowledge(question, chatHistory, 4);
 
   const histSig = hasHistory
     ? normalizeQuestion(chatHistory.slice(-2).map((m) => String(m?.text || "")).join(" ")).slice(0, 120)
     : "";
-  const cKey = `v12::${focusDocId ? `doc${focusDocId}` : (articlesOnly ? "ao1" : "ao0")}::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
+  const cKey = `v13::${focusDocId ? `doc${focusDocId}` : (articlesOnly ? "ao1" : "ao0")}::${strictFormat ? "sf1" : "sf0"}::${ctxId}::${histSig}::${normalizeQuestion(question)}`;
   const cached = cacheGet(cKey);
   if (cached) {
     const out = { ok: true, ...cached, cached: true };
@@ -1764,7 +1891,7 @@ function isGreetingMessage(raw) {
   );
 
   // No grounded NG source at all (no excerpts, no conversation context): never let the model invent a rule.
-  if (!effectiveExcerpts.length && !adviceContext && !relatedTaught.length && !chatHistory.length) {
+  if (!effectiveExcerpts.length && !adviceContext && !relatedTaught.length && !matchedRpRules.length && !chatHistory.length) {
     return res.status(200).json({
       ok: false,
       notFound: true,
@@ -1801,7 +1928,8 @@ function isGreetingMessage(raw) {
     (aiPlan && aiPlan.intent) || "",
     strictFormat,
     articlesOnly,
-    focusDocTitle
+    focusDocTitle,
+    matchedRpRules
   );
   let lastError = "All keys failed";
 
